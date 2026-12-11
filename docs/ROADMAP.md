@@ -24,8 +24,11 @@
 ## Phase 1 – MVP polish / 完善 MVP (next)
 - 📝 CI (lint, typecheck, test, build) + deploy to Cloudflare Pages / Vercel (config in `docs/DEPLOY.md`)
 - ✅ Codec warm-up on demand (`pool.warmup`) + "Loading encoder…" indicator, per-file queued/processing states, batch progress bar
-- 📝 Cancel a running batch; real byte-level download progress for the big AVIF wasm
-- 📝 HEIC/HEIF input (libheif-wasm), GIF/APNG first-frame, BMP/TIFF input
+- ✅ Cancel a running batch (converter, compressor, resizer, watermark, PDF): queued jobs are dropped, running WASM jobs stop by replacing their worker
+- ✅ Compress to a target file size: best quality under the limit, scaling down only when needed (aims for quality ≥ 60 then)
+- 📝 Real byte-level download progress for the big AVIF wasm
+- ✅ HEIC/HEIF input (iPhone photos) in every tool: native decoder on Safari, libheif (LGPL-3.0, lazy-loaded worker) elsewhere
+- 📝 GIF/APNG first-frame, TIFF input
 - 📝 Paste-from-clipboard, folder drop, persistent settings (localStorage)
 - 📝 Dark/light toggle, keyboard a11y audit, Lighthouse ≥ 95
 - 📝 PWA for the site itself (offline use)

@@ -218,7 +218,18 @@
     "pages": "{n} pages",
     "downloadPdf": "Download PDF",
     "preparing": "Preparing…",
-    "pdfName": "images.pdf"
+    "pdfName": "images.pdf",
+    "compressBy": "Compress by",
+    "byQuality": "Quality",
+    "bySize": "File size",
+    "maxSize": "Max file size",
+    "sizeHint": "Best quality under this size. Images are scaled down only if needed.",
+    "pngSizeHint": "PNG is lossless: it can only get smaller by scaling down. WebP or JPG keep more detail.",
+    "qualityUsed": "quality {q}",
+    "notReached": "Couldn't get under the limit",
+    "cancel": "Cancel",
+    "readingHeic": "Reading HEIC photos…",
+    "heicFailed": "Couldn't read {name}"
   },
   "footer": {
     "oss": "Open source · MIT"

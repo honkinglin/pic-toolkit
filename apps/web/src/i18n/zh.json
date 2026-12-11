@@ -218,7 +218,18 @@
     "pages": "共 {n} 页",
     "downloadPdf": "下载 PDF",
     "preparing": "正在生成…",
-    "pdfName": "images.pdf"
+    "pdfName": "images.pdf",
+    "compressBy": "压缩方式",
+    "byQuality": "按质量",
+    "bySize": "按大小",
+    "maxSize": "最大文件大小",
+    "sizeHint": "在这个大小以内保留最高画质，只有必要时才缩小尺寸。",
+    "pngSizeHint": "PNG 是无损格式，只能靠缩小尺寸变小。选 WebP 或 JPG 能保留更多细节。",
+    "qualityUsed": "质量 {q}",
+    "notReached": "无法压到限制以内",
+    "cancel": "取消",
+    "readingHeic": "正在读取 HEIC 照片…",
+    "heicFailed": "无法读取 {name}"
   },
   "footer": {
     "oss": "开源 · MIT"

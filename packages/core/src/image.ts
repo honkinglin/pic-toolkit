@@ -1,3 +1,4 @@
+import { heicToJpeg, isHeic } from './heic';
 
 export interface LoadedImage {
   source: CanvasImageSource;
@@ -8,6 +9,7 @@ export interface LoadedImage {
 
 /** Decode any browser-supported image (png/jpg/webp/gif/bmp/avif/svg). */
 export async function loadImage(file: Blob): Promise<LoadedImage> {
+  if (await isHeic(file)) file = await heicToJpeg(file);
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -73,6 +75,7 @@ export function renderToCanvas(img: LoadedImage, opts: RenderOptions): HTMLCanva
  * into a PNG blob first. Other formats are passed through untouched.
  */
 export async function prepareSource(file: Blob & { name?: string }, svgSize = 1024): Promise<Blob> {
+  if (await isHeic(file)) return heicToJpeg(file);
   const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name ?? '');
   if (!isSvg) return file;
   const img = await loadImage(file);

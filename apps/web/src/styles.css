@@ -278,3 +278,20 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .sheet img { position: absolute; object-fit: fill; pointer-events: none; }
 .panel .hint { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
 .err { margin: 0; color: var(--bad); font-size: 13px; }
+
+/* HEIC reading & drop errors */
+.drop .reading { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; }
+.drop[aria-busy="true"] { pointer-events: none; }
+.drop-err { margin: 8px 0 0; color: var(--bad); font-size: 13px; }
+
+/* compress by size, cancel */
+.sizebox { display: flex; gap: 8px; }
+.sizebox input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+.sizebox input:focus { outline: none; border-color: var(--accent); }
+.sizebox .seg { flex: none; }
+.szchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.szchip { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.szchip:hover { color: var(--ink); }
+.szchip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.runrow { display: flex; gap: 8px; }
+.runrow .btn.primary { flex: 1; }

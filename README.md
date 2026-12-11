@@ -12,7 +12,8 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Tool | Status |
 |---|---|
 | Format converter (PNG / JPG / WebP / AVIF / ICO) | ✅ |
-| Compressor (quality slider, before/after size) | ✅ |
+| Compressor (quality slider or target file size, e.g. under 200 KB) | ✅ |
+| iPhone HEIC photos as input in every tool | ✅ |
 | Resizer (keep aspect ratio) | ✅ |
 | Favicon / PWA / iOS / Android icon generator (ZIP + HTML snippet + manifest) | ✅ |
 | PNG / JPG → SVG (color & B/W tracing) | ✅ |
@@ -21,7 +22,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Images to PDF | ✅ |
-| PDF→images, HEIC, … | 📝 see [ROADMAP](docs/ROADMAP.md) |
+| PDF→images, … | 📝 see [ROADMAP](docs/ROADMAP.md) |
 | Chrome extension: right-click any image → save as PNG/JPG/WebP, offline converter | ✅ see [EXTENSION](docs/EXTENSION.md) |
 
 ## Quick start
@@ -38,6 +39,9 @@ Requires Node ≥ 20 and pnpm ≥ 10.
 
 ## Contributing
 Translations, new tools and bug reports are very welcome – read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Third-party notices
+HEIC decoding uses [libheif](https://github.com/strukturag/libheif) via [libheif-js](https://github.com/catdad-experiments/libheif-js) (LGPL-3.0), shipped unmodified as a separate, lazily loaded file. See [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 ## License
 [MIT](LICENSE)

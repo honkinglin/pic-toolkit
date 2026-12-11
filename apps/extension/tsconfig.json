@@ -8,5 +8,5 @@
     "noEmit": true,
     "paths": { "@pic-toolkit/core": ["./src/core.ts"] }
   },
-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "../../packages/core/src/imagetracerjs.d.ts"]
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "../../packages/core/src/imagetracerjs.d.ts", "../../packages/core/src/libheif.d.ts"]
 }

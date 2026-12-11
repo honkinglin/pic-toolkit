@@ -23,7 +23,7 @@ export default defineConfig({
   vite: {
     plugins: [dropOrtWasm],
     // WASM codecs resolve their .wasm via import.meta.url: keep them out of dep pre-bundling.
-    optimizeDeps: { exclude: ['@huggingface/transformers', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
+    optimizeDeps: { exclude: ['@huggingface/transformers', 'libheif-js', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
     worker: { format: 'es' },
   },
   i18n: { defaultLocale: 'en', locales: ['en', 'zh'], routing: { prefixDefaultLocale: false } },

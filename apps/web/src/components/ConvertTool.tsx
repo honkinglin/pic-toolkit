@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
-import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Trash2, X, ShieldCheck } from 'lucide-react';
-import { convertFile, formatBytes, makeZip, replaceExtension, type OutputFormat } from '@pic-toolkit/core';
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, Trash2, X, ShieldCheck } from 'lucide-react';
+import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@pic-toolkit/core';
 import Dropzone from './Dropzone';
 import { useEngine } from '../lib/useEngine';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
 type Mode = 'convert' | 'compress' | 'resize';
-interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string }
+interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string; q?: number; missed?: boolean }
+type Unit = 'KB' | 'MB';
+const SIZE_PRESETS: [number, Unit][] = [[100, 'KB'], [200, 'KB'], [500, 'KB'], [1, 'MB']];
 
 const FORMATS: Record<Mode, OutputFormat[]> = {
   convert: ['png', 'jpeg', 'webp', 'avif', 'ico'],
@@ -25,6 +27,10 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
   const [width, setWidth] = useState('');
   const [height, setHeight] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bySize, setBySize] = useState(false);
+  const [size, setSize] = useState('200');
+  const [unit, setUnit] = useState<Unit>('KB');
+  const abort = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState({ total: 0, finished: 0 });
   const engine = useEngine(format);
 
@@ -37,7 +43,7 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
   // Changing settings invalidates finished results.
   useEffect(() => {
     setItems((p) => p.map((i) => (i.status === 'done' || i.status === 'error' ? { id: i.id, file: i.file, thumb: i.thumb, status: 'idle' } : i)));
-  }, [format, quality, width, height]);
+  }, [format, quality, width, height, bySize, size, unit]);
 
   const add = (files: File[]) =>
     setItems((p) => [...p, ...files.map((file) => ({ id: ++seq, file, thumb: URL.createObjectURL(file), status: 'idle' as const }))]);
@@ -45,8 +51,12 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
   const remove = (id: number) => setItems((p) => { p.find((i) => i.id === id && URL.revokeObjectURL(i.thumb)); return p.filter((i) => i.id !== id); });
   const clear = () => { items.forEach((i) => URL.revokeObjectURL(i.thumb)); setItems([]); };
 
+  const maxBytes = mode === 'compress' && bySize && +size > 0 ? Math.round(+size * (unit === 'MB' ? 1024 * 1024 : 1024)) : undefined;
+
   const run = async () => {
     const todo = items.filter((i) => i.status !== 'done');
+    const ac = new AbortController();
+    abort.current = ac;
     setBusy(true);
     setProgress({ total: todo.length, finished: 0 });
     todo.forEach((it) => patch(it.id, { status: 'queued' }));
@@ -56,18 +66,26 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
           format, quality: quality / 100,
           width: mode === 'resize' && width ? +width : undefined,
           height: mode === 'resize' && height ? +height : undefined,
+          maxBytes,
+          signal: ac.signal,
           onStart: () => patch(it.id, { status: 'busy' }),
         });
-        patch(it.id, { status: 'done', out: r.blob, outName: replaceExtension(it.file.name, r.extension), dims: `${r.width}×${r.height}` });
+        patch(it.id, {
+          status: 'done', out: r.blob, outName: replaceExtension(it.file.name, r.extension), dims: `${r.width}×${r.height}`,
+          q: maxBytes && format !== 'png' ? Math.round((r.quality ?? 0) * 100) : undefined, missed: r.fits === false,
+        });
       } catch (e) {
+        if (isAbort(e)) { patch(it.id, { status: 'idle' }); return; }
         console.error(e);
         patch(it.id, { status: 'error' });
       } finally {
         setProgress((p) => ({ ...p, finished: p.finished + 1 }));
       }
     }));
+    abort.current = null;
     setBusy(false);
   };
+  const cancel = () => abort.current?.abort();
 
   const downloadAll = async () => {
     const files = await Promise.all(items.filter((i) => i.out).map(async (i) => ({ name: i.outName!, data: new Uint8Array(await i.out!.arrayBuffer()) })));
@@ -85,17 +103,20 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
       <div className="col">
         <ul className="files">
           {items.map((it) => {
-            const delta = it.out ? Math.round((it.out.size / it.file.size - 1) * 100) : 0;
+            const before = sourceSize(it.file);
+            const delta = it.out ? Math.round((it.out.size / before - 1) * 100) : 0;
             return (
               <li className="file" key={it.id}>
                 <div className="th checker"><img src={it.thumb} alt="" /></div>
                 <div className="info">
                   <p className="name" title={it.outName ?? it.file.name}>{it.outName ?? it.file.name}</p>
                   <p className="meta">
-                    {it.out ? <><span>{formatBytes(it.file.size)}</span>→<b>{formatBytes(it.out.size)}</b>
-                      <span className={`badge${delta > 0 ? ' up' : ''}`}>{delta > 0 ? '+' : ''}{delta}%</span>{it.dims && <span>{it.dims}</span>}</>
+                    {it.out ? <><span>{formatBytes(before)}</span>→<b>{formatBytes(it.out.size)}</b>
+                      <span className={`badge${delta > 0 ? ' up' : ''}`}>{delta > 0 ? '+' : ''}{delta}%</span>{it.dims && <span>{it.dims}</span>}
+                      {it.q !== undefined && <span>{ui.qualityUsed.replace('{q}', String(it.q))}</span>}
+                      {it.missed && <span className="bad">{ui.notReached}</span>}</>
                       : it.status === 'error' ? <span className="bad">{ui.failed}</span>
-                      : <span>{formatBytes(it.file.size)}</span>}
+                      : <span>{formatBytes(before)}</span>}
                   </p>
                 </div>
                 {it.status === 'queued' && <span className="wait"><Clock size={14} />{ui.waiting}</span>}
@@ -125,7 +146,32 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
           {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
           {engine === 'error' && <p className="engine bad"><AlertCircle size={14} />{ui.engineError}</p>}
         </div>
-        {lossy && (
+        {mode === 'compress' && (
+          <div className="field">
+            <span className="lbl" id="cby">{ui.compressBy}</span>
+            <div className="seg" role="radiogroup" aria-labelledby="cby">
+              <button type="button" role="radio" aria-checked={!bySize} onClick={() => setBySize(false)}>{ui.byQuality}</button>
+              <button type="button" role="radio" aria-checked={bySize} onClick={() => setBySize(true)}>{ui.bySize}</button>
+            </div>
+          </div>
+        )}
+        {mode === 'compress' && bySize ? (
+          <div className="field">
+            <label htmlFor="ms">{ui.maxSize}</label>
+            <div className="sizebox">
+              <input id="ms" type="number" min={1} step="any" inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} />
+              <div className="seg" role="radiogroup" aria-label={ui.maxSize}>
+                {(['KB', 'MB'] as Unit[]).map((u) => <button key={u} type="button" role="radio" aria-checked={unit === u} onClick={() => setUnit(u)}>{u}</button>)}
+              </div>
+            </div>
+            <div className="szchips">
+              {SIZE_PRESETS.map(([n, u]) => (
+                <button key={n + u} type="button" className={`szchip${+size === n && unit === u ? ' on' : ''}`} onClick={() => { setSize(String(n)); setUnit(u); }}>{n} {u}</button>
+              ))}
+            </div>
+            <p className="hint">{format === 'png' ? ui.pngSizeHint : ui.sizeHint}</p>
+          </div>
+        ) : lossy && (
           <div className="field">
             <label htmlFor="q">{ui.quality}<output>{quality}</output></label>
             <input id="q" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
@@ -139,9 +185,16 @@ export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }
             </div>
           </div>
         )}
-        <button className="btn primary wide" disabled={busy || items.every((i) => i.status === 'done')} onClick={run}>
-          {busy ? <><Loader2 className="spin" size={18} color="currentColor" />{ui.processing} {progress.finished}/{progress.total}</> : <><Play size={16} fill="currentColor" />{runLabel}</>}
-        </button>
+        {busy ? (
+          <div className="runrow">
+            <button className="btn primary wide" disabled><Loader2 className="spin" size={18} color="currentColor" />{ui.processing} {progress.finished}/{progress.total}</button>
+            <button className="btn" onClick={cancel} title={ui.cancel}><Square size={14} fill="currentColor" />{ui.cancel}</button>
+          </div>
+        ) : (
+          <button className="btn primary wide" disabled={items.every((i) => i.status === 'done') || (mode === 'compress' && bySize && !maxBytes)} onClick={run}>
+            <Play size={16} fill="currentColor" />{runLabel}
+          </button>
+        )}
         {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.finished}><i style={{ width: `${(progress.finished / Math.max(1, progress.total)) * 100}%` }} /></div>}
         {done.length > 1 && <button className="btn wide" onClick={downloadAll}><Download size={17} />{ui.downloadAll}</button>}
         {done.length === 1 && <button className="btn wide" onClick={() => saveBlob(done[0]!.out!, done[0]!.outName!)}><Download size={17} />{ui.download}</button>}

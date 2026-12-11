@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownAZ, ChevronLeft, ChevronRight, Download, GripVertical, Loader2, ShieldCheck, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDownAZ, ChevronLeft, ChevronRight, Download, GripVertical, Loader2, ShieldCheck, SlidersHorizontal, Square, Trash2, X } from 'lucide-react';
 import {
-  buildPdf, formatBytes, loadImage, moveItem, pageLayout, preparePdfPage,
+  buildPdf, formatBytes, isAbort, loadImage, moveItem, pageLayout, preparePdfPage,
   type PageOrientation, type PageSize, type PdfOptions, type PdfPage,
 } from '@pic-toolkit/core';
 import Dropzone from './Dropzone';
@@ -23,6 +23,7 @@ export default function PdfTool({ ui }: { ui: Dict['ui'] }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ bytes: number } | null>(null);
   const [error, setError] = useState('');
+  const abort = useRef<AbortController | null>(null);
   const opts: PdfOptions = useMemo(() => ({ size, orientation, marginMm }), [size, orientation, marginMm]);
 
   useEffect(() => () => items.forEach((i) => URL.revokeObjectURL(i.thumb)), []); // eslint-disable-line
@@ -52,20 +53,24 @@ export default function PdfTool({ ui }: { ui: Dict['ui'] }) {
   const download = async () => {
     setProgress({ done: 0, total: items.length });
     setError('');
+    const ac = new AbortController();
+    abort.current = ac;
     try {
       const pages: PdfPage[] = [];
       for (const it of items) {
-        pages.push(await preparePdfPage(it.file, quality));
+        pages.push(await preparePdfPage(it.file, quality, undefined, ac.signal));
         setProgress((p) => p && { ...p, done: p.done + 1 });
       }
+      ac.signal.throwIfAborted();
       const bytes = await buildPdf(pages, opts, ui.pdfName.replace(/\.pdf$/, ''));
       const name = items.length === 1 ? items[0]!.file.name.replace(/\.[^.]+$/, '') + '.pdf' : ui.pdfName;
       saveBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), name);
       setResult({ bytes: bytes.length });
     } catch (e) {
+      if (isAbort(e)) return;
       console.error(e);
       setError(e instanceof Error ? e.message : String(e));
-    } finally { setProgress(null); }
+    } finally { setProgress(null); abort.current = null; }
   };
 
   if (!items.length) return <Dropzone onFiles={add} ui={ui} />;
@@ -130,9 +135,14 @@ export default function PdfTool({ ui }: { ui: Dict['ui'] }) {
           {seg<Quality>('pq', quality, setQuality, [['original', ui.pdfOriginal], ['compact', ui.pdfCompact]])}
           <p className="hint">{quality === 'original' ? ui.pdfOriginalHint : ui.pdfCompactHint}</p>
         </div>
-        <button className="btn primary wide" disabled={busy} onClick={download}>
-          {busy ? <><Loader2 className="spin" size={18} />{ui.preparing} {progress!.done}/{progress!.total}</> : <><Download size={17} />{ui.downloadPdf}</>}
-        </button>
+        {busy ? (
+          <div className="runrow">
+            <button className="btn primary wide" disabled><Loader2 className="spin" size={18} />{ui.preparing} {progress!.done}/{progress!.total}</button>
+            <button className="btn" onClick={() => abort.current?.abort()}><Square size={14} fill="currentColor" />{ui.cancel}</button>
+          </div>
+        ) : (
+          <button className="btn primary wide" onClick={download}><Download size={17} />{ui.downloadPdf}</button>
+        )}
         {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
         {result && <p className="engine out">PDF · <b>{formatBytes(result.bytes)}</b></p>}
         {error && <p className="err" role="alert">{error}</p>}

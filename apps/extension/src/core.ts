@@ -5,5 +5,6 @@
 export { convertFile } from '../../../packages/core/src/convert';
 export * from '../../../packages/core/src/formats';
 export { makeZip } from '../../../packages/core/src/zip';
-export { getPool } from '../../../packages/core/src/pool';
+export { getPool, isAbort } from '../../../packages/core/src/pool';
+export { looksHeic, normalizeImageFiles, sourceSize } from '../../../packages/core/src/heic';
 export type { CodecFormat, EngineState } from '../../../packages/core/src/pool';

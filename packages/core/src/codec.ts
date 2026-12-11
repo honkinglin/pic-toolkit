@@ -11,6 +11,7 @@ import { optimise } from '@jsquash/oxipng';
 import resize from '@jsquash/resize';
 import { MIME, type OutputFormat } from './formats';
 import { traceImageData, type TraceOptions } from './trace';
+import { fitToSize } from './target';
 
 export interface EncodeJob {
   kind: 'encode';
@@ -50,8 +51,18 @@ export interface TraceJob extends TraceOptions {
   maxSize?: number;
 }
 
-export type Job = EncodeJob | RenderJob | WarmupJob | TraceJob;
-export interface JobResult { data: ArrayBuffer; mime: string; width: number; height: number }
+/** Encode under a byte budget: highest quality that fits, scaling down only if needed. */
+export interface FitJob extends Omit<EncodeJob, 'kind' | 'quality'> {
+  kind: 'fit';
+  maxBytes: number;
+}
+
+export type Job = EncodeJob | RenderJob | WarmupJob | TraceJob | FitJob;
+export interface JobResult {
+  data: ArrayBuffer; mime: string; width: number; height: number;
+  /** fit jobs: the quality used (0–1) and whether the budget was met. */
+  quality?: number; fits?: boolean;
+}
 
 export async function decodeToImageData(file: Blob): Promise<ImageData> {
   const bmp = await createImageBitmap(file);
@@ -115,6 +126,30 @@ export async function runEncode(job: EncodeJob): Promise<JobResult> {
   return { data, mime: MIME[job.format], width: w, height: h };
 }
 
+export async function runFit(job: FitJob): Promise<JobResult> {
+  let base = await decodeToImageData(job.file);
+  const [w0, h0] = targetSize(base.width, base.height, job.width, job.height);
+  if (w0 !== base.width || h0 !== base.height) base = await resize(base, { width: w0, height: h0, method: 'lanczos3' });
+  if (job.format === 'jpeg' || job.background) flatten(base, parseColor(job.background ?? '#ffffff'));
+  const sized = new Map<number, ImageData>();
+  const at = async (scale: number) => {
+    if (scale === 1) return base;
+    let img = sized.get(scale);
+    if (!img) {
+      img = await resize(base, { width: Math.max(1, Math.round(w0 * scale)), height: Math.max(1, Math.round(h0 * scale)), method: 'lanczos3' });
+      sized.set(scale, img);
+    }
+    return img;
+  };
+  const r = await fitToSize(async (q, scale) => encodePixels(await at(scale), job.format, q, job.optimize), job.maxBytes, {
+    lossy: job.format !== 'png',
+    // AVIF is slow to encode: search a narrower, coarser range.
+    ...(job.format === 'avif' ? { minQuality: 25, maxQuality: 85 } : {}),
+  });
+  const img = await at(r.scale);
+  return { data: r.data, mime: MIME[job.format], width: img.width, height: img.height, quality: r.quality / 100, fits: r.fits };
+}
+
 /** Fit the image inside a square canvas (with optional padding/background) and encode as PNG. */
 export async function runRender(job: RenderJob): Promise<JobResult> {
   const bmp = await createImageBitmap(job.file);
@@ -165,5 +200,6 @@ export function runJob(job: Job): Promise<JobResult> {
     case 'render': return runRender(job);
     case 'warmup': return runWarmup(job);
     case 'trace': return runTrace(job);
+    case 'fit': return runFit(job);
   }
 }

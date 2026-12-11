@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bold, Download, Grid3x3, Image as ImageIcon, Loader2, ShieldCheck, SlidersHorizontal, Sun, Trash2, Type, X } from 'lucide-react';
+import { Bold, Download, Square, Grid3x3, Image as ImageIcon, Loader2, ShieldCheck, SlidersHorizontal, Sun, Trash2, Type, X } from 'lucide-react';
 import {
-  ANCHORS, convertFile, DEFAULT_WATERMARK, loadImage, makeZip, renderWatermark, replaceExtension,
+  ANCHORS, convertFile, DEFAULT_WATERMARK, isAbort, loadImage, makeZip, renderWatermark, replaceExtension,
   type Anchor, type LoadedImage, type OutputFormat, type WatermarkSpec,
 } from '@pic-toolkit/core';
 import Dropzone from './Dropzone';
@@ -26,6 +26,7 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
+  const abort = useRef<AbortController | null>(null);
   const set = <K extends keyof WatermarkSpec>(k: K, v: WatermarkSpec[K]) => setSpec((s) => ({ ...s, [k]: v }));
 
   const current = items[Math.min(sel, items.length - 1)];
@@ -62,27 +63,30 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
     setLogo((old) => { if (old) { URL.revokeObjectURL(old.url); old.img.close(); } return { img, url: URL.createObjectURL(f) }; });
   };
 
-  const exportOne = async (it: Item) => {
+  const exportOne = async (it: Item, signal: AbortSignal) => {
+    signal.throwIfAborted();
     const c = renderWatermark(it.img, spec, logo?.img ?? null, 1);
     const png = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('export'))), 'image/png'));
     const format = fmt === 'original' ? originalFormat(it.file) : fmt;
     if (format === 'png') return { blob: png, name: replaceExtension(it.file.name, 'watermarked.png') };
-    const r = await convertFile(new File([png], it.file.name, { type: 'image/png' }), { format, quality: quality / 100 });
+    const r = await convertFile(new File([png], it.file.name, { type: 'image/png' }), { format, quality: quality / 100, signal });
     return { blob: r.blob, name: replaceExtension(it.file.name, `watermarked.${r.extension}`) };
   };
 
   const download = async () => {
     setProgress({ done: 0, total: items.length });
+    const ac = new AbortController();
+    abort.current = ac;
     try {
       const outs: { blob: Blob; name: string }[] = [];
       for (const it of items) {
-        outs.push(await exportOne(it)); // canvases are big: render one at a time
+        outs.push(await exportOne(it, ac.signal)); // canvases are big: render one at a time
         setProgress((p) => p && { ...p, done: p.done + 1 });
       }
       if (outs.length === 1) saveBlob(outs[0]!.blob, outs[0]!.name);
       else saveBlob(makeZip(await Promise.all(outs.map(async (o) => ({ name: o.name, data: new Uint8Array(await o.blob.arrayBuffer()) })))), 'watermarked.zip');
-    } catch (e) { console.error(e); }
-    finally { setProgress(null); }
+    } catch (e) { if (!isAbort(e)) console.error(e); }
+    finally { setProgress(null); abort.current = null; }
   };
 
   if (!items.length) return <Dropzone onFiles={add} ui={ui} />;
@@ -181,9 +185,16 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
             <input id="wq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
           </div>
         )}
-        <button className="btn primary wide" disabled={busy || (spec.kind === 'image' && !logo)} onClick={download}>
-          {busy ? <><Loader2 className="spin" size={18} />{ui.exporting} {progress!.done}/{progress!.total}</> : <><Download size={17} />{items.length > 1 ? ui.downloadAll : ui.download}</>}
-        </button>
+        {busy ? (
+          <div className="runrow">
+            <button className="btn primary wide" disabled><Loader2 className="spin" size={18} />{ui.exporting} {progress!.done}/{progress!.total}</button>
+            <button className="btn" onClick={() => abort.current?.abort()}><Square size={14} fill="currentColor" />{ui.cancel}</button>
+          </div>
+        ) : (
+          <button className="btn primary wide" disabled={spec.kind === 'image' && !logo} onClick={download}>
+            <Download size={17} />{items.length > 1 ? ui.downloadAll : ui.download}
+          </button>
+        )}
         {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
         <button className="btn ghost" onClick={clear}><Trash2 size={16} />{ui.clear}</button>
         <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>

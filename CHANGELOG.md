@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - **Chrome extension** (MV3): right-click any image to save it as PNG, JPG or WebP; offline batch converter; popup linking to every tool. Optional all-sites permission, requested only when a site blocks reading its images.
+- **Compress to a target size** (e.g. under 200 KB): highest quality that fits, scaling down only when needed; shows the quality used.
+- **HEIC/HEIF input** (iPhone photos) in every tool, decoded off the main thread.
+- **Cancel** running batches in the converter, compressor, resizer, watermark and images-to-PDF tools.
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ## [0.1.0] - 2026-12-10

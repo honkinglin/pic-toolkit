@@ -12,3 +12,5 @@ export * from './matting';
 export * from './merge';
 export * from './watermark';
 export * from './pdf';
+export * from './target';
+export * from './heic';

@@ -13,9 +13,17 @@ export interface ConvertOptions {
   optimize?: boolean;
   /** Called when a worker actually starts on this file (it was queued until then). */
   onStart?: () => void;
+  /** Cancels the conversion (rejects with an AbortError). */
+  signal?: AbortSignal;
+  /** Byte budget: pick the best quality under it (scaling down if needed). Ignores `quality`. Not for ico. */
+  maxBytes?: number;
 }
 
-export interface ConvertResult { blob: Blob; width: number; height: number; extension: string }
+export interface ConvertResult {
+  blob: Blob; width: number; height: number; extension: string;
+  /** With maxBytes: quality used (0–1) and whether the budget was met. */
+  quality?: number; fits?: boolean;
+}
 
 const ICO_LADDER = [16, 24, 32, 48, 64, 128, 256];
 
@@ -23,18 +31,20 @@ const ICO_LADDER = [16, 24, 32, 48, 64, 128, 256];
 export async function convertFile(file: File, opts: ConvertOptions): Promise<ConvertResult> {
   const pool = getPool();
   const source = await prepareSource(file);
+  const { signal } = opts;
   if (opts.format === 'ico') {
     const rendered = await Promise.all(
-      ICO_LADDER.map((size, i) => pool.run({ kind: 'render', file: source, size, background: opts.background, optimize: false }, { onStart: i === 0 ? opts.onStart : undefined })),
+      ICO_LADDER.map((size, i) => pool.run({ kind: 'render', file: source, size, background: opts.background, optimize: false }, { onStart: i === 0 ? opts.onStart : undefined, signal })),
     );
     const blob = buildIco(rendered.map((r: JobResult, i) => ({ size: ICO_LADDER[i]!, data: new Uint8Array(r.data) })));
     return { blob, width: 256, height: 256, extension: EXTENSION.ico };
   }
-  const r = await pool.run({
-    kind: 'encode', file: source, format: opts.format, quality: opts.quality,
-    width: opts.width, height: opts.height, background: opts.background, optimize: opts.optimize,
-  }, { onStart: opts.onStart });
-  return { blob: new Blob([r.data], { type: r.mime }), width: r.width, height: r.height, extension: EXTENSION[opts.format] };
+  const common = { file: source, format: opts.format, width: opts.width, height: opts.height, background: opts.background, optimize: opts.optimize };
+  const r = await pool.run(
+    opts.maxBytes ? { kind: 'fit', ...common, maxBytes: opts.maxBytes } : { kind: 'encode', ...common, quality: opts.quality },
+    { onStart: opts.onStart, signal },
+  );
+  return { blob: new Blob([r.data], { type: r.mime }), width: r.width, height: r.height, extension: EXTENSION[opts.format], quality: r.quality, fits: r.fits };
 }
 
 export interface TraceFileOptions {
@@ -61,7 +71,8 @@ import { loadImage } from './image';
  * Bytes ready to embed in a PDF. `original` keeps JPEG/PNG untouched (re-encoding only formats
  * PDF can't hold, or rotated JPEGs); `compact` re-encodes as JPEG q80 capped at `maxSide` px.
  */
-export async function preparePdfPage(file: File, mode: 'original' | 'compact', maxSide = 2480): Promise<PdfPage> {
+export async function preparePdfPage(file: File, mode: 'original' | 'compact', maxSide = 2480, signal?: AbortSignal): Promise<PdfPage> {
+  signal?.throwIfAborted();
   const img = await loadImage(file);
   const { width, height } = img;
   img.close();
@@ -69,11 +80,11 @@ export async function preparePdfPage(file: File, mode: 'original' | 'compact', m
     ({ bytes: new Uint8Array(await r.blob.arrayBuffer()), kind: r.extension === 'jpg' ? 'jpg' : 'png', width: r.width, height: r.height });
   if (mode === 'compact') {
     const k = Math.min(1, maxSide / Math.max(width, height));
-    return toPage(await convertFile(file, { format: 'jpeg', quality: 0.8, width: Math.round(width * k), height: Math.round(height * k) }));
+    return toPage(await convertFile(file, { format: 'jpeg', quality: 0.8, width: Math.round(width * k), height: Math.round(height * k), signal }));
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (file.type === 'image/jpeg' && jpegOrientation(bytes) === 1) return { bytes, kind: 'jpg', width, height };
   if (file.type === 'image/png') return { bytes, kind: 'png', width, height };
   const jpeg = file.type === 'image/jpeg';
-  return toPage(await convertFile(file, { format: jpeg ? 'jpeg' : 'png', quality: 0.95, optimize: false }));
+  return toPage(await convertFile(file, { format: jpeg ? 'jpeg' : 'png', quality: 0.95, optimize: false, signal }));
 }

@@ -219,3 +219,111 @@ describe('pdf', () => {
     expect(doc.getPage(0).getWidth()).toBeCloseTo(595.28, 1);
   });
 });
+
+import { fitToSize } from '../src/target';
+import { WorkerPool, isAbort } from '../src/pool';
+
+describe('fitToSize', () => {
+  // Fake encoder: bytes grow with quality and with pixel count.
+  const fake = (base: number) => async (q: number, s: number) => ({ byteLength: Math.round(base * (0.2 + q) * s * s), q, s });
+  it('keeps max quality when it already fits', async () => {
+    const r = await fitToSize(fake(1000), 5000, { lossy: true });
+    expect(r).toMatchObject({ quality: 92, scale: 1, fits: true });
+  });
+  it('binary-searches the highest fitting quality', async () => {
+    const r = await fitToSize(fake(100_000), 80_000, { lossy: true });
+    expect(r.fits).toBe(true);
+    expect(r.scale).toBe(1);
+    expect(r.data.byteLength).toBeLessThanOrEqual(80_000);
+    expect(Math.round(100_000 * (0.2 + (r.quality + 1) / 100))).toBeGreaterThan(80_000); // next step up would not fit
+    expect(r.tries).toBeLessThan(10);
+  });
+  it('scales down when even the lowest quality is too big, keeping a decent quality', async () => {
+    const r = await fitToSize(fake(1_000_000), 100_000, { lossy: true });
+    expect(r.fits).toBe(true);
+    expect(r.scale).toBeLessThan(1);
+    expect(r.data.byteLength).toBeLessThanOrEqual(100_000);
+    expect(r.quality).toBeGreaterThanOrEqual(60);
+    expect(r.quality).toBeLessThan(75); // not shrunk more than needed
+    expect(r.data.byteLength).toBeGreaterThan(80_000); // uses most of the budget
+  });
+  it('shrinks lossless images by scale only', async () => {
+    const r = await fitToSize(async (_q, s) => ({ byteLength: 400_000 * s * s }), 100_000, { lossy: false });
+    expect(r).toMatchObject({ quality: 100, fits: true });
+    expect(r.scale).toBeGreaterThan(0.44); // sqrt(100k/400k) = 0.5, minus a small safety margin
+    expect(r.scale).toBeLessThanOrEqual(0.5);
+  });
+  it('reports failure for impossible targets', async () => {
+    const r = await fitToSize(async () => ({ byteLength: 5000 }), 10, { lossy: true });
+    expect(r.fits).toBe(false);
+  });
+});
+
+class FakeWorker {
+  static all: FakeWorker[] = [];
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  terminated = false;
+  jobs: number[] = [];
+  constructor() { FakeWorker.all.push(this); }
+  postMessage(m: { id: number }) { this.jobs.push(m.id); this.onmessage?.({ data: { id: m.id, type: 'start' } }); }
+  finish(id: number) { this.onmessage?.({ data: { id, ok: true, res: { data: new ArrayBuffer(0), mime: '', width: 1, height: 1 } } }); }
+  terminate() { this.terminated = true; }
+}
+
+describe('WorkerPool cancellation', () => {
+  const job = { kind: 'warmup', format: 'png' } as const;
+  it('drops queued jobs and replaces the worker of a running one', async () => {
+    FakeWorker.all = [];
+    const pool = new WorkerPool(1, () => new FakeWorker() as unknown as Worker);
+    const ac = new AbortController();
+    const running = pool.run(job, { signal: ac.signal });
+    const queued = pool.run(job, { signal: ac.signal });
+    const other = pool.run(job); // not cancelled
+    ac.abort();
+    await expect(running).rejects.toSatisfy(isAbort);
+    await expect(queued).rejects.toSatisfy(isAbort);
+    expect(FakeWorker.all[0]!.terminated).toBe(true);
+    const fresh = FakeWorker.all[1]!;
+    expect(fresh.jobs).toEqual([3]); // the untouched job moved to the new worker
+    fresh.finish(3);
+    await expect(other).resolves.toMatchObject({ width: 1 });
+  });
+  it('rejects at once when already aborted', async () => {
+    const pool = new WorkerPool(1, () => new FakeWorker() as unknown as Worker);
+    await expect(pool.run(job, { signal: AbortSignal.abort() })).rejects.toSatisfy(isAbort);
+  });
+});
+
+import { isHeicHeader, looksHeic } from '../src/heic';
+describe('heic detection', () => {
+  const ftyp = (major: string, ...compat: string[]) => {
+    const brands = [major, '\0\0\0\0', ...compat].join('');
+    const size = 8 + brands.length;
+    return new Uint8Array([0, 0, 0, size, ...'ftyp'.split('').map((c) => c.charCodeAt(0)), ...brands.split('').map((c) => c.charCodeAt(0))]);
+  };
+  it('recognises iPhone HEIC headers', () => {
+    expect(isHeicHeader(ftyp('heic', 'mif1', 'MiPr', 'miaf', 'MiHB', 'heic'))).toBe(true);
+    expect(isHeicHeader(ftyp('mif1', 'mif1', 'heic'))).toBe(true);
+  });
+  it('rejects AVIF, which shares the container', () => {
+    expect(isHeicHeader(ftyp('avif', 'mif1', 'miaf'))).toBe(false);
+    expect(isHeicHeader(ftyp('mif1', 'avif', 'mif1'))).toBe(false);
+    expect(isHeicHeader(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe(false);
+  });
+  it('checks type and extension', () => {
+    expect(looksHeic(new File([], 'IMG_0001.HEIC'))).toBe(true);
+    expect(looksHeic(new File([], 'x', { type: 'image/heif' }))).toBe(true);
+    expect(looksHeic(new File([], 'x.jpg', { type: 'image/jpeg' }))).toBe(false);
+  });
+});
+
+describe('fitToSize with non-linear codecs', () => {
+  it('bisects scale when bytes shrink faster than pixel count', async () => {
+    // Bytes ∝ scale^3 (e.g. noise smoothed away by downscaling): secant steps overshoot.
+    const enc = async (q: number, s: number) => ({ byteLength: Math.round(3_000_000 * (0.2 + q) * s ** 3) });
+    const r = await fitToSize(enc, 200_000, { lossy: true });
+    expect(r.fits).toBe(true);
+    expect(r.quality).toBeLessThan(75);
+    expect(r.data.byteLength).toBeGreaterThan(150_000);
+  });
+});
