@@ -24,7 +24,6 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Images to PDF | ✅ |
 | PDF to images (PNG/JPG/WebP, pick pages, 72–300 DPI, password-protected PDFs) | ✅ |
 | More planned | 📝 see [ROADMAP](docs/ROADMAP.md) |
-| Chrome extension: right-click any image → save as PNG/JPG/WebP, offline converter | ✅ see [EXTENSION](docs/EXTENSION.md) |
 
 ## Quick start
 ```bash
@@ -36,7 +35,7 @@ pnpm build        # static site in apps/web/dist
 Requires Node ≥ 20 and pnpm ≥ 10.
 
 ## Project layout
-`apps/web` (Astro + React, en/zh) · `apps/extension` (Chrome MV3) · `packages/core` (image engine) · `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
+`apps/web` (Astro + React, en/zh) · `packages/core` (image engine) · `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 ## Contributing
 Translations, new tools and bug reports are very welcome – read [CONTRIBUTING.md](CONTRIBUTING.md).

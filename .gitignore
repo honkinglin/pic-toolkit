@@ -17,4 +17,3 @@ coverage
 .idea
 
 # extension store package
-apps/extension/*.zip

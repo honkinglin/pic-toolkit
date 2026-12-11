@@ -1,4 +1,4 @@
-/** Icon pack presets. Pure data so they can be unit-tested and shared with the extension. */
+/** Icon pack presets. Pure data so they can be unit-tested. */
 export type IconPackId = 'favicon' | 'pwa' | 'ios' | 'android';
 
 export interface IconSpec {

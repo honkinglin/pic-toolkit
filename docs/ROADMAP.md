@@ -7,7 +7,7 @@
 2. **Zero friction / 零门槛** – no sign-up, no watermark, no limits. Drop → tweak → download.
 3. **One tool, one URL / 一个工具一个页面** – every tool has its own SEO-friendly static page (`/convert`, `/zh/convert`…).
 4. **Bilingual / 中英双语** – English default, Chinese via `/zh/`. All strings live in `apps/web/src/i18n/*.json`.
-5. **Reusable engine / 引擎可复用** – logic lives in `@pic-toolkit/core` (no UI), shared by the website, the Chrome extension and (later) a CLI.
+5. **Reusable engine / 引擎可复用** – logic lives in `@pic-toolkit/core` (no UI), shared by the website and (later) a CLI.
 
 ## Phase 0 – Foundation / 基础 ✅
 - ✅ pnpm monorepo: `packages/core`, `apps/web`
@@ -60,8 +60,7 @@
 - 💡 Optional self-hosted API mode for heavy models
 
 ## Phase 4 – Distribution / 分发
-- ✅ **Chrome extension** (Manifest V3, see `docs/EXTENSION.md`): right-click save-as PNG/JPG/WebP, offline converter, popup linking to all tools
-- 📝 Extension: copy to clipboard, page image/favicon extractor, side panel with the full toolkit, Chrome Web Store listing, Firefox/Edge builds
+- ❌ Browser extension: built, then dropped (2026-12) to focus on the website
 - 📝 CLI (`npx pic-toolkit convert ...`) powered by `sharp`, sharing preset definitions with core
 - 💡 Desktop wrapper (Tauri) for offline & very large files
 - 💡 Public npm package `@pic-toolkit/core` + docs/examples

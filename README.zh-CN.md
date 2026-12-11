@@ -20,7 +20,6 @@
 - ✅ 图片拼接（长图、横排、宫格）
 - ✅ 添加水印（文字或 Logo、平铺、批量）
 - ✅ 图片转 PDF
-- ✅ Chrome 插件：右键任意网页图片另存为 PNG/JPG/WebP，内置离线转换器（见 [EXTENSION](docs/EXTENSION.md)）
 - ✅ PDF 转图片（PNG/JPG/WebP，可选页面和分辨率，支持加密 PDF）
 - 📝 更多规划中……详见 [ROADMAP](docs/ROADMAP.md)
 

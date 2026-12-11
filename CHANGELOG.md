@@ -5,7 +5,6 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
-- **Chrome extension** (MV3): right-click any image to save it as PNG, JPG or WebP; offline batch converter; popup linking to every tool. Optional all-sites permission, requested only when a site blocks reading its images.
 - **PDF to images**: thumbnails, pick pages or ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, ZIP download. pdf.js and its fonts/CMaps are served from the site itself.
 - **Compress to a target size** (e.g. under 200 KB): highest quality that fits, scaling down only when needed; shows the quality used.
 - **HEIC/HEIF input** (iPhone photos) in every tool, decoded off the main thread.

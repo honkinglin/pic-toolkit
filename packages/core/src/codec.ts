@@ -1,7 +1,7 @@
 /**
  * WASM-backed pipeline. Runs inside a Web Worker (uses OffscreenCanvas /
  * createImageBitmap) but has no worker-specific code, so it can be unit-tested
- * or reused from an extension offscreen document.
+ * or reused elsewhere.
  */
 import { encode as encodeJpeg } from '@jsquash/jpeg';
 import { encode as encodePng } from '@jsquash/png';

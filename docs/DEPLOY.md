@@ -28,6 +28,3 @@ The production domain (`VERCEL_PROJECT_PRODUCTION_URL`) is used automatically fo
 
 Cloudflare Pages, Netlify and others work with the same settings: install `pnpm install --frozen-lockfile`, build `pnpm --filter @pic-toolkit/web build`, output `apps/web/dist`, Node 20+, and set `SITE_URL`. Cloudflare Pages limits files to 25 MiB; CI checks the build stays under that.
 
-## Chrome extension
-
-See [EXTENSION.md](EXTENSION.md#release).
