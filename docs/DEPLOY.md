@@ -4,9 +4,13 @@ The site is fully static: `pnpm --filter @pic-toolkit/web build` → `apps/web/d
 
 ## Vercel (default)
 
-`vercel.json` at the repo root holds the whole configuration (install, build, output, cache and security headers), so nothing needs to be set in the dashboard.
+Nothing needs to be set in the dashboard. **Root Directory** can be either:
+- `apps/web` (what Vercel picks when it detects Astro): uses `apps/web/vercel.json`; Vercel still installs the whole pnpm workspace.
+- `./` (repo root): uses the root `vercel.json`.
 
-1. Import the GitHub repo at <https://vercel.com/new>. Keep **Root Directory** as the repo root (the pnpm workspace must be installed from there). Framework preset: *Other* (it is read from `vercel.json`).
+Both files carry the same build output, cache and security headers; CI fails if their headers drift apart.
+
+1. Import the GitHub repo at <https://vercel.com/new>. Framework preset: *Other* (settings come from `vercel.json`).
 2. Deploy. Every push to `main` deploys to production; every pull request gets a preview URL.
 
 Or from the terminal: `npx vercel login`, then `npx vercel --prod` in the repo root.
