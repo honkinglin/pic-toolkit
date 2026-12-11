@@ -39,16 +39,17 @@
 |---|---|
 | ✅ PNG/JPG → **SVG** (vectorize) | ImageTracer.js in a worker; color & B/W modes, palette size, detail slider. 📝 Upgrade to VTracer WASM for cleaner curves & stacked/cutout modes |
 | 📝 SVG → PNG/JPG/WebP, SVG optimizer | SVGO in browser |
-| ✅ Crop / rotate / flip | draggable crop box, aspect presets, circle crop, 90° rotate, flip. 📝 Straighten (free-angle) rotation, keyboard nudging |
+| ✅ Crop / rotate / flip | draggable crop box, aspect presets, circle crop, 90° rotate, flip, platform size presets (Xiaohongshu, Douyin, WeChat cover, Bilibili, Instagram, Story, YouTube, X, LinkedIn) exported at exact pixels. 📝 Straighten (free-angle) rotation, keyboard nudging |
 | ✅ Merge images | vertical / horizontal / grid, match largest/smallest/original, gap, margin, background, pointer-drag reorder (touch-friendly), auto scale-down past canvas limits. 📝 CSS sprite sheet output, per-image crop, collage templates |
 | ✅ Images → PDF | pdf-lib (MIT, lazy-loaded). A4 / Letter / fit-to-image, auto orientation, margins, JPG/PNG embedded losslessly, EXIF-rotated photos fixed, optional compact mode. 📝 page numbers, password protection |
 | ✅ PDF → images | pdf.js (Apache-2.0, lazy-loaded; fonts, CMaps and codec WASM self-hosted under `/pdfjs/<version>/`). Page thumbnails, page picker and ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, per-page or ZIP download, cancel. Pages rendered on the main thread, encoded in workers in parallel. |
 | 📝 GIF ↔ video frames, GIF maker, APNG/WebP animation | |
 | ✅ Watermark | text or logo, 9 positions or tiled, size/opacity/rotation/spacing relative to each image, batch ZIP export keeping original formats. 📝 Multi-line text, custom fonts, batch rename |
 | 📝 Round corners, padding, add background, shadow | great for app-icon prep |
-| 📝 Social-media size presets (OG image, YouTube, etc.) | |
+| ✅ Grid splitter | 3×3 and other grids up to 10×10 with exactly equal square pieces and a movable frame, long image → pages (3:4, 9:16, 4:5, 1:1), ZIP or Web Share (save to Photos on phones). |
 | 📝 Color picker / palette extractor | |
-| 📝 EXIF viewer & stripper (privacy) | |
+| ✅ Photo metadata (privacy) | reads EXIF/GPS/XMP/IPTC/comments/extra images from JPEG, PNG, WebP, HEIC, AVIF; strips them losslessly (segments dropped, HEIC/AVIF items zeroed in place), keeps orientation and color profile. Verified against Apple ImageIO. |
+| ✅ Blur & redact | mosaic, blur (block average + smooth upscale, so detail is destroyed, not just softened) or solid box; draw/move/resize boxes, undo, keyboard delete; exported image carries no metadata. 📝 Auto-detect faces, text and QR codes to redact |
 | 📝 Base64 ⇄ image, data-URI | |
 | 📝 `.icns` (macOS) and `.ico` (Windows) with full size ladders, Electron/Tauri icon pack | desktop app icons |
 | 📝 Image diff / compare slider | |
@@ -57,7 +58,7 @@
 - ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode, self-hosted model CDN
 - ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts.
 - 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
-- 📝 OCR (tesseract.js), object eraser, face blur
+- 📝 OCR (PaddleOCR ONNX, Apache-2.0), object eraser (MI-GAN, MIT), auto face blur in the redact tool
 - 💡 Optional self-hosted API mode for heavy models
 
 ## ID photo – next steps / 证件照后续

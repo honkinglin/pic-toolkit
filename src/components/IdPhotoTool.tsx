@@ -248,7 +248,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const pct = prog.total ? Math.min(100, (prog.loaded / prog.total) * 100) : 0;
   const custombg = !BGS.some(([v]) => v === bg);
   return (
-    <div className="work id-work">
+    <div className="work id-work img-first">
       <div className="col">
         <div className="id-stage" aria-busy={phase !== 'done'}>
           {phase === 'done' && rect ? (

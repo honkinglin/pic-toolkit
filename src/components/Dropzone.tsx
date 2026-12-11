@@ -3,12 +3,16 @@ import { ClipboardPaste, FileText, ImageUp, Loader2, Plus } from 'lucide-react';
 import { looksHeic, normalizeImageFiles } from '@core';
 import type { Dict } from '../i18n';
 
-interface Props { onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf' }
+interface Props {
+  onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf';
+  /** Pass files through untouched (no HEIC → JPEG), e.g. to read their metadata. */
+  raw?: boolean;
+}
 
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(svg|ico|avif|hei[cf])$/i.test(f.name);
 
-export default function Dropzone({ onFiles, ui, multiple = true, compact = false, label, kind = 'image' }: Props) {
+export default function Dropzone({ onFiles, ui, multiple = true, compact = false, label, kind = 'image', raw = false }: Props) {
   const pdf = kind === 'pdf';
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -20,7 +24,7 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
     if (!multiple) files = files.slice(0, 1);
     if (!files.length) return;
     setError('');
-    if (pdf || !files.some((f) => looksHeic(f) || !f.type)) return onFiles(files);
+    if (pdf || raw || !files.some((f) => looksHeic(f) || !f.type)) return onFiles(files);
     // HEIC (iPhone) → JPEG once, here, so every tool can preview and process it.
     setReading(true);
     const ok: File[] = [];

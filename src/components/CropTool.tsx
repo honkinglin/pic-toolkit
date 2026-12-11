@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Download, FlipHorizontal2, FlipVertical2, Loader2, RotateCcw, RotateCw, ShieldCheck, SlidersHorizontal, Undo2 } from 'lucide-react';
 import {
-  convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, orientToCanvas, orientedSize, replaceExtension, rotate,
-  type Handle, type LoadedImage, type Orientation, type OutputFormat, type Rect,
+  convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, orientToCanvas, orientedSize, replaceExtension, rotate, SOCIAL_SIZES,
+  type Handle, type LoadedImage, type Orientation, type OutputFormat, type Rect, type SocialId,
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
@@ -27,6 +27,7 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
   const [img, setImg] = useState<LoadedImage | null>(null);
   const [orient, setOrient] = useState<Orientation>(IDENTITY);
   const [ratio, setRatio] = useState<Ratio>('free');
+  const [social, setSocial] = useState<SocialId | ''>('');
   const [rect, setRect] = useState<Rect | null>(null);
   const [format, setFormat] = useState<OutputFormat>('png');
   const [quality, setQuality] = useState(90);
@@ -37,7 +38,8 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
 
   const oriented = useMemo(() => (img ? orientToCanvas(img, orient) : null), [img, orient]);
   const W = oriented?.width ?? 0, H = oriented?.height ?? 0;
-  const aspect = oriented ? aspectOf(ratio, W, H) : null;
+  const preset = SOCIAL_SIZES.find((s) => s.id === social);
+  const aspect = !oriented ? null : preset ? preset.w / preset.h : aspectOf(ratio, W, H);
 
   // Mount the oriented canvas and reset the selection whenever orientation changes.
   useEffect(() => {
@@ -53,11 +55,12 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
   const pick = async (files: File[]) => {
     const f = files[0]!;
     const loaded = await loadImage(f);
-    setFile(f); setImg(loaded); setOrient(IDENTITY); setRatio('free');
+    setFile(f); setImg(loaded); setOrient(IDENTITY); setRatio('free'); setSocial('');
   };
 
   const chooseRatio = (r: Ratio) => {
     setRatio(r);
+    setSocial('');
     if (!oriented) return;
     const a = aspectOf(r, W, H);
     setRect((cur) => (a ? fitAspectRect(W, H, a, cur ?? undefined) : cur ?? fullRect(W, H)));
@@ -83,13 +86,29 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
     setRect(normalizeRect({ ...rect, w, h }, W, H));
   };
 
-  const reset = () => { setOrient(IDENTITY); setRatio('free'); };
+  const chooseSocial = (id: SocialId | '') => {
+    setSocial(id);
+    const p = SOCIAL_SIZES.find((s) => s.id === id);
+    if (!oriented) return;
+    if (p) setRect((cur) => fitAspectRect(W, H, p.w / p.h, cur ?? undefined));
+    else chooseRatio('free');
+  };
+
+  const reset = () => { setOrient(IDENTITY); setRatio('free'); setSocial(''); };
 
   const exportIt = async () => {
     if (!oriented || !rect || !file) return;
     setBusy(true);
     try {
-      const canvas = cropToCanvas(oriented, rect, ratio === 'circle');
+      let canvas = cropToCanvas(oriented, rect, !preset && ratio === 'circle');
+      if (preset) { // platform preset: exact output size
+        const sized = document.createElement('canvas');
+        sized.width = preset.w; sized.height = preset.h;
+        const ctx = sized.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(canvas, 0, 0, preset.w, preset.h);
+        canvas = sized;
+      }
       const png = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('export'))), 'image/png'));
       const r = await convertFile(new File([png], file.name, { type: 'image/png' }), { format, quality: quality / 100 });
       saveBlob(r.blob, replaceExtension(file.name, `cropped.${r.extension}`));
@@ -110,7 +129,7 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
   ];
 
   return (
-    <div className="work">
+    <div className="work img-first">
       <div className="col">
         <div className="stagebar">
           {tools.map(([label, Icon, fn, on]) => (
@@ -124,7 +143,7 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
             <div ref={host} />
             {rect && (
               <div className="shade">
-                <div className={`cropbox${ratio === 'circle' ? ' round' : ''}`} onPointerDown={onDown('move')} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+                <div className={`cropbox${!preset && ratio === 'circle' ? ' round' : ''}`} onPointerDown={onDown('move')} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
                   style={{ left: pct(rect.x, W), top: pct(rect.y, H), width: pct(rect.w, W), height: pct(rect.h, H) }}>
                   <i className="g1" /><i className="g2" /><i className="g3" /><i className="g4" />
                   {HANDLES.map((h) => (
@@ -141,10 +160,22 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
       <aside className="panel" aria-label={ui.settings}>
         <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
         <div className="field">
+          <label htmlFor="sp">{ui.platformSize}</label>
+          <select id="sp" value={social} onChange={(e) => chooseSocial(e.target.value as SocialId | '')}>
+            <option value="">{ui.platformNone}</option>
+            {(['cn', 'intl'] as const).map((g) => (
+              <optgroup key={g} label={g === 'cn' ? ui.platformCn : ui.platformIntl}>
+                {SOCIAL_SIZES.filter((s) => s.group === g).map((s) => <option key={s.id} value={s.id}>{ui[`social.${s.id}`]} · {s.w}×{s.h}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          {preset && <p className="hint">{ui.platformHint.replace('{size}', `${preset.w}×${preset.h}`)}</p>}
+        </div>
+        <div className="field">
           <span className="lbl" id="rt">{ui.ratio}</span>
           <div className="seg grid3" role="radiogroup" aria-labelledby="rt">
             {RATIOS.map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={ratio === r} onClick={() => chooseRatio(r)}>
+              <button key={r} type="button" role="radio" aria-checked={!preset && ratio === r} onClick={() => chooseRatio(r)}>
                 {r === 'circle' ? <><Circle size={14} />{ui.circle}</> : r === 'free' ? ui.free : r === 'orig' ? ui.orig : r}
               </button>
             ))}

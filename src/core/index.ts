@@ -17,3 +17,6 @@ export * from './heic';
 export * from './pdf-render';
 export * from './idphoto';
 export * from './face';
+export * from './metadata';
+export * from './redact';
+export * from './grid';

@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Remove photo metadata**: see what a photo reveals (GPS location, camera, date, owner, serial number, embedded thumbnail, XMP/IPTC, extra images) and strip it in bulk without re-compressing. JPEG, PNG, WebP, HEIC and AVIF; orientation and color profile are kept.
+- **Blur & redact**: hide areas with a mosaic, blur or solid box; the saved image has no metadata.
+- **Grid splitter**: 3×3 and other grids with equal square pieces, long images to pages, ZIP or save to Photos (Web Share) on phones.
+- **Platform sizes** in Crop & rotate: Xiaohongshu, Douyin, WeChat cover, Bilibili, Instagram, Story, YouTube, X, LinkedIn, exported at exact pixels.
 - **ID photo maker**: take a photo with the camera or upload one; background color, China/ICAO/US/Canada/Japan sizes or custom, automatic framing (MediaPipe face landmarks for chin and eyes, self-hosted) with manual adjust, 300 DPI JPEG and 6-inch or A4 print layouts.
 - **PDF to images**: thumbnails, pick pages or ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, ZIP download. pdf.js and its fonts/CMaps are served from the site itself.
 - **Compress to a target size** (e.g. under 200 KB): highest quality that fits, scaling down only when needed; shows the quality used.

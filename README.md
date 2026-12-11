@@ -17,11 +17,14 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Resizer (keep aspect ratio) | ✅ |
 | Favicon / PWA / iOS / Android icon generator (ZIP + HTML snippet + manifest) | ✅ |
 | PNG / JPG → SVG (color & B/W tracing) | ✅ |
-| Crop & rotate (ratios, circle crop, flip) | ✅ |
+| Crop & rotate (ratios, circle crop, flip, platform sizes like Xiaohongshu, Instagram, YouTube) | ✅ |
 | AI background removal (runs locally, one-time model download) | ✅ |
 | ID photo maker: camera or upload, passport/visa/1-inch sizes, background color, auto framing, print layout | ✅ |
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
+| Remove photo metadata: see and strip GPS location, camera, owner, thumbnail (lossless, batch, HEIC too) | ✅ |
+| Blur & redact: mosaic, blur or solid box over faces, names, numbers | ✅ |
+| Grid splitter: 3×3 and other grids, long image to pages, save to Photos on phones | ✅ |
 | Images to PDF | ✅ |
 | PDF to images (PNG/JPG/WebP, pick pages, 72–300 DPI, password-protected PDFs) | ✅ |
 | More planned | 📝 see [ROADMAP](docs/ROADMAP.md) |

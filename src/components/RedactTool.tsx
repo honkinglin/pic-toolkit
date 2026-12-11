@@ -1,0 +1,205 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Loader2, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
+import {
+  applyRedactions, dragRect, encodeBitmap, IDENTITY, loadImage, normalizeRect, orientToCanvas, replaceExtension,
+  type Handle, type LoadedImage, type OutputFormat, type Rect, type RedactStyle,
+} from '@core';
+import Dropzone from './Dropzone';
+import { saveBlob } from '../lib/download';
+import { useEngine } from '../lib/useEngine';
+import type { Dict } from '../i18n';
+
+type Fmt = Exclude<OutputFormat, 'ico' | 'avif'>;
+const FORMATS: [Fmt, string][] = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']];
+const STYLES: RedactStyle[] = ['mosaic', 'blur', 'solid'];
+const COLORS = ['#000000', '#ffffff', '#9ca3af'];
+const HANDLES: Exclude<Handle, 'move'>[] = ['nw', 'ne', 'se', 'sw'];
+const PREVIEW_MAX = 1600;
+
+const formatOf = (f: File): Fmt => (f.type === 'image/jpeg' ? 'jpeg' : f.type === 'image/webp' ? 'webp' : 'png');
+
+export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [img, setImg] = useState<LoadedImage | null>(null);
+  const [regions, setRegions] = useState<Rect[]>([]);
+  const [history, setHistory] = useState<Rect[][]>([]);
+  const [sel, setSel] = useState<number | null>(null);
+  const [style, setStyle] = useState<RedactStyle>('mosaic');
+  const [strength, setStrength] = useState(5);
+  const [color, setColor] = useState('#000000');
+  const [format, setFormat] = useState<Fmt>('png');
+  const [quality, setQuality] = useState(90);
+  const [busy, setBusy] = useState(false);
+  const preview = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ mode: 'new' | Handle; i: number; start: Rect; x: number; y: number; scale: number; ox: number; oy: number; before: Rect[] } | null>(null);
+  useEngine(format);
+
+  const base = useMemo(() => (img ? orientToCanvas(img, IDENTITY) : null), [img]);
+  const W = base?.width ?? 0, H = base?.height ?? 0;
+  const scale = base ? Math.min(1, PREVIEW_MAX / Math.max(W, H)) : 1;
+  const opts = { style, strength, color };
+
+  useEffect(() => () => img?.close(), [img]);
+
+  // Redraw the preview: the image at preview size with the redactions applied.
+  useEffect(() => {
+    const c = preview.current;
+    if (!c || !base) return;
+    c.width = Math.round(W * scale); c.height = Math.round(H * scale);
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(base, 0, 0, c.width, c.height);
+    applyRedactions(c, regions, opts, scale);
+  }, [base, regions, style, strength, color]); // eslint-disable-line
+
+  const pick = async (files: File[]) => {
+    const f = files[0]!;
+    setImg(await loadImage(f));
+    setFile(f); setRegions([]); setHistory([]); setSel(null); setFormat(formatOf(f));
+  };
+
+  const commit = useCallback((next: Rect[], before: Rect[]) => { setHistory((h) => [...h.slice(-49), before]); setRegions(next); }, []);
+  const undo = () => setHistory((h) => { if (!h.length) return h; setRegions(h[h.length - 1]!); setSel(null); return h.slice(0, -1); });
+  const del = (i: number) => { commit(regions.filter((_, k) => k !== i), regions); setSel(null); };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && sel !== null) { e.preventDefault(); del(sel); }
+      if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); }
+      if (e.key === 'Escape') setSel(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const toImage = (e: React.PointerEvent, el: HTMLElement) => {
+    const b = el.getBoundingClientRect();
+    const k = W / b.width;
+    return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k, k };
+  };
+
+  const onStageDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const p = toImage(e, e.currentTarget);
+    const r = { x: p.x, y: p.y, w: 0, h: 0 };
+    drag.current = { mode: 'new', i: regions.length, start: r, x: e.clientX, y: e.clientY, scale: p.k, ox: p.x, oy: p.y, before: regions };
+    setRegions([...regions, r]);
+    setSel(regions.length);
+  };
+  const onBoxDown = (i: number, mode: Handle) => (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const stage = (e.currentTarget as HTMLElement).closest<HTMLElement>('.rd-stage')!;
+    stage.setPointerCapture(e.pointerId);
+    const p = toImage(e, stage);
+    drag.current = { mode, i, start: regions[i]!, x: e.clientX, y: e.clientY, scale: p.k, ox: p.x, oy: p.y, before: regions };
+    setSel(i);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = (e.clientX - d.x) * d.scale, dy = (e.clientY - d.y) * d.scale;
+    const next = d.mode === 'new'
+      ? { x: Math.min(d.ox, d.ox + dx), y: Math.min(d.oy, d.oy + dy), w: Math.abs(dx), h: Math.abs(dy) }
+      : dragRect(d.start, d.mode, dx, dy, W, H, null, 4);
+    setRegions((rs) => rs.map((r, k) => (k === d.i ? normalizeRect(next, W, H, 0) : r)));
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    const r = regions[d.i];
+    const tiny = !r || r.w * scale < 4 || r.h * scale < 4;
+    if (d.mode === 'new' && tiny) { setRegions(d.before); setSel(null); return; } // a click, not a box
+    if (r && (r.x !== d.start.x || r.y !== d.start.y || r.w !== d.start.w || r.h !== d.start.h || d.mode === 'new')) commit(regions, d.before);
+  };
+
+  const exportIt = async () => {
+    if (!base || !file) return;
+    setBusy(true);
+    try {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      c.getContext('2d', { willReadFrequently: true })!.drawImage(base, 0, 0);
+      applyRedactions(c, regions, opts, 1);
+      const blob = await encodeBitmap(await createImageBitmap(c), { format, quality: quality / 100, background: format === 'jpeg' ? '#ffffff' : undefined });
+      saveBlob(blob, replaceExtension(file.name, `redacted.${format === 'jpeg' ? 'jpg' : format}`));
+    } catch (e) { console.error(e); }
+    finally { setBusy(false); }
+  };
+
+  if (!file || !img) return <Dropzone onFiles={pick} ui={ui} multiple={false} />;
+  const pct = (v: number, t: number) => `${(v / t) * 100}%`;
+
+  return (
+    <div className="work img-first">
+      <div className="col">
+        <div className="stagebar">
+          <button type="button" className="iconbtn" title={ui.undo} aria-label={ui.undo} disabled={!history.length} onClick={undo}><Undo2 size={18} /></button>
+          <button type="button" className="iconbtn" title={ui.rdClearAll} aria-label={ui.rdClearAll} disabled={!regions.length} onClick={() => { commit([], regions); setSel(null); }}><Trash2 size={18} /></button>
+          <span className="sp" />
+          <span className="dim">{regions.length ? ui.rdCount.replace('{n}', String(regions.length)) : ui.rdHint}</span>
+        </div>
+        <div className="stagewrap checker">
+          <div className="stage rd-stage" onPointerDown={onStageDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+            <canvas ref={preview} className="rd-canvas" aria-label={file.name} />
+            {regions.map((r, i) => (
+              <div key={i} className={`rd-box${sel === i ? ' on' : ''}`} style={{ left: pct(r.x, W), top: pct(r.y, H), width: pct(r.w, W), height: pct(r.h, H) }}
+                onPointerDown={onBoxDown(i, 'move')}>
+                {sel === i && <>
+                  {HANDLES.map((h) => <b key={h} className={`hd hd-${h}`} onPointerDown={onBoxDown(i, h)} />)}
+                  <button type="button" className="rd-del" title={ui.remove} aria-label={ui.remove} onPointerDown={(e) => e.stopPropagation()} onClick={() => del(i)}><X size={14} /></button>
+                </>}
+              </div>
+            ))}
+          </div>
+        </div>
+        <Dropzone onFiles={pick} ui={ui} multiple={false} compact label={ui.changeImage} />
+      </div>
+
+      <aside className="panel" aria-label={ui.settings}>
+        <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
+        <div className="field">
+          <span className="lbl" id="rs">{ui.rdStyle}</span>
+          <div className="seg" role="radiogroup" aria-labelledby="rs">
+            {STYLES.map((s) => <button key={s} type="button" role="radio" aria-checked={style === s} onClick={() => setStyle(s)}>{ui[`rd_${s}`]}</button>)}
+          </div>
+        </div>
+        {style === 'solid' ? (
+          <div className="field">
+            <span className="lbl">{ui.color}</span>
+            <div className="swatches" role="radiogroup" aria-label={ui.color}>
+              {COLORS.map((c) => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} title={c} className="sw" style={{ '--sw': c } as React.CSSProperties} onClick={() => setColor(c)} />)}
+              <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio" aria-checked={!COLORS.includes(color)} value={COLORS.includes(color) ? '#2563eb' : color} onChange={(e) => setColor(e.target.value)} />
+            </div>
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor="rst">{ui.rdStrength}<output>{strength}</output></label>
+            <input id="rst" type="range" min={1} max={10} value={strength} onChange={(e) => setStrength(+e.target.value)} />
+          </div>
+        )}
+        <p className="hint">{ui.rdSafeHint}</p>
+        <div className="field">
+          <span className="lbl" id="rf">{ui.format}</span>
+          <div className="seg" role="radiogroup" aria-labelledby="rf">
+            {FORMATS.map(([f, l]) => <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}>{l}</button>)}
+          </div>
+        </div>
+        {format !== 'png' && (
+          <div className="field">
+            <label htmlFor="rq">{ui.quality}<output>{quality}</output></label>
+            <input id="rq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
+          </div>
+        )}
+        <button className="btn primary wide" disabled={busy || !regions.length} onClick={() => void exportIt()}>
+          {busy ? <><Loader2 className="spin" size={18} />{ui.exporting}</> : <><Download size={17} />{ui.download}</>}
+        </button>
+        <p className="priv"><ShieldCheck size={16} />{ui.rdPrivacy}</p>
+      </aside>
+    </div>
+  );
+}
