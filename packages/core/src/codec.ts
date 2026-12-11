@@ -1,0 +1,169 @@
+/**
+ * WASM-backed pipeline. Runs inside a Web Worker (uses OffscreenCanvas /
+ * createImageBitmap) but has no worker-specific code, so it can be unit-tested
+ * or reused from an extension offscreen document.
+ */
+import { encode as encodeJpeg } from '@jsquash/jpeg';
+import { encode as encodePng } from '@jsquash/png';
+import { encode as encodeWebp } from '@jsquash/webp';
+import { encode as encodeAvif } from '@jsquash/avif';
+import { optimise } from '@jsquash/oxipng';
+import resize from '@jsquash/resize';
+import { MIME, type OutputFormat } from './formats';
+import { traceImageData, type TraceOptions } from './trace';
+
+export interface EncodeJob {
+  kind: 'encode';
+  file: Blob;
+  format: Exclude<OutputFormat, 'ico'>;
+  /** 0–1 (jpeg/webp/avif). */
+  quality?: number;
+  width?: number;
+  height?: number;
+  /** CSS color used to flatten transparency; jpeg defaults to white. */
+  background?: string;
+  /** Run OxiPNG on PNG output (slower, smaller). Default true. */
+  optimize?: boolean;
+}
+
+export interface RenderJob {
+  kind: 'render';
+  file: Blob;
+  size: number;
+  /** Fraction of padding on each side, 0–0.4. */
+  padding?: number;
+  background?: string;
+  optimize?: boolean;
+}
+
+/** Loads and initialises a codec's WASM without doing real work. */
+export interface WarmupJob {
+  kind: 'warmup';
+  format: Exclude<OutputFormat, 'ico'>;
+}
+
+/** Bitmap → SVG. Large inputs are traced at reduced size and scaled back up. */
+export interface TraceJob extends TraceOptions {
+  kind: 'trace';
+  file: Blob;
+  /** Longest side used for tracing, px. Default 1200. */
+  maxSize?: number;
+}
+
+export type Job = EncodeJob | RenderJob | WarmupJob | TraceJob;
+export interface JobResult { data: ArrayBuffer; mime: string; width: number; height: number }
+
+export async function decodeToImageData(file: Blob): Promise<ImageData> {
+  const bmp = await createImageBitmap(file);
+  try {
+    const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(bmp, 0, 0);
+    return ctx.getImageData(0, 0, bmp.width, bmp.height);
+  } finally {
+    bmp.close();
+  }
+}
+
+/** Composite RGBA onto an opaque RGB color (in place). */
+export function flatten(img: ImageData, [r, g, b]: [number, number, number]): ImageData {
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3]! / 255;
+    if (a === 1) continue;
+    d[i] = Math.round(d[i]! * a + r * (1 - a));
+    d[i + 1] = Math.round(d[i + 1]! * a + g * (1 - a));
+    d[i + 2] = Math.round(d[i + 2]! * a + b * (1 - a));
+    d[i + 3] = 255;
+  }
+  return img;
+}
+
+export function parseColor(css: string): [number, number, number] {
+  const c = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
+  c.fillStyle = css;
+  c.fillRect(0, 0, 1, 1);
+  const p = c.getImageData(0, 0, 1, 1).data;
+  return [p[0]!, p[1]!, p[2]!];
+}
+
+export function targetSize(w: number, h: number, tw?: number, th?: number): [number, number] {
+  if (tw && !th) return [tw, Math.max(1, Math.round((h * tw) / w))];
+  if (th && !tw) return [Math.max(1, Math.round((w * th) / h)), th];
+  return [tw || w, th || h];
+}
+
+async function encodePixels(img: ImageData, format: EncodeJob['format'], quality = 0.8, optimize = true): Promise<ArrayBuffer> {
+  const q = Math.round(quality * 100);
+  switch (format) {
+    case 'jpeg': return encodeJpeg(img, { quality: q });
+    case 'webp': return encodeWebp(img, { quality: q });
+    case 'avif': return encodeAvif(img, { quality: q, speed: 8 });
+    case 'png': {
+      const png = await encodePng(img);
+      return optimize ? optimise(png, { level: 2 }) : png;
+    }
+  }
+}
+
+export async function runEncode(job: EncodeJob): Promise<JobResult> {
+  let img = await decodeToImageData(job.file);
+  const [w, h] = targetSize(img.width, img.height, job.width, job.height);
+  if (w !== img.width || h !== img.height) img = await resize(img, { width: w, height: h, method: 'lanczos3' });
+  if (job.format === 'jpeg' || job.background) flatten(img, parseColor(job.background ?? '#ffffff'));
+  const data = await encodePixels(img, job.format, job.quality, job.optimize);
+  return { data, mime: MIME[job.format], width: w, height: h };
+}
+
+/** Fit the image inside a square canvas (with optional padding/background) and encode as PNG. */
+export async function runRender(job: RenderJob): Promise<JobResult> {
+  const bmp = await createImageBitmap(job.file);
+  const s = job.size;
+  const canvas = new OffscreenCanvas(s, s);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  if (job.background) { ctx.fillStyle = job.background; ctx.fillRect(0, 0, s, s); }
+  const box = s * (1 - 2 * (job.padding ?? 0));
+  const scale = Math.min(box / bmp.width, box / bmp.height);
+  const w = bmp.width * scale, h = bmp.height * scale;
+  // Downscale in steps for quality: browsers' single-pass drawImage aliases badly at large ratios.
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, (s - w) / 2, (s - h) / 2, w, h);
+  bmp.close();
+  const img = ctx.getImageData(0, 0, s, s);
+  const png = await encodePng(img);
+  const data = job.optimize === false ? png : await optimise(png, { level: 2 });
+  return { data, mime: MIME.png, width: s, height: s };
+}
+
+export async function runWarmup(job: WarmupJob): Promise<JobResult> {
+  const px = new ImageData(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1);
+  await encodePixels(px, job.format, 0.5, true);
+  return { data: new ArrayBuffer(0), mime: '', width: 0, height: 0 };
+}
+
+const SVG_MIME = 'image/svg+xml';
+
+export async function runTrace(job: TraceJob): Promise<JobResult> {
+  const bmp = await createImageBitmap(job.file);
+  const { width, height } = bmp;
+  const k = Math.min(1, (job.maxSize ?? 1200) / Math.max(width, height));
+  const w = Math.max(1, Math.round(width * k));
+  const h = Math.max(1, Math.round(height * k));
+  const canvas = new OffscreenCanvas(w, h);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  const svg = traceImageData(ctx.getImageData(0, 0, w, h), { ...job, scale: 1 / k });
+  const data = new TextEncoder().encode(svg).buffer as ArrayBuffer;
+  return { data, mime: SVG_MIME, width, height };
+}
+
+export function runJob(job: Job): Promise<JobResult> {
+  switch (job.kind) {
+    case 'encode': return runEncode(job);
+    case 'render': return runRender(job);
+    case 'warmup': return runWarmup(job);
+    case 'trace': return runTrace(job);
+  }
+}

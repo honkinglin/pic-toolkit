@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/geist';
+import { Moon, Sun } from 'lucide-react';
+import GithubIcon from '../components/GithubIcon';
+import { getDict, href, type Locale } from '../i18n';
+import { REPO_URL } from '../config';
+import '../styles.css';
+interface Props { locale: Locale; title?: string; description?: string; path?: string }
+const { locale, title, description, path = '' } = Astro.props;
+const d = getDict(locale);
+const pageTitle = title ? `${title} | ${d.site.name}` : `${d.site.name} – ${d.site.tagline}`;
+const desc = description ?? d.site.desc;
+const site = Astro.site?.origin ?? '';
+const GITHUB = REPO_URL;
+const canonical = site + href(locale, path);
+---
+<!doctype html>
+<html lang={locale === 'zh' ? 'zh-CN' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" hreflang="en" href={site + href('en', path)} />
+    <link rel="alternate" hreflang="zh-CN" href={site + href('zh', path)} />
+    <link rel="alternate" hreflang="x-default" href={site + href('en', path)} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={d.site.name} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale === 'zh' ? 'zh_CN' : 'en_US'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#3b5bff" />
+    <script is:inline>
+      (function () {
+        var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href={href(locale)} aria-label={d.site.name}>
+          <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#3b5bff"/><rect x="14" y="14" width="26" height="26" rx="6" fill="#fff"/><rect x="26" y="26" width="24" height="24" rx="6" fill="#fff" fill-opacity=".55"/></svg>
+          {d.site.name}
+        </a>
+        <div class="actions">
+          <div class="lang" role="group" aria-label={d.nav.language}>
+            <a href={href('en', path)} hreflang="en" lang="en" aria-current={locale === 'en'}>EN</a>
+            <a href={href('zh', path)} hreflang="zh-CN" lang="zh-CN" aria-current={locale === 'zh'}>中文</a>
+          </div>
+          <button class="iconbtn theme" id="theme" type="button" aria-label={d.nav.theme} title={d.nav.theme}>
+            <Sun className="sun" size={18} strokeWidth={1.75} /><Moon className="moon" size={18} strokeWidth={1.75} />
+          </button>
+          <a class="iconbtn" href={GITHUB} target="_blank" rel="noopener" aria-label={d.nav.github} title={d.nav.github}><GithubIcon size={18} /></a>
+        </div>
+      </div>
+    </header>
+    <slot />
+    <footer class="foot">
+      <div class="wrap">
+        <span>© {new Date().getFullYear()} {d.site.name} · {d.footer.oss}</span>
+        <a href={GITHUB} target="_blank" rel="noopener">{d.nav.github}</a>
+      </div>
+    </footer>
+    <script is:inline>
+      document.getElementById('theme').addEventListener('click', function () {
+        var n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = n;
+        localStorage.setItem('theme', n);
+      });
+    </script>
+  </body>
+</html>

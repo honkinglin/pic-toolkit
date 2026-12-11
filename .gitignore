@@ -1,0 +1,17 @@
+# dependencies & build output
+node_modules
+dist
+.astro
+coverage
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# logs & OS/editor files
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea

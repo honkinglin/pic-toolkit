@@ -1,0 +1,73 @@
+# Roadmap / 开发计划
+
+> Legend: ✅ done · 🚧 in progress · 📝 planned · 💡 idea (open for discussion)
+
+## Product principles / 产品原则
+1. **Privacy first / 隐私优先** – all processing runs in the browser (Canvas / WASM / Web Worker). No upload, no server cost, works offline.
+2. **Zero friction / 零门槛** – no sign-up, no watermark, no limits. Drop → tweak → download.
+3. **One tool, one URL / 一个工具一个页面** – every tool has its own SEO-friendly static page (`/convert`, `/zh/convert`…).
+4. **Bilingual / 中英双语** – English default, Chinese via `/zh/`. All strings live in `apps/web/src/i18n/*.json`.
+5. **Reusable engine / 引擎可复用** – logic lives in `@pic-toolkit/core` (no UI), shared by the website, the Chrome extension and (later) a CLI.
+
+## Phase 0 – Foundation / 基础 ✅
+- ✅ pnpm monorepo: `packages/core`, `apps/web`
+- ✅ Astro static site, React islands, i18n (en/zh), hreflang, sitemap
+- ✅ Core: decode, resize, encode (PNG/JPEG/WebP), ICO builder, ZIP, icon-pack presets
+- ✅ Tools: Converter, Compressor, Resizer, Favicon/App-icon generator
+- ✅ Unit tests (vitest), OSS docs
+
+## Phase 1a – Engine ✅
+- ✅ Web Worker pool (`WorkerPool`), main thread never blocks
+- ✅ WASM codecs via `@jsquash`: MozJPEG, WebP, **AVIF output**, OxiPNG, Lanczos3 resize
+- ✅ SVG input (rasterized on main thread, then sent to workers)
+
+## Phase 1 – MVP polish / 完善 MVP (next)
+- 📝 CI (lint, typecheck, test, build) + deploy to Cloudflare Pages / Vercel (config in `docs/DEPLOY.md`)
+- ✅ Codec warm-up on demand (`pool.warmup`) + "Loading encoder…" indicator, per-file queued/processing states, batch progress bar
+- 📝 Cancel a running batch; real byte-level download progress for the big AVIF wasm
+- 📝 HEIC/HEIF input (libheif-wasm), GIF/APNG first-frame, BMP/TIFF input
+- 📝 Paste-from-clipboard, folder drop, persistent settings (localStorage)
+- 📝 Dark/light toggle, keyboard a11y audit, Lighthouse ≥ 95
+- 📝 PWA for the site itself (offline use)
+- 📝 Playwright e2e smoke tests
+
+## Phase 2 – Tool expansion / 工具扩展
+| Tool | Notes |
+|---|---|
+| ✅ PNG/JPG → **SVG** (vectorize) | ImageTracer.js in a worker; color & B/W modes, palette size, detail slider. 📝 Upgrade to VTracer WASM for cleaner curves & stacked/cutout modes |
+| 📝 SVG → PNG/JPG/WebP, SVG optimizer | SVGO in browser |
+| ✅ Crop / rotate / flip | draggable crop box, aspect presets, circle crop, 90° rotate, flip. 📝 Straighten (free-angle) rotation, keyboard nudging |
+| ✅ Merge images | vertical / horizontal / grid, match largest/smallest/original, gap, margin, background, pointer-drag reorder (touch-friendly), auto scale-down past canvas limits. 📝 CSS sprite sheet output, per-image crop, collage templates |
+| ✅ Images → PDF | pdf-lib (MIT, lazy-loaded). A4 / Letter / fit-to-image, auto orientation, margins, JPG/PNG embedded losslessly, EXIF-rotated photos fixed, optional compact mode. 📝 PDF → images (pdf.js), page numbers, password protection |
+| 📝 GIF ↔ video frames, GIF maker, APNG/WebP animation | |
+| ✅ Watermark | text or logo, 9 positions or tiled, size/opacity/rotation/spacing relative to each image, batch ZIP export keeping original formats. 📝 Multi-line text, custom fonts, batch rename |
+| 📝 Round corners, padding, add background, shadow | great for app-icon prep |
+| 📝 Social-media size presets (OG image, YouTube, etc.) | |
+| 📝 Color picker / palette extractor | |
+| 📝 EXIF viewer & stripper (privacy) | |
+| 📝 Base64 ⇄ image, data-URI | |
+| 📝 `.icns` (macOS) and `.ico` (Windows) with full size ladders, Electron/Tauri icon pack | desktop app icons |
+| 📝 Image diff / compare slider | |
+
+## Phase 3 – AI tools (local, opt-in download) / AI 工具
+- ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode, self-hosted model CDN
+- 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
+- 📝 OCR (tesseract.js), object eraser, face blur
+- 💡 Optional self-hosted API mode for heavy models
+
+## Phase 4 – Distribution / 分发
+- 📝 **Chrome / Edge / Firefox extension** (Manifest V3, see `docs/EXTENSION.md`): right-click "Convert image to…", save-as-PNG/JPG/WebP, popup quick tools, side panel for the full toolkit, favicon extractor for the current page
+- 📝 CLI (`npx pic-toolkit convert ...`) powered by `sharp`, sharing preset definitions with core
+- 💡 Desktop wrapper (Tauri) for offline & very large files
+- 💡 Public npm package `@pic-toolkit/core` + docs/examples
+
+## Phase 5 – Growth & monetization / 增长与变现
+- 📝 SEO: per-tool landing copy, FAQ schema, "A to B converter" long-tail pages generated from a format matrix (`/png-to-webp`, `/jpg-to-png`…)
+- 📝 More locales (ja, es, pt, de, ko…) – contributions welcome
+- 📝 Privacy-friendly analytics (Plausible/Umami), cookie-less
+- 📝 Ads: keep a single `<AdSlot>` component; **ads never overlap tools**, lazy-loaded, disabled by env flag. Add GitHub Sponsors / Buy-me-a-coffee as an alternative
+- 📝 Community: issue templates, good-first-issue labels, release notes, Discussions
+
+## Non-goals / 非目标
+- No account system, no server-side storage of user images.
+- No dark patterns (fake download buttons, forced waits).

@@ -1,0 +1,53 @@
+---
+import { ArrowRight, Code2, Gift, Lock, Zap } from 'lucide-react';
+import Base from '../layouts/Base.astro';
+import ToolCard from './ToolCard.astro';
+import { getDict, href, QUICK_PRESETS, SOON_IDS, TOOL_IDS, type Locale } from '../i18n';
+const { locale } = Astro.props as { locale: Locale };
+const d = getDict(locale);
+const cats = ['all', 'convert', 'optimize', 'create', 'edit'] as const;
+---
+<Base locale={locale}>
+  <section class="hero">
+    <div class="wrap">
+      <h1>{d.home.title1}<span>{d.home.title2}</span></h1>
+      <p>{d.home.sub}</p>
+      <ul class="trust">
+        <li><Lock size={16} strokeWidth={2} />{d.home.trust.noUpload}</li>
+        <li><Zap size={16} strokeWidth={2} />{d.home.trust.instant}</li>
+        <li><Gift size={16} strokeWidth={2} />{d.home.trust.free}</li>
+        <li><Code2 size={16} strokeWidth={2} />{d.home.trust.oss}</li>
+      </ul>
+    </div>
+  </section>
+  <div class="wrap">
+    <div class="bar">
+      <div class="chips" id="cats" role="group">
+        {cats.map((c, i) => <button class="chip" type="button" data-cat={c} aria-pressed={i === 0}>{d.home.cats[c]}</button>)}
+      </div>
+      <div class="presets">
+        <span>{d.home.popular}</span>
+        {QUICK_PRESETS.map((p) => (
+          <a class="preset" href={`${href(locale, 'convert')}?to=${p.to}`}>{p.label[0]}<ArrowRight size={13} strokeWidth={2.25} />{p.label[1]}</a>
+        ))}
+      </div>
+    </div>
+    <div class="grid" id="tools">
+      {TOOL_IDS.map((id) => <ToolCard locale={locale} id={id} />)}
+      {SOON_IDS.map((id) => <ToolCard locale={locale} id={id} soon />)}
+    </div>
+  </div>
+  <script is:inline>
+    (function () {
+      var chips = document.querySelectorAll('#cats .chip');
+      var cards = document.querySelectorAll('#tools .tool');
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var c = chip.dataset.cat;
+          chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === chip)); });
+          cards.forEach(function (card) { card.hidden = c !== 'all' && card.dataset.cat !== c; });
+        });
+      });
+    })();
+  </script>
+</Base>

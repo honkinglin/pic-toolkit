@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-10
+
+First public release. Ten tools, all running locally in the browser, in English and Chinese.
+
+### Added
+- **Format converter**: PNG, JPG, WebP, AVIF and ICO, batch with ZIP download, codecs in WebAssembly workers.
+- **Compressor** and **resizer** with live size comparison.
+- **Favicon & app icons**: favicon, PWA, iOS and Android packs with HTML snippet and web manifest.
+- **PNG to SVG**: color and black-and-white tracing.
+- **Crop & rotate**: aspect presets, circle crop, flip, 90° rotation.
+- **AI background removal**: MODNet (portrait) and BiRefNet-lite (general), MIT/Apache-2.0 models downloaded once and run on-device.
+- **Merge images**: vertical, horizontal or grid, with gap, margin and background.
+- **Watermark**: text or logo, nine positions or tiled, batch export keeping original formats.
+- **Images to PDF**: A4, Letter or image size, auto orientation, margins, lossless JPG/PNG embedding, EXIF orientation fix.
+- Light and dark theme, paste from clipboard, touch-friendly drag reordering.
+
+[Unreleased]: https://github.com/honkinglin/pic-toolkit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/honkinglin/pic-toolkit/releases/tag/v0.1.0

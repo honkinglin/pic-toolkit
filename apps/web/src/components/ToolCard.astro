@@ -1,0 +1,19 @@
+---
+import { ArrowUpRight } from 'lucide-react';
+import ToolIcon from './ToolIcon';
+import { getDict, href, TOOL_META, type AnyToolId, type Locale } from '../i18n';
+interface Props { locale: Locale; id: AnyToolId; soon?: boolean }
+const { locale, id, soon = false } = Astro.props;
+const d = getDict(locale);
+const t = d.tools[id];
+const meta = TOOL_META[id];
+const Tag = soon ? 'div' : 'a';
+---
+<Tag class={`tool${soon ? ' soon' : ''}`} href={soon ? undefined : href(locale, id)} data-cat={meta.cat}>
+  <span class={`tile tint-${meta.tint}`}><ToolIcon id={id} size={22} /></span>
+  <div>
+    <h3>{t.name}</h3>
+    <p>{t.short}</p>
+  </div>
+  {soon ? <span class="pill">{d.ui.soon}</span> : <ArrowUpRight className="go" size={18} aria-hidden="true" />}
+</Tag>

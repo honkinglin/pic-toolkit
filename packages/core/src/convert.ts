@@ -1,0 +1,79 @@
+import type { JobResult } from './codec';
+import { EXTENSION, type OutputFormat } from './formats';
+import { buildIco } from './ico';
+import { prepareSource } from './image';
+import { getPool } from './pool';
+
+export interface ConvertOptions {
+  format: OutputFormat;
+  quality?: number;
+  width?: number;
+  height?: number;
+  background?: string;
+  optimize?: boolean;
+  /** Called when a worker actually starts on this file (it was queued until then). */
+  onStart?: () => void;
+}
+
+export interface ConvertResult { blob: Blob; width: number; height: number; extension: string }
+
+const ICO_LADDER = [16, 24, 32, 48, 64, 128, 256];
+
+/** High-level, worker-backed conversion used by the web app. */
+export async function convertFile(file: File, opts: ConvertOptions): Promise<ConvertResult> {
+  const pool = getPool();
+  const source = await prepareSource(file);
+  if (opts.format === 'ico') {
+    const rendered = await Promise.all(
+      ICO_LADDER.map((size, i) => pool.run({ kind: 'render', file: source, size, background: opts.background, optimize: false }, { onStart: i === 0 ? opts.onStart : undefined })),
+    );
+    const blob = buildIco(rendered.map((r: JobResult, i) => ({ size: ICO_LADDER[i]!, data: new Uint8Array(r.data) })));
+    return { blob, width: 256, height: 256, extension: EXTENSION.ico };
+  }
+  const r = await pool.run({
+    kind: 'encode', file: source, format: opts.format, quality: opts.quality,
+    width: opts.width, height: opts.height, background: opts.background, optimize: opts.optimize,
+  }, { onStart: opts.onStart });
+  return { blob: new Blob([r.data], { type: r.mime }), width: r.width, height: r.height, extension: EXTENSION[opts.format] };
+}
+
+export interface TraceFileOptions {
+  mode: 'color' | 'bw';
+  colors?: number;
+  detail?: number;
+  maxSize?: number;
+}
+
+export interface TraceFileResult { svg: string; blob: Blob; width: number; height: number; paths: number }
+
+/** Worker-backed PNG/JPG/… → SVG. */
+export async function traceFile(file: File, opts: TraceFileOptions): Promise<TraceFileResult> {
+  const source = await prepareSource(file, 1600);
+  const r = await getPool().run({ kind: 'trace', file: source, ...opts });
+  const svg = new TextDecoder().decode(r.data);
+  return { svg, blob: new Blob([svg], { type: 'image/svg+xml' }), width: r.width, height: r.height, paths: (svg.match(/<path /g) ?? []).length };
+}
+
+import { jpegOrientation, type PdfPage } from './pdf';
+import { loadImage } from './image';
+
+/**
+ * Bytes ready to embed in a PDF. `original` keeps JPEG/PNG untouched (re-encoding only formats
+ * PDF can't hold, or rotated JPEGs); `compact` re-encodes as JPEG q80 capped at `maxSide` px.
+ */
+export async function preparePdfPage(file: File, mode: 'original' | 'compact', maxSide = 2480): Promise<PdfPage> {
+  const img = await loadImage(file);
+  const { width, height } = img;
+  img.close();
+  const toPage = async (r: ConvertResult): Promise<PdfPage> =>
+    ({ bytes: new Uint8Array(await r.blob.arrayBuffer()), kind: r.extension === 'jpg' ? 'jpg' : 'png', width: r.width, height: r.height });
+  if (mode === 'compact') {
+    const k = Math.min(1, maxSide / Math.max(width, height));
+    return toPage(await convertFile(file, { format: 'jpeg', quality: 0.8, width: Math.round(width * k), height: Math.round(height * k) }));
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (file.type === 'image/jpeg' && jpegOrientation(bytes) === 1) return { bytes, kind: 'jpg', width, height };
+  if (file.type === 'image/png') return { bytes, kind: 'png', width, height };
+  const jpeg = file.type === 'image/jpeg';
+  return toPage(await convertFile(file, { format: jpeg ? 'jpeg' : 'png', quality: 0.95, optimize: false }));
+}

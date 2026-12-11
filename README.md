@@ -1,0 +1,43 @@
+# PicToolkit
+
+**Free, open-source, privacy-first image toolkit. Everything runs in your browser.**
+
+[![CI](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**[Try it → pic-toolkit.pages.dev](https://pic-toolkit.pages.dev)** · [English](README.md) · [简体中文](README.zh-CN.md)
+
+Stop hunting for sketchy, paywalled converters. Drop an image, get what you need – no upload, no sign-up, no watermark.
+
+## Tools
+| Tool | Status |
+|---|---|
+| Format converter (PNG / JPG / WebP / AVIF / ICO) | ✅ |
+| Compressor (quality slider, before/after size) | ✅ |
+| Resizer (keep aspect ratio) | ✅ |
+| Favicon / PWA / iOS / Android icon generator (ZIP + HTML snippet + manifest) | ✅ |
+| PNG / JPG → SVG (color & B/W tracing) | ✅ |
+| Crop & rotate (ratios, circle crop, flip) | ✅ |
+| AI background removal (runs locally, one-time model download) | ✅ |
+| Merge images (long image, row, grid) | ✅ |
+| Watermark (text or logo, tiled, batch) | ✅ |
+| Images to PDF | ✅ |
+| PDF→images, HEIC, … | 📝 see [ROADMAP](docs/ROADMAP.md) |
+| Chrome extension | 📝 see [EXTENSION](docs/EXTENSION.md) |
+
+## Quick start
+```bash
+pnpm install
+pnpm dev          # http://localhost:4321
+pnpm test         # unit tests
+pnpm build        # static site in apps/web/dist
+```
+Requires Node ≥ 20 and pnpm ≥ 10.
+
+## Project layout
+`apps/web` (Astro + React, en/zh) · `packages/core` (image engine) · `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
+
+## Contributing
+Translations, new tools and bug reports are very welcome – read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+[MIT](LICENSE)

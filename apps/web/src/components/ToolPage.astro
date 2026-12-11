@@ -1,0 +1,45 @@
+---
+import { ChevronLeft } from 'lucide-react';
+import Base from '../layouts/Base.astro';
+import ConvertTool from './ConvertTool';
+import IconTool from './IconTool';
+import VectorizeTool from './VectorizeTool';
+import CropTool from './CropTool';
+import RemoveBgTool from './RemoveBgTool';
+import MergeTool from './MergeTool';
+import WatermarkTool from './WatermarkTool';
+import PdfTool from './PdfTool';
+import ToolCard from './ToolCard.astro';
+import ToolIcon from './ToolIcon';
+import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
+interface Props { locale: Locale; tool: ToolId }
+const { locale, tool } = Astro.props;
+const d = getDict(locale);
+const meta = d.tools[tool];
+---
+<Base locale={locale} title={meta.name} description={meta.desc} path={tool}>
+  <div class="wrap">
+    <a class="back" href={href(locale)}><ChevronLeft size={16} />{d.site.name}</a>
+    <div class="head">
+      <span class={`tile tint-${TOOL_META[tool].tint}`}><ToolIcon id={tool} size={26} /></span>
+      <div>
+        <h1>{meta.name}</h1>
+        <p>{meta.desc}</p>
+      </div>
+    </div>
+    {tool === 'icons' ? <IconTool client:load ui={d.ui} />
+      : tool === 'pdf' ? <PdfTool client:load ui={d.ui} />
+      : tool === 'watermark' ? <WatermarkTool client:load ui={d.ui} />
+      : tool === 'merge' ? <MergeTool client:load ui={d.ui} />
+      : tool === 'bgremove' ? <RemoveBgTool client:load ui={d.ui} />
+      : tool === 'crop' ? <CropTool client:load ui={d.ui} />
+      : tool === 'vectorize' ? <VectorizeTool client:load ui={d.ui} />
+      : <ConvertTool client:load mode={tool} ui={d.ui} />}
+    <section class="related">
+      <h2>{d.ui.related}</h2>
+      <div class="grid">
+        {TOOL_IDS.filter((id) => id !== tool).map((id) => <ToolCard locale={locale} id={id} />)}
+      </div>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,7 @@
+---
+import ToolPage from '../../components/ToolPage.astro';
+import { TOOL_IDS } from '../../i18n';
+export const getStaticPaths = () => TOOL_IDS.map((tool) => ({ params: { tool }, props: { tool } }));
+const { tool } = Astro.props;
+---
+<ToolPage locale="zh" tool={tool} />

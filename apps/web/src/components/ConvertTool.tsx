@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Trash2, X, ShieldCheck } from 'lucide-react';
+import { convertFile, formatBytes, makeZip, replaceExtension, type OutputFormat } from '@pic-toolkit/core';
+import Dropzone from './Dropzone';
+import { useEngine } from '../lib/useEngine';
+import { saveBlob } from '../lib/download';
+import type { Dict } from '../i18n';
+
+type Mode = 'convert' | 'compress' | 'resize';
+interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string }
+
+const FORMATS: Record<Mode, OutputFormat[]> = {
+  convert: ['png', 'jpeg', 'webp', 'avif', 'ico'],
+  compress: ['webp', 'avif', 'jpeg', 'png'],
+  resize: ['png', 'jpeg', 'webp', 'avif'],
+};
+const LABEL: Record<OutputFormat, string> = { png: 'PNG', jpeg: 'JPG', webp: 'WebP', avif: 'AVIF', ico: 'ICO' };
+
+let seq = 0;
+
+export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const [format, setFormat] = useState<OutputFormat>(FORMATS[mode][0]!);
+  const [quality, setQuality] = useState(mode === 'compress' ? 75 : 85);
+  const [width, setWidth] = useState('');
+  const [height, setHeight] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState({ total: 0, finished: 0 });
+  const engine = useEngine(format);
+
+  // Preset from /convert?to=webp
+  useEffect(() => {
+    const to = new URLSearchParams(location.search).get('to') as OutputFormat | null;
+    if (to && FORMATS[mode].includes(to)) setFormat(to);
+  }, [mode]);
+
+  // Changing settings invalidates finished results.
+  useEffect(() => {
+    setItems((p) => p.map((i) => (i.status === 'done' || i.status === 'error' ? { id: i.id, file: i.file, thumb: i.thumb, status: 'idle' } : i)));
+  }, [format, quality, width, height]);
+
+  const add = (files: File[]) =>
+    setItems((p) => [...p, ...files.map((file) => ({ id: ++seq, file, thumb: URL.createObjectURL(file), status: 'idle' as const }))]);
+  const patch = (id: number, x: Partial<Item>) => setItems((p) => p.map((i) => (i.id === id ? { ...i, ...x } : i)));
+  const remove = (id: number) => setItems((p) => { p.find((i) => i.id === id && URL.revokeObjectURL(i.thumb)); return p.filter((i) => i.id !== id); });
+  const clear = () => { items.forEach((i) => URL.revokeObjectURL(i.thumb)); setItems([]); };
+
+  const run = async () => {
+    const todo = items.filter((i) => i.status !== 'done');
+    setBusy(true);
+    setProgress({ total: todo.length, finished: 0 });
+    todo.forEach((it) => patch(it.id, { status: 'queued' }));
+    await Promise.all(todo.map(async (it) => {
+      try {
+        const r = await convertFile(it.file, {
+          format, quality: quality / 100,
+          width: mode === 'resize' && width ? +width : undefined,
+          height: mode === 'resize' && height ? +height : undefined,
+          onStart: () => patch(it.id, { status: 'busy' }),
+        });
+        patch(it.id, { status: 'done', out: r.blob, outName: replaceExtension(it.file.name, r.extension), dims: `${r.width}×${r.height}` });
+      } catch (e) {
+        console.error(e);
+        patch(it.id, { status: 'error' });
+      } finally {
+        setProgress((p) => ({ ...p, finished: p.finished + 1 }));
+      }
+    }));
+    setBusy(false);
+  };
+
+  const downloadAll = async () => {
+    const files = await Promise.all(items.filter((i) => i.out).map(async (i) => ({ name: i.outName!, data: new Uint8Array(await i.out!.arrayBuffer()) })));
+    saveBlob(makeZip(files), 'pic-toolkit.zip');
+  };
+
+  if (!items.length) return <Dropzone onFiles={add} ui={ui} />;
+
+  const done = items.filter((i) => i.out);
+  const lossy = format === 'jpeg' || format === 'webp' || format === 'avif';
+  const runLabel = mode === 'convert' ? ui.runConvert : mode === 'compress' ? ui.runCompress : ui.runResize;
+
+  return (
+    <div className="work">
+      <div className="col">
+        <ul className="files">
+          {items.map((it) => {
+            const delta = it.out ? Math.round((it.out.size / it.file.size - 1) * 100) : 0;
+            return (
+              <li className="file" key={it.id}>
+                <div className="th checker"><img src={it.thumb} alt="" /></div>
+                <div className="info">
+                  <p className="name" title={it.outName ?? it.file.name}>{it.outName ?? it.file.name}</p>
+                  <p className="meta">
+                    {it.out ? <><span>{formatBytes(it.file.size)}</span>→<b>{formatBytes(it.out.size)}</b>
+                      <span className={`badge${delta > 0 ? ' up' : ''}`}>{delta > 0 ? '+' : ''}{delta}%</span>{it.dims && <span>{it.dims}</span>}</>
+                      : it.status === 'error' ? <span className="bad">{ui.failed}</span>
+                      : <span>{formatBytes(it.file.size)}</span>}
+                  </p>
+                </div>
+                {it.status === 'queued' && <span className="wait"><Clock size={14} />{ui.waiting}</span>}
+                {it.status === 'busy' && <Loader2 className="spin" size={20} aria-label={ui.processing} />}
+                {it.status === 'error' && <AlertCircle className="bad" size={20} />}
+                {it.out && <>
+                  <Check size={18} color="var(--ok)" aria-hidden />
+                  <button className="iconbtn" title={ui.download} aria-label={ui.download} onClick={() => saveBlob(it.out!, it.outName!)}><Download size={18} /></button>
+                </>}
+                {it.status !== 'busy' && it.status !== 'queued' && <button className="iconbtn" title={ui.remove} aria-label={ui.remove} onClick={() => remove(it.id)}><X size={18} /></button>}
+              </li>
+            );
+          })}
+        </ul>
+        <Dropzone onFiles={add} ui={ui} compact />
+      </div>
+
+      <aside className="panel" aria-label={ui.settings}>
+        <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
+        <div className="field">
+          <span className="lbl" id="fmt">{ui.format}</span>
+          <div className="seg" role="radiogroup" aria-labelledby="fmt">
+            {FORMATS[mode].map((f) => (
+              <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}>{LABEL[f]}</button>
+            ))}
+          </div>
+          {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
+          {engine === 'error' && <p className="engine bad"><AlertCircle size={14} />{ui.engineError}</p>}
+        </div>
+        {lossy && (
+          <div className="field">
+            <label htmlFor="q">{ui.quality}<output>{quality}</output></label>
+            <input id="q" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
+          </div>
+        )}
+        {mode === 'resize' && (
+          <div className="field">
+            <div className="num">
+              <label>{ui.width}<input type="number" min={1} inputMode="numeric" value={width} placeholder={ui.keep} onChange={(e) => setWidth(e.target.value)} /><span>{ui.px}</span></label>
+              <label>{ui.height}<input type="number" min={1} inputMode="numeric" value={height} placeholder={ui.keep} onChange={(e) => setHeight(e.target.value)} /><span>{ui.px}</span></label>
+            </div>
+          </div>
+        )}
+        <button className="btn primary wide" disabled={busy || items.every((i) => i.status === 'done')} onClick={run}>
+          {busy ? <><Loader2 className="spin" size={18} color="currentColor" />{ui.processing} {progress.finished}/{progress.total}</> : <><Play size={16} fill="currentColor" />{runLabel}</>}
+        </button>
+        {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.finished}><i style={{ width: `${(progress.finished / Math.max(1, progress.total)) * 100}%` }} /></div>}
+        {done.length > 1 && <button className="btn wide" onClick={downloadAll}><Download size={17} />{ui.downloadAll}</button>}
+        {done.length === 1 && <button className="btn wide" onClick={() => saveBlob(done[0]!.out!, done[0]!.outName!)}><Download size={17} />{ui.download}</button>}
+        <button className="btn ghost" onClick={clear}><Trash2 size={16} />{ui.clear}</button>
+        <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>
+      </aside>
+    </div>
+  );
+}

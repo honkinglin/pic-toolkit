@@ -1,0 +1,28 @@
+{
+  "name": "pic-toolkit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Free, open-source, privacy-first image toolkit. Everything runs in your browser.",
+  "license": "MIT",
+  "homepage": "https://pic-toolkit.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/honkinglin/pic-toolkit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/honkinglin/pic-toolkit/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "dev": "pnpm --filter @pic-toolkit/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
