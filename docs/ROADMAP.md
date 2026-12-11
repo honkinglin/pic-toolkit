@@ -55,10 +55,29 @@
 
 ## Phase 3 – AI tools (local, opt-in download) / AI 工具
 - ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode, self-hosted model CDN
-- ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts. 📝 Eye-level compliance check (landmarks already give the eye line), file-size limit for upload forms, clothing/hair touch-ups
+- ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts.
 - 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
 - 📝 OCR (tesseract.js), object eraser, face blur
 - 💡 Optional self-hosted API mode for heavy models
+
+## ID photo – next steps / 证件照后续
+Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 sizes + custom, background colors, print layouts. Next, in order:
+
+**P1 – make it dependable / 先把可靠性做扎实**
+- 📝 Real-device camera testing: iOS Safari, Android Chrome, WeChat / QQ in-app browsers (camera often unavailable there → detect and suggest "open in browser")
+- 📝 Self-host the MODNet weights and the ONNX Runtime WASM (today: huggingface.co / hf-mirror.com and cdn.jsdelivr.net, unreliable in mainland China, where most ID-photo users are)
+- 📝 File-size limit for upload forms (many sites require e.g. ≤ 20–100 KB at fixed pixels): reuse target-size compression but never change the pixel size
+- 📝 Compliance checklist from the landmarks: head height and eye line within the spec's range, head tilt (eye-line angle), face centred, background evenly lit; show ✅/⚠️ per item
+- 📝 Hair-edge quality: remove the old background's color fringe on semi-transparent hair (color decontamination)
+
+**P2 – more coverage / 覆盖更多场景**
+- 📝 More presets with exact pixel + KB rules: Chinese exam sign-ups (civil service, teacher certificate, CET…), social-security card, driving licence; visas for more countries; preset search
+- 📝 Live framing hints while shooting (Face Landmarker in VIDEO mode): too far / too close / off-centre / tilted, auto-capture when aligned
+- 📝 Print layouts: mixed 1-inch + 2-inch on one sheet, 5-/7-inch paper, crop marks, PDF export
+
+**Not planned / 暂不做**
+- ❌ Outfit swap (formal suit) – needs a generative model; heavy and hard to keep local
+- ❌ Beauty filters – most authorities forbid retouching ID photos
 
 ## Phase 4 – Distribution / 分发
 - ❌ Browser extension: built, then dropped (2026-12) to focus on the website
