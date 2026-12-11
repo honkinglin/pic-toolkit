@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, Trash2, X, ShieldCheck } from 'lucide-react';
-import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@pic-toolkit/core';
+import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
 import Dropzone from './Dropzone';
 import { useEngine } from '../lib/useEngine';
 import { saveBlob } from '../lib/download';

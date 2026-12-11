@@ -18,12 +18,12 @@ Only **commercially usable** models are allowed (MIT / Apache-2.0), because the 
 - `briaai/RMBG-1.4` – non-commercial license
 - `ISNet` / `@imgly/background-removal` – AGPL
 
-A unit test (`matting` in `packages/core/test`) enforces the license allow-list.
+A unit test (`matting` in `test/core.test.ts`) enforces the license allow-list.
 
 ## Face landmarks (ID photo maker)
 | Model | License | Size | Hosting |
 |---|---|---|---|
-| MediaPipe Face Landmarker (`face_landmarker.task`, float16 v1) | Apache-2.0 | 3.7 MB | In the repo: `apps/web/public/models/face_landmarker-v1.task` (SHA-256 `64184e22…bc9ff`) |
+| MediaPipe Face Landmarker (`face_landmarker.task`, float16 v1) | Apache-2.0 | 3.7 MB | In the repo: `public/models/face_landmarker-v1.task` (SHA-256 `64184e22…bc9ff`) |
 | MediaPipe Tasks Vision WASM runtime | Apache-2.0 | 15 MB | Copied from `node_modules` at build time to `/mediapipe/<version>/wasm/` |
 
 Both are served from the site itself because Google's model storage is unreachable in some regions. The face gives the chin, the eye line and the face width; the crown (top of the hair) still comes from the MODNet matte, searched only in the columns above the face. If the landmarker can't load or finds no face, the app falls back to framing from the silhouette and says so.

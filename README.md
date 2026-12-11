@@ -31,12 +31,12 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 pnpm install
 pnpm dev          # http://localhost:4321
 pnpm test         # unit tests
-pnpm build        # static site in apps/web/dist
+pnpm build        # static site in dist/
 ```
 Requires Node ≥ 20 and pnpm ≥ 10.
 
 ## Project layout
-`apps/web` (Astro + React, en/zh) · `packages/core` (image engine) · `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
+One Astro + React site (en/zh): pages and UI in `src/`, the image engine in `src/core/` (no UI, unit-tested in `test/`), docs in `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 ## Contributing
 Translations, new tools and bug reports are very welcome – read [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -3,7 +3,7 @@ import { Bold, Download, Square, Grid3x3, Image as ImageIcon, Loader2, ShieldChe
 import {
   ANCHORS, convertFile, DEFAULT_WATERMARK, isAbort, loadImage, makeZip, renderWatermark, replaceExtension,
   type Anchor, type LoadedImage, type OutputFormat, type WatermarkSpec,
-} from '@pic-toolkit/core';
+} from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';

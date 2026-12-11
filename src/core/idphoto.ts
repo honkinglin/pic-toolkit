@@ -134,7 +134,7 @@ export function headFromFace(face: FacePoints, alpha: (x: number, y: number) => 
   // Hair can't reach higher than ~0.9 face-mesh heights above the forehead point; the mesh top itself
   // is below the hairline, so the crown is at least a little above it.
   const yMin = Math.max(0, Math.floor(face.forehead.y - faceH * 0.9));
-  const yMax = Math.max(yMin, Math.floor(face.forehead.y - faceH * 0.08));
+  const yMax = Math.min(h - 1, Math.max(yMin, Math.floor(face.forehead.y - faceH * 0.08)));
   let crown = -1;
   for (let y = yMin; y <= yMax && crown < 0; y++) {
     let n = 0;

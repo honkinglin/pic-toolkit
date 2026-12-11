@@ -3,7 +3,7 @@ import { Check, Download, FileText, KeyRound, Loader2, RefreshCw, ShieldCheck, S
 import {
   encodeBitmap, isAbort, makeZip, openPdf, pageFileStem, pageRenderScale, parsePageRange, PdfError,
   type OpenedPdf, type PdfPageSize,
-} from '@pic-toolkit/core';
+} from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildIco, formatBytes, ICON_PACKS, replaceExtension } from '../src';
+import { buildIco, formatBytes, ICON_PACKS, replaceExtension } from '../src/core';
 
 describe('ico', () => {
   it('writes a valid header and directory', async () => {
@@ -31,7 +31,7 @@ describe('helpers', () => {
   });
 });
 
-import { targetSize } from '../src/codec';
+import { targetSize } from '../src/core/codec';
 describe('targetSize', () => {
   it('keeps aspect ratio', () => {
     expect(targetSize(400, 200, 100)).toEqual([100, 50]);
@@ -40,7 +40,7 @@ describe('targetSize', () => {
   });
 });
 
-import { traceImageData } from '../src/trace';
+import { traceImageData } from '../src/core/trace';
 describe('traceImageData', () => {
   const square = (n: number) => {
     const data = new Uint8ClampedArray(n * n * 4).fill(255);
@@ -60,7 +60,7 @@ describe('traceImageData', () => {
   });
 });
 
-import { dragRect, fitAspectRect, normalizeRect, orientedSize, rotate } from '../src/transform';
+import { dragRect, fitAspectRect, normalizeRect, orientedSize, rotate } from '../src/core/transform';
 describe('transform', () => {
   it('swaps size for quarter turns', () => {
     expect(orientedSize(400, 200, 90)).toEqual([200, 400]);
@@ -97,7 +97,7 @@ describe('transform', () => {
   });
 });
 
-import { ProgressAggregator, MATTING_MODELS } from '../src/matting-shared';
+import { ProgressAggregator, MATTING_MODELS } from '../src/core/matting-shared';
 describe('matting', () => {
   it('aggregates progress across files', () => {
     const a = new ProgressAggregator();
@@ -110,7 +110,7 @@ describe('matting', () => {
   });
 });
 
-import { computeLayout, limitScale, moveItem, type MergeOptions } from '../src/merge';
+import { computeLayout, limitScale, moveItem, type MergeOptions } from '../src/core/merge';
 describe('merge layout', () => {
   const base: MergeOptions = { layout: 'vertical', match: 'max', gap: 10, padding: 0, columns: 2 };
   const sizes = [{ w: 100, h: 50 }, { w: 200, h: 100 }];
@@ -157,7 +157,7 @@ describe('merge layout', () => {
   });
 });
 
-import { anchorCenter, rotatedBox, tileGrid, unitOf } from '../src/watermark';
+import { anchorCenter, rotatedBox, tileGrid, unitOf } from '../src/core/watermark';
 describe('watermark geometry', () => {
   it('rotates bounding boxes', () => {
     expect(rotatedBox(100, 20, 0)).toEqual({ w: 100, h: 20 });
@@ -181,7 +181,7 @@ describe('watermark geometry', () => {
   });
 });
 
-import { buildPdf, jpegOrientation, pageLayout } from '../src/pdf';
+import { buildPdf, jpegOrientation, pageLayout } from '../src/core/pdf';
 describe('pdf', () => {
   it('fits images on A4 with auto orientation', () => {
     const L = pageLayout(2000, 1000, { size: 'a4', orientation: 'auto', marginMm: 0 });
@@ -220,8 +220,8 @@ describe('pdf', () => {
   });
 });
 
-import { fitToSize } from '../src/target';
-import { WorkerPool, isAbort } from '../src/pool';
+import { fitToSize } from '../src/core/target';
+import { WorkerPool, isAbort } from '../src/core/pool';
 
 describe('fitToSize', () => {
   // Fake encoder: bytes grow with quality and with pixel count.
@@ -294,7 +294,7 @@ describe('WorkerPool cancellation', () => {
   });
 });
 
-import { isHeicHeader, looksHeic } from '../src/heic';
+import { isHeicHeader, looksHeic } from '../src/core/heic';
 describe('heic detection', () => {
   const ftyp = (major: string, ...compat: string[]) => {
     const brands = [major, '\0\0\0\0', ...compat].join('');
@@ -328,7 +328,7 @@ describe('fitToSize with non-linear codecs', () => {
   });
 });
 
-import { pageFileStem, pageRenderScale, parsePageRange } from '../src/pdf-render';
+import { pageFileStem, pageRenderScale, parsePageRange } from '../src/core/pdf-render';
 describe('pdf → images helpers', () => {
   const a4 = { width: 595.28, height: 841.89 };
   it('renders at the requested dpi', () => {
@@ -355,7 +355,7 @@ describe('pdf → images helpers', () => {
   });
 });
 
-import { adjustCrop, findHead, frameHead, ID_SPECS, layoutSheet, mmToPx, setJpegDpi, specPixels } from '../src/idphoto';
+import { adjustCrop, findHead, frameHead, ID_SPECS, layoutSheet, mmToPx, setJpegDpi, specPixels } from '../src/core/idphoto';
 describe('id photo', () => {
   /** Synthetic portrait matte: oval head, neck, then shoulders widening to the bottom edge. */
   const person = (w: number, h: number, o: { cx: number; top: number; headW: number; headH: number; neckW: number; neckH: number; shoulderW: number }) => {
@@ -444,8 +444,8 @@ describe('id photo', () => {
   });
 });
 
-import { faceFromLandmarks } from '../src/face';
-import { headFromFace } from '../src/idphoto';
+import { faceFromLandmarks } from '../src/core/face';
+import { headFromFace } from '../src/core/idphoto';
 describe('id photo with face landmarks', () => {
   const lm = (pts: Record<number, [number, number]>) => { const a: { x: number; y: number }[] = Array.from({ length: 478 }, () => ({ x: 0, y: 0 })); for (const [i, [x, y]] of Object.entries(pts)) a[+i] = { x, y }; return a; };
   // Mirrored-order input: 234 is on the image right, iris 468 on the image right.

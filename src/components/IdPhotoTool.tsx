@@ -5,7 +5,7 @@ import {
 import {
   adjustCrop, detectFace, encodeBitmap, findHead, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
   type CropRect, type HeadBox, type IdSpec, type IdSpecId, type SheetId,
-} from '@pic-toolkit/core';
+} from '@core';
 import Camera from './Camera';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';

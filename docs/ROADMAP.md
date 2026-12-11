@@ -6,11 +6,11 @@
 1. **Privacy first / 隐私优先** – all processing runs in the browser (Canvas / WASM / Web Worker). No upload, no server cost, works offline.
 2. **Zero friction / 零门槛** – no sign-up, no watermark, no limits. Drop → tweak → download.
 3. **One tool, one URL / 一个工具一个页面** – every tool has its own SEO-friendly static page (`/convert`, `/zh/convert`…).
-4. **Bilingual / 中英双语** – English default, Chinese via `/zh/`. All strings live in `apps/web/src/i18n/*.json`.
-5. **Reusable engine / 引擎可复用** – logic lives in `@pic-toolkit/core` (no UI), shared by the website and (later) a CLI.
+4. **Bilingual / 中英双语** – English default, Chinese via `/zh/`. All strings live in `src/i18n/*.json`.
+5. **Reusable engine / 引擎可复用** – logic lives in `src/core` (no UI, checked in CI), so it can become a package again if a CLI or app needs it.
 
 ## Phase 0 – Foundation / 基础 ✅
-- ✅ pnpm monorepo: `packages/core`, `apps/web`
+- ✅ pnpm project (was a monorepo until 2026-12; folded into one package when the extension was dropped)
 - ✅ Astro static site, React islands, i18n (en/zh), hreflang, sitemap
 - ✅ Core: decode, resize, encode (PNG/JPEG/WebP), ICO builder, ZIP, icon-pack presets
 - ✅ Tools: Converter, Compressor, Resizer, Favicon/App-icon generator

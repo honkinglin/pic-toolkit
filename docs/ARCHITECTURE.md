@@ -2,10 +2,14 @@
 
 ```
 pic-toolkit/
-├─ apps/
-│  └─ web/            Astro (static output) + React islands, i18n en/zh
-├─ packages/
-│  └─ core/           Framework-agnostic image engine (TypeScript)
+├─ src/
+│  ├─ core/          Image engine: codecs, workers, AI, PDF, presets. No UI; imported as `@core`
+│  ├─ components/    React tool islands + Astro page parts
+│  ├─ pages/         en at /, zh at /zh
+│  └─ i18n/          en.json, zh.json
+├─ test/             Unit tests for src/core (vitest)
+├─ public/           Static files (incl. the face-landmark model)
+├─ scripts/          check-core-boundary.mjs (CI)
 └─ docs/
 ```
 
@@ -14,15 +18,15 @@ pic-toolkit/
 |---|---|
 | **Static site (Astro)** | Each tool is a crawlable HTML page → SEO, cheap hosting (Cloudflare Pages/Vercel free tier), fast LCP. React hydrates only the tool island. |
 | **100% client-side** | Privacy is the main differentiator vs paid online converters; no bandwidth cost as traffic grows. |
-| **`core` package with no UI** | Same engine for the website, tests and a future CLI. |
+| **One package, engine in `src/core`** | A single site doesn't need a monorepo. The engine stays UI-free (enforced in CI by `pnpm check:core`), so it is unit-tested on its own and could become a package again if a second consumer appears. |
 | **Presets as data** (`icons.ts`) | Easy to add/review icon sizes; unit-testable. |
 | **i18n via JSON dicts + path prefix** | `/` = English, `/zh/` = Chinese; `hreflang` + sitemap for SEO. Adding a locale = add a JSON + register in `i18n/index.ts` + a `pages/<locale>` folder. |
 
 ## Adding a tool
-1. Put the logic in `packages/core/src/<tool>.ts` with tests.
+1. Put the logic in `src/core/<tool>.ts` with tests in `test/`.
 2. Add strings to `en.json` and `zh.json` (`tools.<id>` + any `ui.*`).
-3. Add the id to `TOOL_IDS` in `apps/web/src/i18n/index.ts`.
-4. Create `apps/web/src/components/<Tool>.tsx` and map it in `ToolPage.astro`.
+3. Add the id to `TOOL_IDS` in `src/i18n/index.ts`.
+4. Create `src/components/<Tool>.tsx` and map it in `ToolPage.astro`.
 
 ## Processing pipeline
 ```

@@ -12,6 +12,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Cancel** running batches in the converter, compressor, resizer, watermark and images-to-PDF tools.
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
+### Changed
+- The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
+
+### Fixed
+- The camera was blocked on the live site by the `Permissions-Policy` header; it now allows the site itself (`camera=(self)`).
+
 ## [0.1.0] - 2026-12-10
 
 First public release. Ten tools, all running locally in the browser, in English and Chinese.

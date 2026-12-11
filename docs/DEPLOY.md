@@ -1,16 +1,12 @@
 # Deploy
 
-The site is fully static: `pnpm --filter @pic-toolkit/web build` → `apps/web/dist`.
+The site is fully static: `pnpm build` → `dist/`.
 
 ## Vercel (default)
 
-Nothing needs to be set in the dashboard. **Root Directory** can be either:
-- `apps/web` (what Vercel picks when it detects Astro): uses `apps/web/vercel.json`; Vercel still installs the whole pnpm workspace.
-- `./` (repo root): uses the root `vercel.json`.
+Nothing needs to be set in the dashboard: Root Directory is the repo root and `vercel.json` sets the build, output, cache and security headers.
 
-Both files carry the same build output, cache and security headers; CI fails if their headers drift apart.
-
-1. Import the GitHub repo at <https://vercel.com/new>. Framework preset: *Other* (settings come from `vercel.json`).
+1. Import the GitHub repo at <https://vercel.com/new> (Vercel detects Astro).
 2. Deploy. Every push to `main` deploys to production; every pull request gets a preview URL.
 
 Or from the terminal: `npx vercel login`, then `npx vercel --prod` in the repo root.
@@ -26,5 +22,5 @@ The production domain (`VERCEL_PROJECT_PRODUCTION_URL`) is used automatically fo
 
 ## Other static hosts
 
-Cloudflare Pages, Netlify and others work with the same settings: install `pnpm install --frozen-lockfile`, build `pnpm --filter @pic-toolkit/web build`, output `apps/web/dist`, Node 20+, and set `SITE_URL`. Cloudflare Pages limits files to 25 MiB; CI checks the build stays under that.
+Cloudflare Pages, Netlify and others work with the same settings: install `pnpm install --frozen-lockfile`, build `pnpm build`, output `dist`, Node 20+, and set `SITE_URL`. Cloudflare Pages limits files to 25 MiB; CI checks the build stays under that.
 

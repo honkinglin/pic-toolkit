@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Trash2, CloudDownload } from 'lucide-react';
-import { convertFile, hasWebGpu, MATTING_MODELS, Matter, replaceExtension, type MattingModelId, type OutputFormat } from '@pic-toolkit/core';
+import { convertFile, hasWebGpu, MATTING_MODELS, Matter, replaceExtension, type MattingModelId, type OutputFormat } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
@@ -41,7 +41,7 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
       }
       if (t !== token.current) return;
       setPhase('working');
-      const { prepareSource } = await import('@pic-toolkit/core');
+      const { prepareSource } = await import('@core');
       const out = await mt.remove(await prepareSource(f));
       if (t !== token.current) return;
       setCut(out);

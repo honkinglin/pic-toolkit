@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, Loader2, ShieldCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
-import { formatBytes, replaceExtension, traceFile, type TraceFileResult } from '@pic-toolkit/core';
+import { formatBytes, replaceExtension, traceFile, type TraceFileResult } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';

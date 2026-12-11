@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ClipboardPaste, FileText, ImageUp, Loader2, Plus } from 'lucide-react';
-import { looksHeic, normalizeImageFiles } from '@pic-toolkit/core';
+import { looksHeic, normalizeImageFiles } from '@core';
 import type { Dict } from '../i18n';
 
 interface Props { onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf' }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppWindow, Check, Copy, Download, Globe, Loader2, Smartphone, TabletSmartphone, ShieldCheck, SlidersHorizontal } from 'lucide-react';
-import { buildIco, faviconHtmlSnippet, getPool, ICON_PACKS, ICO_SIZES, makeZip, prepareSource, webManifest, type IconPackId } from '@pic-toolkit/core';
+import { buildIco, faviconHtmlSnippet, getPool, ICON_PACKS, ICO_SIZES, makeZip, prepareSource, webManifest, type IconPackId } from '@core';
 import Dropzone from './Dropzone';
 import { useEngine } from '../lib/useEngine';
 import { saveBlob } from '../lib/download';

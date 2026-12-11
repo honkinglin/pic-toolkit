@@ -3,7 +3,7 @@ import { Circle, Download, FlipHorizontal2, FlipVertical2, Loader2, RotateCcw, R
 import {
   convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, orientToCanvas, orientedSize, replaceExtension, rotate,
   type Handle, type LoadedImage, type Orientation, type OutputFormat, type Rect,
-} from '@pic-toolkit/core';
+} from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';

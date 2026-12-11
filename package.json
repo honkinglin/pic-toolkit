@@ -12,17 +12,52 @@
   "bugs": {
     "url": "https://github.com/honkinglin/pic-toolkit/issues"
   },
+  "type": "module",
   "engines": {
     "node": ">=20"
   },
   "packageManager": "pnpm@10.15.1",
   "scripts": {
-    "dev": "pnpm --filter @pic-toolkit/web dev",
-    "build": "pnpm -r build",
-    "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "test": "vitest run",
+    "check:core": "node scripts/check-core-boundary.mjs"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/png": "^3.1.1",
+    "@jsquash/resize": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "astro": "^7.5.0",
+    "fflate": "^0.8.4",
+    "imagetracerjs": "^1.2.6",
+    "libheif-js": "^1.23.7",
+    "lucide-react": "^1.89.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
   }
 }

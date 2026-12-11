@@ -10,8 +10,8 @@ pnpm test && pnpm typecheck && pnpm build   # must pass before a PR
 ```
 
 ## Ways to contribute
-- **Translate** – copy `apps/web/src/i18n/en.json` to `<locale>.json`, register it in `i18n/index.ts` and add a `pages/<locale>/` folder.
-- **Add a tool** – see "Adding a tool" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Pure logic goes to `packages/core` with tests.
+- **Translate** – copy `src/i18n/en.json` to `<locale>.json`, register it in `i18n/index.ts` and add a `pages/<locale>/` folder.
+- **Add a tool** – see "Adding a tool" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Pure logic goes to `src/core` with tests in `test/`.
 - **Fix bugs / improve docs.**
 
 ## Rules

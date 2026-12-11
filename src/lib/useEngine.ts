@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getPool, type CodecFormat, type EngineState } from '@pic-toolkit/core';
+import { getPool, type CodecFormat, type EngineState } from '@core';
 
 /** ico is rendered through the PNG codec. */
 const toCodec = (f: string): CodecFormat => (f === 'ico' ? 'png' : (f as CodecFormat));

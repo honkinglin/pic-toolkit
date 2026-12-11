@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Columns3, Download, GripVertical, LayoutGrid
 import {
   computeLayout, convertFile, loadImage, moveItem, renderMerge,
   type LoadedImage, type MergeLayout, type MergeMatch, type OutputFormat,
-} from '@pic-toolkit/core';
+} from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';

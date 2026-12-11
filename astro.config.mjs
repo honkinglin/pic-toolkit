@@ -18,10 +18,10 @@ const dropOrtWasm = {
 // the site under versioned paths so they can be cached forever and never come from a CDN:
 //   /pdfjs/<version>/{cmaps,standard_fonts,wasm,iccs}/   pdf.js fonts, CMaps (CJK text), codec WASM
 //   /mediapipe/<version>/wasm/                          MediaPipe Tasks Vision runtime (face landmarks)
-const coreRequire = createRequire(new URL('../../packages/core/package.json', import.meta.url));
+const req = createRequire(import.meta.url);
 const pkgDir = (name, entry) => {
   // tasks-vision doesn't export package.json: walk up from its entry file instead.
-  let d = dirname(coreRequire.resolve(entry));
+  let d = dirname(req.resolve(entry));
   while (!existsSync(join(d, 'package.json')) || JSON.parse(readFileSync(join(d, 'package.json'), 'utf8')).name !== name) d = dirname(d);
   return d;
 };

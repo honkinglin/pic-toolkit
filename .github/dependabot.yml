@@ -7,7 +7,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # apps/web stays on TypeScript 6 until `astro check` supports 7.
+      # Stays on TypeScript 6 until `astro check` supports 7.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions

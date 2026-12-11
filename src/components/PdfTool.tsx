@@ -3,7 +3,7 @@ import { ArrowDownAZ, ChevronLeft, ChevronRight, Download, GripVertical, Loader2
 import {
   buildPdf, formatBytes, isAbort, loadImage, moveItem, pageLayout, preparePdfPage,
   type PageOrientation, type PageSize, type PdfOptions, type PdfPage,
-} from '@pic-toolkit/core';
+} from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import { useReorder } from '../lib/useReorder';

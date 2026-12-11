@@ -1,6 +1,6 @@
 /**
  * Face landmarks with MediaPipe Face Landmarker (Apache-2.0), loaded on demand. The runtime WASM and
- * the model are served by the site itself (see apps/web/astro.config.mjs), never from Google's CDN.
+ * the model are served by the site itself (see astro.config.mjs), never from Google's CDN.
  */
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
 
