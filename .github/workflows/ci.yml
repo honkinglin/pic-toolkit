@@ -26,7 +26,7 @@ jobs:
           path: apps/extension/pic-toolkit-extension-*.zip
           if-no-files-found: error
       - name: Check both vercel.json files agree (Root Directory may be ./ or apps/web)
-        run: node -e "const a=require('./vercel.json'),b=require('./apps/web/vercel.json');if(JSON.stringify(a.headers)!==JSON.stringify(b.headers)||a.cleanUrls!==b.cleanUrls){console.error('vercel.json and apps/web/vercel.json differ');process.exit(1)}"
+        run: node -e "const a=require('./vercel.json'),b=require('./apps/web/vercel.json');if(JSON.stringify(a.headers)!==JSON.stringify(b.headers)||a.cleanUrls!==b.cleanUrls||a.trailingSlash!==b.trailingSlash){console.error('vercel.json and apps/web/vercel.json differ');process.exit(1)}"
       - name: Check no file exceeds Cloudflare Pages' 25 MiB limit
         run: |
           big=$(find apps/web/dist -type f -size +25M)

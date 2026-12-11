@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[在线使用 → pic-toolkit.vercel.app](https://pic-toolkit.vercel.app/zh/)** · [English](README.md) · 简体中文
+**[在线使用 → pic-toolkit-self.vercel.app](https://pic-toolkit-self.vercel.app/zh)** · [English](README.md) · 简体中文
 
 不用再到处找付费、不靠谱的在线转换站：拖入图片即可使用，无需上传、注册，也没有水印。
 

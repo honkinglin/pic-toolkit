@@ -16,7 +16,9 @@ export default defineConfig({
   // SITE_URL wins; on Vercel the production domain is picked up automatically.
   site: process.env.SITE_URL
     || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
-    || 'https://pic-toolkit.vercel.app',
+    || 'https://pic-toolkit-self.vercel.app',
+  // One URL per page: /pdf, never /pdf/ (Vercel redirects the slash form, see vercel.json).
+  trailingSlash: 'never',
   integrations: [react(), sitemap({ i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } } })],
   vite: {
     plugins: [dropOrtWasm],

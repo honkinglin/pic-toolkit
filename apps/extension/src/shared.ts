@@ -6,7 +6,7 @@ export type SaveFormat = 'png' | 'jpeg' | 'webp';
 export const SAVE_FORMATS: [SaveFormat, string][] = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']];
 
 /** The website, for tools the extension doesn't bundle. Set VITE_SITE_URL at build time for forks. */
-export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://pic-toolkit.vercel.app';
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://pic-toolkit-self.vercel.app';
 
 // Same locale Chrome picked for _locales/ messages, so both string sources always agree.
 export const locale: Locale = chrome.i18n.getMessage('@@ui_locale').toLowerCase().startsWith('zh') ? 'zh' : 'en';

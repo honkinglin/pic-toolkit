@@ -21,7 +21,7 @@ The production domain (`VERCEL_PROJECT_PRODUCTION_URL`) is used automatically fo
 
 | Variable | Default | Used for |
 |---|---|---|
-| `SITE_URL` | Vercel production domain, else `https://pic-toolkit.vercel.app` | canonical URLs, hreflang, Open Graph, sitemap, robots.txt |
+| `SITE_URL` | Vercel production domain, else `https://pic-toolkit-self.vercel.app` | canonical URLs, hreflang, Open Graph, sitemap, robots.txt |
 | `PUBLIC_REPO_URL` | `https://github.com/honkinglin/pic-toolkit` | GitHub link in the header (set it in forks) |
 
 ## Other static hosts

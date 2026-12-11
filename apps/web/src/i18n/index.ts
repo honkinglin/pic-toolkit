@@ -44,5 +44,6 @@ export const QUICK_PRESETS = [
 /** Build a locale-aware path. English is the default and has no prefix. */
 export function href(locale: Locale, path = ''): string {
   const p = path.replace(/^\/+/, '');
-  return locale === 'en' ? `/${p}` : `/zh/${p}`;
+  if (locale === 'en') return `/${p}`;
+  return p ? `/zh/${p}` : '/zh'; // no trailing slashes anywhere (matches trailingSlash: 'never')
 }

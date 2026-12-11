@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Try it → pic-toolkit.vercel.app](https://pic-toolkit.vercel.app)** · [English](README.md) · [简体中文](README.zh-CN.md)
+**[Try it → pic-toolkit-self.vercel.app](https://pic-toolkit-self.vercel.app)** · [English](README.md) · [简体中文](README.zh-CN.md)
 
 Stop hunting for sketchy, paywalled converters. Drop an image, get what you need – no upload, no sign-up, no watermark.
 
