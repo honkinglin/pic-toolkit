@@ -44,6 +44,8 @@ export const ID_SPECS: IdSpec[] = [
 export const mmToPx = (mm: number, dpi = ID_DPI) => Math.round((mm / 25.4) * dpi);
 export const specPixels = (s: Pick<IdSpec, 'widthMm' | 'heightMm'>, dpi = ID_DPI) => ({ width: mmToPx(s.widthMm, dpi), height: mmToPx(s.heightMm, dpi) });
 
+import type { FacePoints } from './face';
+
 export interface HeadBox {
   /** Crown (top of hair) and estimated chin, in mask pixels. */
   top: number;
@@ -52,8 +54,10 @@ export interface HeadBox {
   cx: number;
   /** Widest point of the head (hair included). */
   width: number;
-  /** False when no shoulders were found and the chin is a rougher guess. */
+  /** False when the chin is a rough guess (no face found and no shoulders in the silhouette). */
   confident: boolean;
+  /** Eye line, when a face was found. */
+  eyes?: number;
 }
 
 /**
@@ -114,6 +118,38 @@ export function findHead(alpha: (x: number, y: number) => number, w: number, h: 
   let cs = 0, cn = 0;
   for (let y = top; y <= chin; y++) if (lefts[y]! >= 0) { cs += (lefts[y]! + rights[y]!) / 2; cn++; }
   return { top, chin, cx: cn ? cs / cn : w / 2, width, confident };
+}
+
+/**
+ * Head box from face landmarks (chin, eyes, face width) plus the matte for the crown (top of the hair).
+ * The crown is searched only in the columns above the face, so props and background left in the matte
+ * don't count. Units: `face` and `alpha` in the same pixel space (`w`×`h`).
+ */
+export function headFromFace(face: FacePoints, alpha: (x: number, y: number) => number, w: number, h: number): HeadBox {
+  const faceH = Math.max(1, face.chin.y - face.forehead.y);
+  const faceW = Math.max(1, face.right.x - face.left.x);
+  const cx = (face.left.x + face.right.x) / 2;
+  const x0 = Math.max(0, Math.floor(cx - faceW * 0.35)), x1 = Math.min(w - 1, Math.ceil(cx + faceW * 0.35));
+  const band = x1 - x0 + 1;
+  // Hair can't reach higher than ~0.9 face-mesh heights above the forehead point; the mesh top itself
+  // is below the hairline, so the crown is at least a little above it.
+  const yMin = Math.max(0, Math.floor(face.forehead.y - faceH * 0.9));
+  const yMax = Math.max(yMin, Math.floor(face.forehead.y - faceH * 0.08));
+  let crown = -1;
+  for (let y = yMin; y <= yMax && crown < 0; y++) {
+    let n = 0;
+    for (let x = x0; x <= x1; x++) if (alpha(x, y) >= 128) n++;
+    if (n >= band * 0.2) crown = y;
+  }
+  if (crown < 0) crown = Math.max(0, face.forehead.y - faceH * 0.3); // bald, hat-less matte gap, or no matte
+  return {
+    top: crown,
+    chin: face.chin.y,
+    cx,
+    width: faceW,
+    confident: true,
+    eyes: (face.eyeL.y + face.eyeR.y) / 2,
+  };
 }
 
 export interface CropRect { x: number; y: number; width: number; height: number }

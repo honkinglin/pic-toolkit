@@ -3,7 +3,7 @@ import {
   AlertCircle, Camera as CameraIcon, CloudDownload, Download, Grid3x3, Lightbulb, Loader2, Minus, Plus, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal,
 } from 'lucide-react';
 import {
-  adjustCrop, encodeBitmap, findHead, frameHead, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
+  adjustCrop, detectFace, encodeBitmap, findHead, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
   type CropRect, type HeadBox, type IdSpec, type IdSpecId, type SheetId,
 } from '@pic-toolkit/core';
 import Camera from './Camera';
@@ -34,14 +34,40 @@ async function toJpeg(canvas: HTMLCanvasElement) {
   return new Blob([setJpegDpi(new Uint8Array(await blob.arrayBuffer()), 300) as BlobPart], { type: 'image/jpeg' });
 }
 
-async function locateHead(cut: ImageBitmap): Promise<HeadBox | null> {
+const MEDIAPIPE_WASM = import.meta.env.PUBLIC_MEDIAPIPE_WASM as string;
+const FACE_MODEL = '/models/face_landmarker-v1.task';
+/** First-use download: portrait matting model + face landmarks (model 3.7 MB, runtime 15 MB). */
+const FIRST_USE_MB = MATTING_MODELS.portrait.sizeMB + 19;
+
+type FaceResult = Awaited<ReturnType<typeof detectFace>>;
+
+/** Face landmarks on the original photo (with its width); null if none, 'failed' if the detector couldn't load. */
+async function findFace(src: Blob): Promise<{ face: FaceResult | 'failed'; srcW: number }> {
+  const bmp = await createImageBitmap(src);
+  const srcW = bmp.width;
+  try { return { face: await detectFace(bmp, MEDIAPIPE_WASM, FACE_MODEL), srcW }; }
+  catch (e) { console.warn('Face landmarks unavailable, using the silhouette only', e); return { face: 'failed', srcW }; }
+  finally { bmp.close(); }
+}
+
+/** Head box in cut-out pixels: chin/eyes from the face when found, crown (and fallback) from the matte. */
+function locateHead(cut: ImageBitmap, face: FaceResult | 'failed', srcW: number): HeadBox | null {
   const k = MASK_W / cut.width, mh = Math.max(1, Math.round(cut.height * k));
   const c = new OffscreenCanvas(MASK_W, mh);
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(cut, 0, 0, MASK_W, mh);
   const a = ctx.getImageData(0, 0, MASK_W, mh).data;
-  const h = findHead((x, y) => a[(y * MASK_W + x) * 4 + 3]!, MASK_W, mh);
-  return h && { ...h, top: h.top / k, chin: h.chin / k, cx: h.cx / k, width: h.width / k };
+  const alpha = (x: number, y: number) => a[(y * MASK_W + x) * 4 + 3]!;
+  let h: HeadBox | null;
+  if (face && face !== 'failed') {
+    const f = MASK_W / srcW; // face points are in source-photo pixels
+    const s = (p: { x: number; y: number }) => ({ x: p.x * f, y: p.y * f });
+    const fp = face.face;
+    h = headFromFace({ forehead: s(fp.forehead), chin: s(fp.chin), left: s(fp.left), right: s(fp.right), eyeL: s(fp.eyeL), eyeR: s(fp.eyeR) }, alpha, MASK_W, mh);
+  } else {
+    h = findHead(alpha, MASK_W, mh);
+  }
+  return h && { ...h, top: h.top / k, chin: h.chin / k, cx: h.cx / k, width: h.width / k, eyes: h.eyes === undefined ? undefined : h.eyes / k };
 }
 
 export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
@@ -51,6 +77,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [prog, setProg] = useState({ loaded: 0, total: 0 });
   const [cut, setCut] = useState<ImageBitmap | null>(null);
   const [head, setHead] = useState<HeadBox | null>(null);
+  const [faceInfo, setFaceInfo] = useState<'ok' | 'none' | 'many' | 'failed'>('ok');
   const [specId, setSpecId] = useState<IdSpecId | typeof CUSTOM>('cn-1in');
   const [custom, setCustom] = useState({ widthMm: 30, heightMm: 40 });
   const [bg, setBg] = useState('#438edb');
@@ -100,10 +127,13 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
       }
       if (t !== token.current) return;
       setPhase('working');
-      const png = await matter.current.remove(await prepareSource(f));
+      const src = await prepareSource(f);
+      // Matting runs in its worker while the face landmarks run here.
+      const [png, { face, srcW }] = await Promise.all([matter.current.remove(src), findFace(src)]);
       const bmp = await createImageBitmap(png);
-      const h = await locateHead(bmp);
+      const h = locateHead(bmp, face, srcW);
       if (t !== token.current) { bmp.close(); return; }
+      setFaceInfo(face === 'failed' ? 'failed' : !face ? 'none' : face.count > 1 ? 'many' : 'ok');
       replaceCut(bmp); setHead(h); setPhase('done');
     } catch (e) {
       console.error(e);
@@ -209,7 +239,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
         <div className="id-tips">
           <h2><Lightbulb size={17} />{ui.idTips}</h2>
           <ul>{[ui.idTip1, ui.idTip2, ui.idTip3, ui.idTip4].map((t) => <li key={t}>{t}</li>)}</ul>
-          <p className="priv"><ShieldCheck size={16} />{ui.idModelNote.replace('{n}', String(MATTING_MODELS.portrait.sizeMB))}</p>
+          <p className="priv"><ShieldCheck size={16} />{ui.idModelNote.replace('{n}', String(FIRST_USE_MB))}</p>
         </div>
       </div>
     );
@@ -253,7 +283,10 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
           <>
             <p className="engine">{ui.idDragHint} · {px.width}×{px.height} px · 300 DPI</p>
             {!head && <p className="engine bad"><AlertCircle size={14} />{ui.idNoHead}</p>}
-            {head && !head.confident && <p className="engine bad"><AlertCircle size={14} />{ui.idCheckFraming}</p>}
+            {head && faceInfo === 'none' && <p className="engine bad"><AlertCircle size={14} />{ui.idNoFace}</p>}
+            {head && faceInfo === 'many' && <p className="engine"><AlertCircle size={14} />{ui.idManyFaces}</p>}
+            {head && faceInfo === 'failed' && <p className="engine bad"><AlertCircle size={14} />{ui.idFaceFailed}</p>}
+            {head && faceInfo !== 'none' && !head.confident && <p className="engine bad"><AlertCircle size={14} />{ui.idCheckFraming}</p>}
             {lowRes && <p className="engine bad"><AlertCircle size={14} />{ui.idLowRes}</p>}
             <figure className="id-sheet">
               <canvas ref={sheetPreview} aria-label={ui.printSheet} />

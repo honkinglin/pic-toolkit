@@ -443,3 +443,36 @@ describe('id photo', () => {
     expect(() => setJpegDpi(Uint8Array.of(1, 2), 300)).toThrow();
   });
 });
+
+import { faceFromLandmarks } from '../src/face';
+import { headFromFace } from '../src/idphoto';
+describe('id photo with face landmarks', () => {
+  const lm = (pts: Record<number, [number, number]>) => { const a: { x: number; y: number }[] = Array.from({ length: 478 }, () => ({ x: 0, y: 0 })); for (const [i, [x, y]] of Object.entries(pts)) a[+i] = { x, y }; return a; };
+  // Mirrored-order input: 234 is on the image right, iris 468 on the image right.
+  const face = faceFromLandmarks(lm({ 10: [0.5, 0.3], 152: [0.5, 0.6], 234: [0.62, 0.45], 454: [0.38, 0.45], 468: [0.56, 0.42], 473: [0.44, 0.42] }), 1000, 1000);
+
+  it('maps landmarks to pixels with left/right sorted', () => {
+    expect(face.forehead).toEqual({ x: 500, y: 300 });
+    expect(face.chin).toEqual({ x: 500, y: 600 });
+    expect(face.left.x).toBeCloseTo(380); expect(face.right.x).toBeCloseTo(620);
+    expect(face.eyeL.x).toBeCloseTo(440); expect(face.eyeR.x).toBeCloseTo(560);
+  });
+
+  it('takes the chin from the face and the crown from the hair above it', () => {
+    // hair blob from y=180 over the face columns, plus a tall prop far to the left reaching y=0
+    const a = (x: number, y: number) => ((x > 400 && x < 600 && y >= 180) || (x < 100) ? 255 : 0);
+    const h = headFromFace(face, a, 1000, 1000);
+    expect(h.top).toBe(180);
+    expect(h.chin).toBe(600);
+    expect(h.cx).toBeCloseTo(500);
+    expect(h.eyes).toBeCloseTo(420);
+    expect(h.confident).toBe(true);
+  });
+
+  it('ignores matte above the plausible crown and falls back when the matte is empty', () => {
+    const tall = headFromFace(face, (x) => (x > 400 && x < 600 ? 255 : 0), 1000, 1000);
+    expect(tall.top).toBeCloseTo(300 - 300 * 0.9, 0); // clamped to the search window
+    const none = headFromFace(face, () => 0, 1000, 1000);
+    expect(none.top).toBeCloseTo(300 - 300 * 0.3);
+  });
+});

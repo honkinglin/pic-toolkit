@@ -268,7 +268,7 @@
     "idTip2": "Even light on your face, no strong shadows.",
     "idTip3": "Keep your shoulders in the frame; no hats, hair off the eyebrows.",
     "idTip4": "A plain wall behind you works best, any color.",
-    "idModelNote": "Processed on your device. First use downloads a {n} MB portrait model, then works offline.",
+    "idModelNote": "Processed on your device. First use downloads about {n} MB of AI models, then works offline.",
     "idWorking": "Removing background and framing…",
     "idNoHead": "Couldn't find a person clearly. Adjust the size and position by hand.",
     "idCheckFraming": "Shoulders aren't visible, so the chin position is estimated. Check the framing.",
@@ -309,7 +309,10 @@
     "spec.icao-35x45": "Passport & visa (EU, UK, Schengen)",
     "spec.us-2x2": "US passport & visa",
     "spec.ca-50x70": "Canada passport",
-    "spec.jp-30x40": "Japan visa"
+    "spec.jp-30x40": "Japan visa",
+    "idNoFace": "No face found facing the camera, so the framing is a guess. Check it, or use a clearer front-facing photo.",
+    "idManyFaces": "More than one face found; the largest one is used.",
+    "idFaceFailed": "The face detector couldn't load, so the framing comes from the outline only. Check it, or retry later."
   },
   "footer": {
     "oss": "Open source · MIT"
