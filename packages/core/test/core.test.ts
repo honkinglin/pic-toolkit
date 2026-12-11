@@ -327,3 +327,30 @@ describe('fitToSize with non-linear codecs', () => {
     expect(r.data.byteLength).toBeGreaterThan(150_000);
   });
 });
+
+import { pageFileStem, pageRenderScale, parsePageRange } from '../src/pdf-render';
+describe('pdf → images helpers', () => {
+  const a4 = { width: 595.28, height: 841.89 };
+  it('renders at the requested dpi', () => {
+    const r = pageRenderScale(a4, 300);
+    expect(r).toMatchObject({ width: 2480, height: 3507, limited: false });
+    expect(pageRenderScale(a4, 72)).toMatchObject({ width: 595, height: 841 });
+  });
+  it('caps huge pages to canvas limits', () => {
+    const poster = { width: 2384, height: 3370 }; // A0
+    const r = pageRenderScale(poster, 300);
+    expect(r.limited).toBe(true);
+    expect(Math.max(r.width, r.height)).toBeLessThanOrEqual(8192);
+    expect(r.width * r.height).toBeLessThanOrEqual(40_000_000);
+  });
+  it('names pages with zero padding', () => {
+    expect(pageFileStem('Report.PDF', 3, 120)).toBe('Report-p003');
+    expect(pageFileStem('a.pdf', 7, 9)).toBe('a-p7');
+  });
+  it('parses page ranges', () => {
+    expect(parsePageRange('1-3, 5, 8-', 10)).toEqual([1, 2, 3, 5, 8, 9, 10]);
+    expect(parsePageRange('-2，4 4 99 0', 5)).toEqual([1, 2, 4]);
+    expect(parsePageRange('5-3', 10)).toEqual([3, 4, 5]);
+    expect(parsePageRange('abc', 10)).toEqual([]);
+  });
+});

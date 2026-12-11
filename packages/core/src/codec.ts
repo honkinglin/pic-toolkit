@@ -13,9 +13,12 @@ import { MIME, type OutputFormat } from './formats';
 import { traceImageData, type TraceOptions } from './trace';
 import { fitToSize } from './target';
 
+/** An encoded file, or already-decoded pixels (an ImageBitmap is transferred to the worker, not copied). */
+export type JobSource = Blob | ImageBitmap;
+
 export interface EncodeJob {
   kind: 'encode';
-  file: Blob;
+  file: JobSource;
   format: Exclude<OutputFormat, 'ico'>;
   /** 0–1 (jpeg/webp/avif). */
   quality?: number;
@@ -64,8 +67,8 @@ export interface JobResult {
   quality?: number; fits?: boolean;
 }
 
-export async function decodeToImageData(file: Blob): Promise<ImageData> {
-  const bmp = await createImageBitmap(file);
+export async function decodeToImageData(file: JobSource): Promise<ImageData> {
+  const bmp = file instanceof Blob ? await createImageBitmap(file) : file;
   try {
     const canvas = new OffscreenCanvas(bmp.width, bmp.height);
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;

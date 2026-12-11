@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { ClipboardPaste, ImageUp, Loader2, Plus } from 'lucide-react';
+import { ClipboardPaste, FileText, ImageUp, Loader2, Plus } from 'lucide-react';
 import { looksHeic, normalizeImageFiles } from '@pic-toolkit/core';
 import type { Dict } from '../i18n';
 
-interface Props { onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string }
+interface Props { onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf' }
 
+const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(svg|ico|avif|hei[cf])$/i.test(f.name);
 
-export default function Dropzone({ onFiles, ui, multiple = true, compact = false, label }: Props) {
+export default function Dropzone({ onFiles, ui, multiple = true, compact = false, label, kind = 'image' }: Props) {
+  const pdf = kind === 'pdf';
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
 
   const take = async (list: FileList | File[] | null) => {
-    let files = Array.from(list ?? []).filter(isImage);
+    let files = Array.from(list ?? []).filter(pdf ? isPdf : isImage);
     if (!multiple) files = files.slice(0, 1);
     if (!files.length) return;
     setError('');
-    if (!files.some((f) => looksHeic(f) || !f.type)) return onFiles(files);
+    if (pdf || !files.some((f) => looksHeic(f) || !f.type)) return onFiles(files);
     // HEIC (iPhone) → JPEG once, here, so every tool can preview and process it.
     setReading(true);
     const ok: File[] = [];
@@ -53,14 +55,14 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
         <><Plus size={18} />{label ?? ui.addMore}</>
       ) : (
         <div>
-          <div className="up"><ImageUp size={28} strokeWidth={1.75} /></div>
-          <strong>{ui.drop}</strong>
+          <div className="up">{pdf ? <FileText size={28} strokeWidth={1.75} /> : <ImageUp size={28} strokeWidth={1.75} />}</div>
+          <strong>{pdf ? ui.dropPdf : ui.drop}</strong>
           <div className="sub">{ui.dropSub}</div>
           <div className="hint"><ClipboardPaste size={14} />{ui.paste}</div>
-          <div className="fmts">{['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC', 'SVG', 'GIF'].map((f) => <span key={f}>{f}</span>)}</div>
+          <div className="fmts">{(pdf ? ['PDF'] : ['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC', 'SVG', 'GIF']).map((f) => <span key={f}>{f}</span>)}</div>
         </div>
       )}
-      <input ref={input} type="file" accept="image/*,.svg,.ico,.avif,.heic,.heif" multiple={multiple} hidden
+      <input ref={input} type="file" accept={pdf ? 'application/pdf,.pdf' : 'image/*,.svg,.ico,.avif,.heic,.heif'} multiple={multiple} hidden
         onChange={(e) => { void take(e.target.files); e.target.value = ''; }} />
       {error && <p className="drop-err" role="alert" onClick={(e) => e.stopPropagation()}>{error}</p>}
     </div>

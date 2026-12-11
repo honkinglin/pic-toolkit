@@ -6,6 +6,7 @@ PicToolkit is MIT-licensed. It bundles these libraries under their own licenses:
 |---|---|---|
 | [jSquash](https://github.com/jamsinclair/jSquash) (MozJPEG, libwebp, libavif, OxiPNG, resize) | Apache-2.0 and the codecs' own BSD-style licenses | encoding and resizing |
 | [libheif](https://github.com/strukturag/libheif) + libde265 via [libheif-js](https://github.com/catdad-experiments/libheif-js) | **LGPL-3.0** | decoding HEIC/HEIF photos |
+| [PDF.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`) with its CMaps, standard fonts and JBIG2/OpenJPEG/QCMS WASM | Apache-2.0 (bundled codecs: BSD/MIT-style, see `node_modules/pdfjs-dist/wasm/LICENSE_*`) | PDF to images |
 | [pdf-lib](https://github.com/Hopding/pdf-lib) | MIT | images to PDF |
 | [imagetracerjs](https://github.com/jankovicsandras/imagetracerjs) | Unlicense | PNG to SVG |
 | [fflate](https://github.com/101arrowz/fflate) | MIT | ZIP downloads |

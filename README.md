@@ -22,7 +22,8 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Images to PDF | ✅ |
-| PDF→images, … | 📝 see [ROADMAP](docs/ROADMAP.md) |
+| PDF to images (PNG/JPG/WebP, pick pages, 72–300 DPI, password-protected PDFs) | ✅ |
+| More planned | 📝 see [ROADMAP](docs/ROADMAP.md) |
 | Chrome extension: right-click any image → save as PNG/JPG/WebP, offline converter | ✅ see [EXTENSION](docs/EXTENSION.md) |
 
 ## Quick start

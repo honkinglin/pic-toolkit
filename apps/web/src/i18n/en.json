@@ -78,6 +78,11 @@
       "name": "Images to PDF",
       "short": "JPG, PNG → one PDF",
       "desc": "Combine photos, scans and screenshots into a single PDF. Reorder pages, pick A4, Letter or the image's own size, and set margins."
+    },
+    "pdf-to-image": {
+      "name": "PDF to Images",
+      "short": "Every page as PNG or JPG",
+      "desc": "Turn PDF pages into PNG, JPG or WebP images. Pick pages and resolution. Password-protected PDFs work too."
     }
   },
   "ui": {
@@ -229,7 +234,28 @@
     "notReached": "Couldn't get under the limit",
     "cancel": "Cancel",
     "readingHeic": "Reading HEIC photos…",
-    "heicFailed": "Couldn't read {name}"
+    "heicFailed": "Couldn't read {name}",
+    "dropPdf": "Drop a PDF here",
+    "pdfPages": "{n} pages",
+    "pdfSelected": "{k} selected",
+    "selectAll": "Select all",
+    "selectNone": "Clear",
+    "pageRange": "Pages, e.g. 1-3, 5",
+    "applyRange": "Select",
+    "resolution": "Resolution",
+    "pagePx": "{w} × {h} px per page",
+    "pageLimited": "Reduced to stay within browser limits.",
+    "downloadPages": "Download {k} images",
+    "downloadPage": "Download page",
+    "pickPages": "Select at least one page.",
+    "changePdf": "Change PDF",
+    "pdfPassword": "This PDF is password-protected",
+    "pdfPasswordHint": "The password is only used on your device to open the file.",
+    "pdfWrongPassword": "Wrong password, try again.",
+    "openPdf": "Open",
+    "pdfInvalid": "This file couldn't be opened as a PDF.",
+    "rendering": "Rendering…",
+    "page": "Page {n}"
   },
   "footer": {
     "oss": "Open source · MIT"

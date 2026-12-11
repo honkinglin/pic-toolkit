@@ -47,6 +47,21 @@ export async function convertFile(file: File, opts: ConvertOptions): Promise<Con
   return { blob: new Blob([r.data], { type: r.mime }), width: r.width, height: r.height, extension: EXTENSION[opts.format], quality: r.quality, fits: r.fits };
 }
 
+/**
+ * Encode pixels that are already decoded (e.g. a rendered PDF page) without a PNG round trip.
+ * The bitmap is transferred to the worker and is unusable afterwards.
+ */
+export async function encodeBitmap(
+  bitmap: ImageBitmap,
+  opts: { format: Exclude<OutputFormat, 'ico'>; quality?: number; background?: string; optimize?: boolean; signal?: AbortSignal },
+): Promise<Blob> {
+  const r = await getPool().run(
+    { kind: 'encode', file: bitmap, format: opts.format, quality: opts.quality, background: opts.background, optimize: opts.optimize },
+    { signal: opts.signal },
+  );
+  return new Blob([r.data], { type: r.mime });
+}
+
 export interface TraceFileOptions {
   mode: 'color' | 'bw';
   colors?: number;

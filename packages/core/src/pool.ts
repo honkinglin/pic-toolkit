@@ -118,7 +118,8 @@ export class WorkerPool {
       const next = this.queue.shift()!;
       const p = this.pending.get(next.id);
       if (p) p.worker = w;
-      w.postMessage(next);
+      const src = 'file' in next.job ? next.job.file : undefined;
+      w.postMessage(next, typeof ImageBitmap !== 'undefined' && src instanceof ImageBitmap ? [src] : []);
     }
   }
 

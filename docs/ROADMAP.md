@@ -41,7 +41,8 @@
 | 📝 SVG → PNG/JPG/WebP, SVG optimizer | SVGO in browser |
 | ✅ Crop / rotate / flip | draggable crop box, aspect presets, circle crop, 90° rotate, flip. 📝 Straighten (free-angle) rotation, keyboard nudging |
 | ✅ Merge images | vertical / horizontal / grid, match largest/smallest/original, gap, margin, background, pointer-drag reorder (touch-friendly), auto scale-down past canvas limits. 📝 CSS sprite sheet output, per-image crop, collage templates |
-| ✅ Images → PDF | pdf-lib (MIT, lazy-loaded). A4 / Letter / fit-to-image, auto orientation, margins, JPG/PNG embedded losslessly, EXIF-rotated photos fixed, optional compact mode. 📝 PDF → images (pdf.js), page numbers, password protection |
+| ✅ Images → PDF | pdf-lib (MIT, lazy-loaded). A4 / Letter / fit-to-image, auto orientation, margins, JPG/PNG embedded losslessly, EXIF-rotated photos fixed, optional compact mode. 📝 page numbers, password protection |
+| ✅ PDF → images | pdf.js (Apache-2.0, lazy-loaded; fonts, CMaps and codec WASM self-hosted under `/pdfjs/<version>/`). Page thumbnails, page picker and ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, per-page or ZIP download, cancel. Pages rendered on the main thread, encoded in workers in parallel. |
 | 📝 GIF ↔ video frames, GIF maker, APNG/WebP animation | |
 | ✅ Watermark | text or logo, 9 positions or tiled, size/opacity/rotation/spacing relative to each image, batch ZIP export keeping original formats. 📝 Multi-line text, custom fonts, batch rename |
 | 📝 Round corners, padding, add background, shadow | great for app-icon prep |

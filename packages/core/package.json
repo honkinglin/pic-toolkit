@@ -25,7 +25,8 @@
     "fflate": "^0.8.4",
     "imagetracerjs": "^1.2.6",
     "libheif-js": "^1.23.7",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
