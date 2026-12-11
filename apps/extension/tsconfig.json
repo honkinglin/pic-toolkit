@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    "types": ["chrome", "vite/client"],
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": { "@pic-toolkit/core": ["./src/core.ts"] }
+  },
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "../../packages/core/src/imagetracerjs.d.ts"]
+}

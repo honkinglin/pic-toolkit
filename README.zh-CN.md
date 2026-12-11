@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[在线使用 → pic-toolkit.pages.dev](https://pic-toolkit.pages.dev/zh/)** · [English](README.md) · 简体中文
+**[在线使用 → pic-toolkit.vercel.app](https://pic-toolkit.vercel.app/zh/)** · [English](README.md) · 简体中文
 
 不用再到处找付费、不靠谱的在线转换站：拖入图片即可使用，无需上传、注册，也没有水印。
 
@@ -19,7 +19,8 @@
 - ✅ 图片拼接（长图、横排、宫格）
 - ✅ 添加水印（文字或 Logo、平铺、批量）
 - ✅ 图片转 PDF
-- 📝 规划中：PDF 转图片、HEIC、Chrome 插件……详见 [ROADMAP](docs/ROADMAP.md)
+- ✅ Chrome 插件：右键任意网页图片另存为 PNG/JPG/WebP，内置离线转换器（见 [EXTENSION](docs/EXTENSION.md)）
+- 📝 规划中：PDF 转图片、HEIC……详见 [ROADMAP](docs/ROADMAP.md)
 
 ## 快速开始
 ```bash

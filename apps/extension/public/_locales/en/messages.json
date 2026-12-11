@@ -1,0 +1,65 @@
+{
+  "extName": {
+    "message": "PicToolkit – Image Converter"
+  },
+  "extDesc": {
+    "message": "Right-click any image to save it as PNG, JPG or WebP. Convert and compress images offline. Nothing is uploaded."
+  },
+  "menuParent": {
+    "message": "PicToolkit"
+  },
+  "menuSaveAs": {
+    "message": "Save image as $FORMAT$",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "PNG"
+      }
+    }
+  },
+  "menuOpenConverter": {
+    "message": "Open converter…"
+  },
+  "moreTools": {
+    "message": "More tools"
+  },
+  "converterDesc": {
+    "message": "Convert and compress images on your device. Works offline."
+  },
+  "popupConvertHint": {
+    "message": "Batch convert & compress, offline"
+  },
+  "popupRightClick": {
+    "message": "Right-click any image → PicToolkit → Save as…"
+  },
+  "allowAllSites": {
+    "message": "Allow saving images from any site"
+  },
+  "allSitesAllowed": {
+    "message": "Can save images from any site"
+  },
+  "privacy": {
+    "message": "Processed on your device. Nothing is uploaded."
+  },
+  "grantTitle": {
+    "message": "Allow PicToolkit to read this image"
+  },
+  "grantWhy": {
+    "message": "This website doesn't let other sites read its images. To convert it, PicToolkit needs permission to read images on all websites. It only reads an image when you choose \"Save image as\" on it."
+  },
+  "grantButton": {
+    "message": "Allow and save"
+  },
+  "grantDenied": {
+    "message": "Permission was not granted. You can still save images that the page allows."
+  },
+  "grantRevoke": {
+    "message": "You can remove this permission anytime in chrome://extensions."
+  },
+  "saved": {
+    "message": "Saved to your downloads."
+  },
+  "saveFailed": {
+    "message": "Could not convert this image."
+  }
+}

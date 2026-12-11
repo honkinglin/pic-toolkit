@@ -4,7 +4,7 @@
 pic-toolkit/
 ├─ apps/
 │  ├─ web/            Astro (static output) + React islands, i18n en/zh
-│  └─ extension/      (planned) MV3 extension, reuses @pic-toolkit/core
+│  └─ extension/      MV3 extension, reuses core's codecs and the web's components
 ├─ packages/
 │  └─ core/           Framework-agnostic image engine (TypeScript)
 └─ docs/

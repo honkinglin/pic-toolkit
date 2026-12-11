@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/honkinglin/pic-toolkit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Try it → pic-toolkit.pages.dev](https://pic-toolkit.pages.dev)** · [English](README.md) · [简体中文](README.zh-CN.md)
+**[Try it → pic-toolkit.vercel.app](https://pic-toolkit.vercel.app)** · [English](README.md) · [简体中文](README.zh-CN.md)
 
 Stop hunting for sketchy, paywalled converters. Drop an image, get what you need – no upload, no sign-up, no watermark.
 
@@ -22,7 +22,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Images to PDF | ✅ |
 | PDF→images, HEIC, … | 📝 see [ROADMAP](docs/ROADMAP.md) |
-| Chrome extension | 📝 see [EXTENSION](docs/EXTENSION.md) |
+| Chrome extension: right-click any image → save as PNG/JPG/WebP, offline converter | ✅ see [EXTENSION](docs/EXTENSION.md) |
 
 ## Quick start
 ```bash
@@ -34,7 +34,7 @@ pnpm build        # static site in apps/web/dist
 Requires Node ≥ 20 and pnpm ≥ 10.
 
 ## Project layout
-`apps/web` (Astro + React, en/zh) · `packages/core` (image engine) · `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
+`apps/web` (Astro + React, en/zh) · `apps/extension` (Chrome MV3) · `packages/core` (image engine) · `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).
 
 ## Contributing
 Translations, new tools and bug reports are very welcome – read [CONTRIBUTING.md](CONTRIBUTING.md).

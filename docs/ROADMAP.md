@@ -56,7 +56,8 @@
 - 💡 Optional self-hosted API mode for heavy models
 
 ## Phase 4 – Distribution / 分发
-- 📝 **Chrome / Edge / Firefox extension** (Manifest V3, see `docs/EXTENSION.md`): right-click "Convert image to…", save-as-PNG/JPG/WebP, popup quick tools, side panel for the full toolkit, favicon extractor for the current page
+- ✅ **Chrome extension** (Manifest V3, see `docs/EXTENSION.md`): right-click save-as PNG/JPG/WebP, offline converter, popup linking to all tools
+- 📝 Extension: copy to clipboard, page image/favicon extractor, side panel with the full toolkit, Chrome Web Store listing, Firefox/Edge builds
 - 📝 CLI (`npx pic-toolkit convert ...`) powered by `sharp`, sharing preset definitions with core
 - 💡 Desktop wrapper (Tauri) for offline & very large files
 - 💡 Public npm package `@pic-toolkit/core` + docs/examples

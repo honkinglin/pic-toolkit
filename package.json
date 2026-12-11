@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Free, open-source, privacy-first image toolkit. Everything runs in your browser.",
   "license": "MIT",
-  "homepage": "https://pic-toolkit.pages.dev",
+  "homepage": "https://pic-toolkit.vercel.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/honkinglin/pic-toolkit.git"

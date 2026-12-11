@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- **Chrome extension** (MV3): right-click any image to save it as PNG, JPG or WebP; offline batch converter; popup linking to every tool. Optional all-sites permission, requested only when a site blocks reading its images.
+- Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
+
 ## [0.1.0] - 2026-12-10
 
 First public release. Ten tools, all running locally in the browser, in English and Chinese.

@@ -12,8 +12,11 @@ const dropOrtWasm = {
 };
 
 export default defineConfig({
-  // Public origin, used for canonical URLs, hreflang, Open Graph, sitemap and robots.txt. Set SITE_URL when deploying to your own domain.
-  site: process.env.SITE_URL || 'https://pic-toolkit.pages.dev',
+  // Public origin, used for canonical URLs, hreflang, Open Graph, sitemap and robots.txt.
+  // SITE_URL wins; on Vercel the production domain is picked up automatically.
+  site: process.env.SITE_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    || 'https://pic-toolkit.vercel.app',
   integrations: [react(), sitemap({ i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } } })],
   vite: {
     plugins: [dropOrtWasm],

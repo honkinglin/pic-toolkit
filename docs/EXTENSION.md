@@ -1,15 +1,30 @@
-# Chrome Extension plan
+# Chrome extension
 
-**Verdict: worth doing, after the web MVP.** Reasons: it reuses `@pic-toolkit/core`, increases discovery (Chrome Web Store), and enables flows the website can't (right-click on any web image).
+`apps/extension` is a Manifest V3 extension built with Vite. It reuses `@pic-toolkit/core` (codec slice only) and the website's React components, styles and dictionaries.
 
-## Features (MV3)
-1. Context menu on images: *Save as PNG / JPG / WebP*, *Copy as PNG*, *Open in PicToolkit*.
-2. Popup: drag & drop quick convert/compress.
-3. Page tools: extract favicon / og:image / all images on page; generate icons from the current site's favicon.
-4. Side panel hosting the full web app (offline bundle).
+## Features
+- **Right-click any image → PicToolkit → Save image as PNG / JPG / WebP.** Converted with the same WebAssembly codecs as the site (MozJPEG, libwebp, OxiPNG), saved to Downloads.
+- **Offline converter** (`convert.html`): the site's batch converter/compressor, bundled in the extension.
+- **Popup**: opens the converter, links to the other tools on the website, shows the permission state.
 
-## Tech
-- Vite + `@crxjs/vite-plugin`, TypeScript, shares i18n JSON with the site.
-- Processing in an offscreen document (MV3 service workers have no DOM/canvas).
-- Permissions kept minimal: `contextMenus`, `downloads`, `activeTab`, `offscreen`; no host permissions by default.
-- Same MIT license, same privacy promise: no network calls.
+## How saving works
+1. The offscreen document (`offscreen.html`, MV3 workers have no DOM) fetches the image and converts it. This works for `data:` URLs, CORS-enabled images, and any image once the user has allowed all sites.
+2. Otherwise the image is read from inside the page (`activeTab` + `scripting`, granted by the menu click), which covers same-origin, `blob:` and cookie-protected images.
+3. If both fail, `grant.html` explains why and asks for the optional `<all_urls>` host permission, then saves.
+
+## Permissions
+`contextMenus`, `downloads`, `offscreen`, `activeTab`, `scripting`; `<all_urls>` is **optional** and only requested from the grant page or the popup. No remote code: the AI background-removal worker (which loads ONNX Runtime from a CDN) is kept out of the bundle by aliasing `@pic-toolkit/core` to `src/core.ts`. Images never leave the device.
+
+## Develop
+```bash
+pnpm --filter @pic-toolkit/extension dev    # rebuilds apps/extension/dist on change
+```
+Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `apps/extension/dist`. After a rebuild, click the reload icon on the extension card.
+
+## Release
+1. Bump `version` in `apps/extension/public/manifest.json`.
+2. `pnpm --filter @pic-toolkit/extension build` → `apps/extension/pic-toolkit-extension-<version>.zip`.
+3. Upload it in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole) (one-time US$5 registration). Store listing needs a 128×128 icon (`public/icons/icon-128.png`), at least one 1280×800 screenshot, and the privacy answers: *no data collected*; `<all_urls>` is justified as "read the image the user right-clicked, only after they ask to save it".
+
+## Not yet
+Copy image to clipboard, page tools (all images / favicon / og:image of the current page), side panel with the full app, Firefox build.
