@@ -15,3 +15,4 @@ export * from './pdf';
 export * from './target';
 export * from './heic';
 export * from './pdf-render';
+export * from './idphoto';

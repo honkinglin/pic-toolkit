@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **ID photo maker**: take a photo with the camera or upload one; background color, China/ICAO/US/Canada/Japan sizes or custom, automatic framing with manual adjust, 300 DPI JPEG and 6-inch or A4 print layouts.
 - **PDF to images**: thumbnails, pick pages or ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, ZIP download. pdf.js and its fonts/CMaps are served from the site itself.
 - **Compress to a target size** (e.g. under 200 KB): highest quality that fits, scaling down only when needed; shows the quality used.
 - **HEIC/HEIF input** (iPhone photos) in every tool, decoded off the main thread.

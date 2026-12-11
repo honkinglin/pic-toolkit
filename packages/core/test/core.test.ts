@@ -354,3 +354,92 @@ describe('pdf → images helpers', () => {
     expect(parsePageRange('abc', 10)).toEqual([]);
   });
 });
+
+import { adjustCrop, findHead, frameHead, ID_SPECS, layoutSheet, mmToPx, setJpegDpi, specPixels } from '../src/idphoto';
+describe('id photo', () => {
+  /** Synthetic portrait matte: oval head, neck, then shoulders widening to the bottom edge. */
+  const person = (w: number, h: number, o: { cx: number; top: number; headW: number; headH: number; neckW: number; neckH: number; shoulderW: number }) => {
+    const a = (x: number, y: number) => {
+      const hy = o.top + o.headH / 2;
+      if (y >= o.top && y <= o.top + o.headH) {
+        const dy = (y - hy) / (o.headH / 2), dx = (x - o.cx) / (o.headW / 2);
+        if (dx * dx + dy * dy <= 1) return 255;
+      }
+      const neckTop = o.top + o.headH * 0.85, neckBot = o.top + o.headH + o.neckH;
+      if (y > neckTop && y <= neckBot && Math.abs(x - o.cx) <= o.neckW / 2) return 255;
+      if (y > neckBot) {
+        const t = Math.min(1, (y - neckBot) / (o.neckH * 2));
+        return Math.abs(x - o.cx) <= (o.neckW + (o.shoulderW - o.neckW) * t) / 2 ? 255 : 0;
+      }
+      return 0;
+    };
+    return { a, w, h };
+  };
+
+  it('converts sizes at 300 dpi', () => {
+    expect(specPixels(ID_SPECS.find((s) => s.id === 'cn-1in')!)).toEqual({ width: 295, height: 413 });
+    expect(specPixels(ID_SPECS.find((s) => s.id === 'icao-35x45')!)).toEqual({ width: 413, height: 531 });
+    expect(specPixels(ID_SPECS.find((s) => s.id === 'us-2x2')!)).toEqual({ width: 600, height: 600 });
+    expect(mmToPx(48)).toBe(567);
+  });
+
+  it('finds the crown, chin and centre of a head', () => {
+    const p = person(400, 500, { cx: 210, top: 80, headW: 120, headH: 160, neckW: 60, neckH: 40, shoulderW: 340 });
+    const h = findHead(p.a, p.w, p.h)!;
+    expect(h.confident).toBe(true);
+    expect(Math.abs(h.top - 80)).toBeLessThanOrEqual(3);
+    expect(Math.abs(h.cx - 210)).toBeLessThanOrEqual(2);
+    expect(Math.abs(h.width - 120)).toBeLessThanOrEqual(4);
+    // chin within 12% of the real head height (240 = top + headH)
+    expect(Math.abs(h.chin - 240)).toBeLessThanOrEqual(160 * 0.12);
+  });
+
+  it('falls back when there are no shoulders', () => {
+    const p = person(300, 300, { cx: 150, top: 40, headW: 150, headH: 200, neckW: 150, neckH: 200, shoulderW: 150 });
+    const h = findHead(p.a, p.w, p.h)!;
+    expect(h.confident).toBe(false);
+    expect(h.chin).toBeGreaterThan(h.top + 100);
+    expect(findHead(() => 0, 50, 50)).toBeNull();
+  });
+
+  it('frames the head per spec and applies zoom/pan', () => {
+    const spec = ID_SPECS.find((s) => s.id === 'icao-35x45')!;
+    const head = { top: 100, chin: 400, cx: 500, width: 220, confident: true };
+    const r = frameHead(head, spec);
+    expect((head.chin - head.top) / r.height).toBeCloseTo(spec.head, 5);
+    expect((head.top - r.y) / r.height).toBeCloseTo(spec.top, 5);
+    expect(r.x + r.width / 2).toBeCloseTo(500, 5);
+    expect(r.width / r.height).toBeCloseTo(35 / 45, 5);
+    const z = adjustCrop(r, 2, 10, -5);
+    expect(z.width).toBeCloseTo(r.width / 2, 5);
+    expect(z.x + z.width / 2).toBeCloseTo(510, 5);
+    expect(z.y + z.height / 2).toBeCloseTo(r.y + r.height / 2 - 5, 5);
+  });
+
+  it('lays out a print sheet in the better orientation', () => {
+    const sheet = { width: mmToPx(152.4), height: mmToPx(101.6) }; // 1800×1200
+    const one = layoutSheet({ width: 295, height: 413 }, sheet, mmToPx(2), mmToPx(3));
+    // 3×4 on the sheet turned upright beats 5×2 in landscape
+    expect([one.cols, one.rows, one.width, one.height]).toEqual([3, 4, 1200, 1800]);
+    expect(one.slots).toHaveLength(12);
+    for (const s of one.slots) {
+      expect(s.x).toBeGreaterThanOrEqual(0); expect(s.y).toBeGreaterThanOrEqual(0);
+      expect(s.x + 295).toBeLessThanOrEqual(one.width); expect(s.y + 413).toBeLessThanOrEqual(one.height);
+    }
+    const two = layoutSheet({ width: 413, height: 579 }, sheet, mmToPx(2), mmToPx(3));
+    expect(two.cols * two.rows).toBe(4);
+  });
+
+  it('writes 300 dpi into a JFIF header, or adds one', () => {
+    const jfif = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9);
+    const a = setJpegDpi(jfif, 300);
+    expect([...a.subarray(13, 18)]).toEqual([1, 1, 44, 1, 44]);
+    expect(jfif[13]).toBe(0); // input untouched
+    const bare = Uint8Array.of(0xff, 0xd8, 0xff, 0xdb, 0, 2, 0xff, 0xd9);
+    const b = setJpegDpi(bare, 300);
+    expect(b.length).toBe(bare.length + 18);
+    expect(String.fromCharCode(...b.subarray(6, 10))).toBe('JFIF');
+    expect([...b.subarray(13, 18)]).toEqual([1, 1, 44, 1, 44]);
+    expect(() => setJpegDpi(Uint8Array.of(1, 2), 300)).toThrow();
+  });
+});

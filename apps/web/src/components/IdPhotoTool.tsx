@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle, Camera as CameraIcon, CloudDownload, Download, Grid3x3, Lightbulb, Loader2, Minus, Plus, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal,
+} from 'lucide-react';
+import {
+  adjustCrop, encodeBitmap, findHead, frameHead, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
+  type CropRect, type HeadBox, type IdSpec, type IdSpecId, type SheetId,
+} from '@pic-toolkit/core';
+import Camera from './Camera';
+import Dropzone from './Dropzone';
+import { saveBlob } from '../lib/download';
+import type { Dict } from '../i18n';
+
+type Phase = 'loading' | 'working' | 'done' | 'error';
+const BGS: [string, keyof Dict['ui']][] = [['#ffffff', 'white'], ['#438edb', 'bgBlue'], ['#d9001b', 'bgRed']];
+const CUSTOM = 'custom' as const;
+const MASK_W = 256; // analysis width for the matte
+const mb = (n: number) => (n / 1048576).toFixed(n > 10485760 ? 0 : 1);
+
+/** Draw the cut-out person on a solid background, cropped to `r` (source px), into a w×h canvas. */
+function compose(cut: ImageBitmap, r: CropRect, w: number, h: number, bg: string, canvas = document.createElement('canvas')) {
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.setTransform(w / r.width, 0, 0, h / r.height, (-r.x * w) / r.width, (-r.y * h) / r.height);
+  ctx.drawImage(cut, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  return canvas;
+}
+
+async function toJpeg(canvas: HTMLCanvasElement) {
+  const blob = await encodeBitmap(await createImageBitmap(canvas), { format: 'jpeg', quality: 0.95 });
+  return new Blob([setJpegDpi(new Uint8Array(await blob.arrayBuffer()), 300) as BlobPart], { type: 'image/jpeg' });
+}
+
+async function locateHead(cut: ImageBitmap): Promise<HeadBox | null> {
+  const k = MASK_W / cut.width, mh = Math.max(1, Math.round(cut.height * k));
+  const c = new OffscreenCanvas(MASK_W, mh);
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(cut, 0, 0, MASK_W, mh);
+  const a = ctx.getImageData(0, 0, MASK_W, mh).data;
+  const h = findHead((x, y) => a[(y * MASK_W + x) * 4 + 3]!, MASK_W, mh);
+  return h && { ...h, top: h.top / k, chin: h.chin / k, cx: h.cx / k, width: h.width / k };
+}
+
+export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
+  const [camera, setCamera] = useState(false);
+  const [source, setSource] = useState<File | null>(null);
+  const [phase, setPhase] = useState<Phase>('working');
+  const [prog, setProg] = useState({ loaded: 0, total: 0 });
+  const [cut, setCut] = useState<ImageBitmap | null>(null);
+  const [head, setHead] = useState<HeadBox | null>(null);
+  const [specId, setSpecId] = useState<IdSpecId | typeof CUSTOM>('cn-1in');
+  const [custom, setCustom] = useState({ widthMm: 30, heightMm: 40 });
+  const [bg, setBg] = useState('#438edb');
+  const [adj, setAdj] = useState({ zoom: 1, dx: 0, dy: 0 });
+  const [guides, setGuides] = useState(true);
+  const [sheetId, setSheetId] = useState<SheetId>('6in');
+  const [busy, setBusy] = useState<'' | 'photo' | 'sheet'>('');
+  const matter = useRef<Matter | null>(null);
+  const modelReady = useRef(false);
+  const token = useRef(0);
+  const preview = useRef<HTMLCanvasElement>(null);
+  const sheetPreview = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; dy: number; k: number } | null>(null);
+
+  // The cut-out bitmap is closed only when it is replaced. Effect cleanups also run on Fast Refresh
+  // (and StrictMode) while the state still holds the bitmap, so an unmounted one is left to GC.
+  const owned = useRef<ImageBitmap | null>(null);
+  const replaceCut = (bmp: ImageBitmap | null) => { if (owned.current && owned.current !== bmp) owned.current.close(); owned.current = bmp; setCut(bmp); };
+  useEffect(() => () => { matter.current?.dispose(); matter.current = null; modelReady.current = false; }, []);
+
+  const spec: IdSpec = specId === CUSTOM ? { id: 'cn-1in', group: 'cn', ...custom, head: 0.6, top: 0.1 } : ID_SPECS.find((s) => s.id === specId)!;
+  const px = specPixels(spec);
+  const base = useMemo<CropRect | null>(() => {
+    if (!cut) return null;
+    if (head) return frameHead(head, spec);
+    // No person found: start from the largest centred crop and let the user adjust.
+    const aspect = spec.widthMm / spec.heightMm;
+    const width = Math.min(cut.width, cut.height * aspect), height = width / aspect;
+    return { x: (cut.width - width) / 2, y: (cut.height - height) / 2, width, height };
+  }, [cut, head, spec.widthMm, spec.heightMm, spec.head, spec.top]); // eslint-disable-line
+  const rect = base && adjustCrop(base, adj.zoom, adj.dx, adj.dy);
+  const lowRes = !!rect && rect.height < px.height * 0.75;
+  const sheet = useMemo(() => {
+    const s = SHEETS[sheetId];
+    return layoutSheet(px, { width: mmToPx(s.widthMm), height: mmToPx(s.heightMm) }, mmToPx(2), mmToPx(3));
+  }, [sheetId, px.width, px.height]); // eslint-disable-line
+
+  const process = async (f: File) => {
+    const t = ++token.current;
+    matter.current ??= new Matter();
+    replaceCut(null); setHead(null); setAdj({ zoom: 1, dx: 0, dy: 0 });
+    try {
+      if (!modelReady.current) {
+        setPhase('loading'); setProg({ loaded: 0, total: 0 });
+        await matter.current.load('portrait', (loaded, total) => t === token.current && setProg({ loaded, total }));
+        modelReady.current = true;
+      }
+      if (t !== token.current) return;
+      setPhase('working');
+      const png = await matter.current.remove(await prepareSource(f));
+      const bmp = await createImageBitmap(png);
+      const h = await locateHead(bmp);
+      if (t !== token.current) { bmp.close(); return; }
+      replaceCut(bmp); setHead(h); setPhase('done');
+    } catch (e) {
+      console.error(e);
+      if (t === token.current) setPhase('error');
+    }
+  };
+  const take = (f: File) => { setCamera(false); setSource(f); void process(f); };
+  const reset = () => { token.current++; setSource(null); replaceCut(null); setHead(null); };
+
+  const chooseSpec = (id: IdSpecId | typeof CUSTOM) => {
+    setSpecId(id);
+    setAdj({ zoom: 1, dx: 0, dy: 0 });
+    const s = ID_SPECS.find((x) => x.id === id);
+    if (s?.bg) setBg(s.bg);
+  };
+
+  // Live preview (CSS size × devicePixelRatio, capped at the real output size).
+  useEffect(() => {
+    const c = preview.current;
+    if (!c || !cut || !rect) return;
+    const cssH = Math.min(440, window.innerHeight * 0.55), cssW = cssH * (px.width / px.height);
+    const k = Math.min(devicePixelRatio || 1, 2);
+    compose(cut, rect, Math.round(Math.min(px.width * 2, cssW * k)), Math.round(Math.min(px.height * 2, cssH * k)), bg, c);
+    c.style.width = `${cssW}px`;
+  });
+
+  useEffect(() => {
+    const c = sheetPreview.current;
+    if (!c || !cut || !rect) return;
+    const k = 360 / Math.max(sheet.width, sheet.height);
+    c.width = Math.round(sheet.width * k); c.height = Math.round(sheet.height * k);
+    const one = compose(cut, rect, Math.round(px.width * k), Math.round(px.height * k), bg);
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    for (const s of sheet.slots) ctx.drawImage(one, Math.round(s.x * k), Math.round(s.y * k));
+  });
+
+  const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!rect) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, dx: adj.dx, dy: adj.dy, k: rect.width / e.currentTarget.clientWidth };
+  };
+  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    setAdj((a) => ({ ...a, dx: d.dx - (e.clientX - d.x) * d.k, dy: d.dy - (e.clientY - d.y) * d.k }));
+  };
+  const nudge = (e: React.KeyboardEvent) => {
+    if (!rect) return;
+    const step = rect.width * (e.shiftKey ? 0.05 : 0.01);
+    const m: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    const v = m[e.key];
+    if (v) { e.preventDefault(); setAdj((a) => ({ ...a, dx: a.dx + v[0], dy: a.dy + v[1] })); }
+    else if (e.key === '+' || e.key === '=') setAdj((a) => ({ ...a, zoom: Math.min(2.5, a.zoom * 1.03) }));
+    else if (e.key === '-') setAdj((a) => ({ ...a, zoom: Math.max(0.5, a.zoom / 1.03) }));
+  };
+
+  const sizeText = spec.widthMm === 50.8 && spec.heightMm === 50.8 ? '2x2in' : `${spec.widthMm}x${spec.heightMm}mm`;
+  const name = `id-photo-${sizeText}`;
+  const downloadPhoto = async () => {
+    if (!cut || !rect) return;
+    setBusy('photo');
+    try { saveBlob(await toJpeg(compose(cut, rect, px.width, px.height, bg)), `${name}.jpg`); }
+    catch (e) { console.error(e); } finally { setBusy(''); }
+  };
+  const downloadSheet = async () => {
+    if (!cut || !rect) return;
+    setBusy('sheet');
+    try {
+      const one = compose(cut, rect, px.width, px.height, bg);
+      const c = document.createElement('canvas');
+      c.width = sheet.width; c.height = sheet.height;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#c8c8c8'; ctx.lineWidth = 2;
+      for (const s of sheet.slots) { ctx.drawImage(one, s.x, s.y); ctx.strokeRect(s.x - 1, s.y - 1, px.width + 2, px.height + 2); } // cut guides
+      saveBlob(await toJpeg(c), `${name}-${sheetId}-x${sheet.slots.length}.jpg`);
+    } catch (e) { console.error(e); } finally { setBusy(''); }
+  };
+
+  const specLabel = (s: IdSpec) => `${ui[`spec.${s.id}` as keyof Dict['ui']]} · ${s.id === 'us-2x2' ? '2×2 in' : `${s.widthMm}×${s.heightMm} mm`}`;
+  const specSelect = (
+    <select id="idspec" value={specId} onChange={(e) => chooseSpec(e.target.value as IdSpecId)}>
+      <optgroup label={ui.specGroupCn}>{ID_SPECS.filter((s) => s.group === 'cn').map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}</optgroup>
+      <optgroup label={ui.specGroupIntl}>{ID_SPECS.filter((s) => s.group === 'intl').map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}</optgroup>
+      <option value={CUSTOM}>{ui.custom}</option>
+    </select>
+  );
+
+  if (camera) return <Camera ui={ui} aspect={spec.widthMm / spec.heightMm} head={spec.head} top={spec.top} onCapture={take} onClose={() => setCamera(false)} />;
+
+  if (!source) {
+    return (
+      <div className="id-start">
+        <div className="id-choose">
+          <button type="button" className="id-cam" onClick={() => setCamera(true)}>
+            <span className="up"><CameraIcon size={28} strokeWidth={1.75} /></span>
+            <strong>{ui.idTakePhoto}</strong>
+            <span>{ui.idTakePhotoSub}</span>
+          </button>
+          <Dropzone onFiles={(f) => f[0] && take(f[0])} ui={ui} multiple={false} />
+        </div>
+        <div className="id-tips">
+          <h2><Lightbulb size={17} />{ui.idTips}</h2>
+          <ul>{[ui.idTip1, ui.idTip2, ui.idTip3, ui.idTip4].map((t) => <li key={t}>{t}</li>)}</ul>
+          <p className="priv"><ShieldCheck size={16} />{ui.idModelNote.replace('{n}', String(MATTING_MODELS.portrait.sizeMB))}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const pct = prog.total ? Math.min(100, (prog.loaded / prog.total) * 100) : 0;
+  const custombg = !BGS.some(([v]) => v === bg);
+  return (
+    <div className="work id-work">
+      <div className="col">
+        <div className="id-stage" aria-busy={phase !== 'done'}>
+          {phase === 'done' && rect ? (
+            <div className="id-photo">
+              <canvas ref={preview} tabIndex={0} aria-label={ui.idDragHint} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)} onKeyDown={nudge} />
+              {guides && (
+                <div className="id-guides" aria-hidden>
+                  <i style={{ top: `${spec.top * 100}%` }} />
+                  <i style={{ top: `${(spec.top + spec.head) * 100}%` }} />
+                  <b />
+                </div>
+              )}
+            </div>
+          ) : phase === 'loading' ? (
+            <div className="dl">
+              <CloudDownload size={26} />
+              <strong>{ui.downloadingModel}</strong>
+              <div className="bar-progress big"><i style={{ width: `${pct}%` }} /></div>
+              <span>{prog.total ? `${mb(prog.loaded)} / ${mb(prog.total)} ${ui.mb}` : '…'}</span>
+              <small>{ui.modelOnce}</small>
+            </div>
+          ) : phase === 'working' ? (
+            <div className="dl"><Loader2 className="spin" size={28} /><strong>{ui.idWorking}</strong></div>
+          ) : (
+            <div className="dl">
+              <AlertCircle size={26} color="var(--bad)" /><strong>{modelReady.current ? ui.cutoutFailed : ui.modelFailed}</strong>
+              <button className="btn" onClick={() => process(source)}><RefreshCw size={16} />{ui.retry}</button>
+            </div>
+          )}
+        </div>
+        {phase === 'done' && (
+          <>
+            <p className="engine">{ui.idDragHint} · {px.width}×{px.height} px · 300 DPI</p>
+            {!head && <p className="engine bad"><AlertCircle size={14} />{ui.idNoHead}</p>}
+            {head && !head.confident && <p className="engine bad"><AlertCircle size={14} />{ui.idCheckFraming}</p>}
+            {lowRes && <p className="engine bad"><AlertCircle size={14} />{ui.idLowRes}</p>}
+            <figure className="id-sheet">
+              <canvas ref={sheetPreview} aria-label={ui.printSheet} />
+              <figcaption>{ui.sheetCount.replace('{n}', String(sheet.slots.length))}</figcaption>
+            </figure>
+          </>
+        )}
+      </div>
+
+      <aside className="panel" aria-label={ui.settings}>
+        <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
+        <div className="field">
+          <label htmlFor="idspec">{ui.spec}</label>
+          {specSelect}
+          {specId === CUSTOM && (
+            <div className="num">
+              <label>{ui.widthMm}<input type="number" min={10} max={200} step={1} value={custom.widthMm} onChange={(e) => setCustom((c) => ({ ...c, widthMm: Math.max(10, Math.min(200, +e.target.value || 10)) }))} /></label>
+              <label>{ui.heightMm}<input type="number" min={10} max={200} step={1} value={custom.heightMm} onChange={(e) => setCustom((c) => ({ ...c, heightMm: Math.max(10, Math.min(200, +e.target.value || 10)) }))} /></label>
+            </div>
+          )}
+        </div>
+        <div className="field">
+          <span className="lbl">{ui.bgColor}</span>
+          <div className="swatches" role="radiogroup" aria-label={ui.bgColor}>
+            {BGS.map(([val, key]) => (
+              <button key={val} type="button" role="radio" aria-checked={bg === val} aria-label={ui[key]} title={ui[key]} className="sw" style={{ '--sw': val } as React.CSSProperties} onClick={() => setBg(val)} />
+            ))}
+            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio" aria-checked={custombg} value={custombg ? bg : '#7f8fa6'} onChange={(e) => setBg(e.target.value)} />
+          </div>
+          {spec.bg && bg.toLowerCase() !== spec.bg && <p className="hint">{ui.idBgRequired}</p>}
+        </div>
+        <div className="field">
+          <label htmlFor="idzoom">{ui.idZoom}<output>{Math.round(adj.zoom * 100)}%</output></label>
+          <div className="id-zoom">
+            <button type="button" className="iconbtn" aria-label="−" onClick={() => setAdj((a) => ({ ...a, zoom: Math.max(0.5, a.zoom / 1.05) }))}><Minus size={15} /></button>
+            <input id="idzoom" type="range" min={0.5} max={2.5} step={0.01} value={adj.zoom} disabled={phase !== 'done'} onChange={(e) => setAdj((a) => ({ ...a, zoom: +e.target.value }))} />
+            <button type="button" className="iconbtn" aria-label="+" onClick={() => setAdj((a) => ({ ...a, zoom: Math.min(2.5, a.zoom * 1.05) }))}><Plus size={15} /></button>
+          </div>
+          <div className="id-row">
+            <button type="button" className="btn ghost sm" disabled={phase !== 'done'} onClick={() => setAdj({ zoom: 1, dx: 0, dy: 0 })}><RotateCcw size={14} />{ui.reset}</button>
+            <label className="check"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />{ui.idGuides}</label>
+          </div>
+        </div>
+        <button className="btn primary wide" disabled={phase !== 'done' || !!busy} onClick={downloadPhoto}>
+          {busy === 'photo' ? <Loader2 className="spin" size={18} /> : <Download size={17} />}{ui.downloadPhoto}
+        </button>
+        <div className="field">
+          <span className="lbl" id="idsheet">{ui.printSheet}</span>
+          <div className="seg" role="radiogroup" aria-labelledby="idsheet">
+            {(['6in', 'a4'] as SheetId[]).map((s) => <button key={s} type="button" role="radio" aria-checked={sheetId === s} onClick={() => setSheetId(s)}>{s === '6in' ? ui.sheet6in : 'A4'}</button>)}
+          </div>
+        </div>
+        <button className="btn wide" disabled={phase !== 'done' || !!busy || !sheet.slots.length} onClick={downloadSheet}>
+          {busy === 'sheet' ? <Loader2 className="spin" size={18} /> : <Grid3x3 size={17} />}{ui.downloadSheet.replace('{n}', String(sheet.slots.length))}
+        </button>
+        <div className="id-row">
+          <button className="btn ghost" onClick={() => { reset(); setCamera(true); }}><CameraIcon size={15} />{ui.camRetake}</button>
+          <button className="btn ghost" onClick={reset}><RefreshCw size={15} />{ui.changeImage}</button>
+        </div>
+        <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>
+      </aside>
+    </div>
+  );
+}

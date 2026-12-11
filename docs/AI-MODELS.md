@@ -10,7 +10,7 @@ AI tools run **in the browser** (ONNX Runtime Web via `@huggingface/transformers
 ## Background removal models
 | UI name | Model | License | Size | Notes |
 |---|---|---|---|---|
-| Portrait | [`Xenova/modnet`](https://huggingface.co/Xenova/modnet) (MODNet) | Apache-2.0 | 26 MB (fp32, WASM) | Fast, great on people. The 7 MB q8 build was tried and leaves visible halos. |
+| Portrait | [`Xenova/modnet`](https://huggingface.co/Xenova/modnet) (MODNet) | Apache-2.0 | 26 MB (fp32, WASM) | Fast, great on people. The 7 MB q8 build was tried and leaves visible halos. Also used by the ID photo maker, which frames the head from this matte instead of loading a face-detection model. |
 | Any object | [`onnx-community/BiRefNet_lite-ONNX`](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX) (BiRefNet-lite) | MIT | 115 MB (fp16, WebGPU) | Hidden without WebGPU. If it fails to run (e.g. GPU shader limits) the app falls back to Portrait automatically. |
 
 ### Licensing rule

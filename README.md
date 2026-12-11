@@ -19,6 +19,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | PNG / JPG → SVG (color & B/W tracing) | ✅ |
 | Crop & rotate (ratios, circle crop, flip) | ✅ |
 | AI background removal (runs locally, one-time model download) | ✅ |
+| ID photo maker: camera or upload, passport/visa/1-inch sizes, background color, auto framing, print layout | ✅ |
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Images to PDF | ✅ |

@@ -55,6 +55,7 @@
 
 ## Phase 3 – AI tools (local, opt-in download) / AI 工具
 - ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode, self-hosted model CDN
+- ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing from the matte (crown, neck, head centre — no face-detection model); China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts. 📝 Eye-level check with a face-landmark model, file-size limit for upload forms, clothing/hair touch-ups
 - 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
 - 📝 OCR (tesseract.js), object eraser, face blur
 - 💡 Optional self-hosted API mode for heavy models

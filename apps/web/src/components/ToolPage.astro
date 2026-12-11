@@ -10,6 +10,7 @@ import MergeTool from './MergeTool';
 import WatermarkTool from './WatermarkTool';
 import PdfTool from './PdfTool';
 import PdfToImageTool from './PdfToImageTool';
+import IdPhotoTool from './IdPhotoTool';
 import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
 import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
@@ -31,6 +32,7 @@ const meta = d.tools[tool];
     {tool === 'icons' ? <IconTool client:load ui={d.ui} />
       : tool === 'pdf' ? <PdfTool client:load ui={d.ui} />
       : tool === 'pdf-to-image' ? <PdfToImageTool client:load ui={d.ui} />
+      : tool === 'id-photo' ? <IdPhotoTool client:load ui={d.ui} />
       : tool === 'watermark' ? <WatermarkTool client:load ui={d.ui} />
       : tool === 'merge' ? <MergeTool client:load ui={d.ui} />
       : tool === 'bgremove' ? <RemoveBgTool client:load ui={d.ui} />

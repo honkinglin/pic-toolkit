@@ -1,0 +1,186 @@
+/**
+ * ID photo helpers: size presets, auto-framing from a portrait matte, print-sheet layout and JPEG DPI.
+ * Framing uses the person's silhouette (from background removal) instead of a face-detection model:
+ * crown = first solid row, neck = narrowest row between the head and the wider shoulders.
+ */
+
+export type IdSpecId =
+  | 'cn-1in' | 'cn-1in-small' | 'cn-1in-large' | 'cn-2in' | 'cn-2in-small' | 'cn-passport'
+  | 'icao-35x45' | 'us-2x2' | 'ca-50x70' | 'jp-30x40';
+
+export interface IdSpec {
+  id: IdSpecId;
+  group: 'cn' | 'intl';
+  widthMm: number;
+  heightMm: number;
+  /** Crown-to-chin height as a fraction of the photo height (centre of the official range). */
+  head: number;
+  /** Space above the crown as a fraction of the photo height. */
+  top: number;
+  /** Background the issuing authority expects, if it is strict about it. */
+  bg?: string;
+}
+
+export const ID_DPI = 300;
+
+export const ID_SPECS: IdSpec[] = [
+  { id: 'cn-1in', group: 'cn', widthMm: 25, heightMm: 35, head: 0.6, top: 0.1 },
+  { id: 'cn-1in-small', group: 'cn', widthMm: 22, heightMm: 32, head: 0.6, top: 0.1 },
+  { id: 'cn-1in-large', group: 'cn', widthMm: 33, heightMm: 48, head: 0.6, top: 0.1 },
+  { id: 'cn-2in', group: 'cn', widthMm: 35, heightMm: 49, head: 0.58, top: 0.1 },
+  { id: 'cn-2in-small', group: 'cn', widthMm: 35, heightMm: 45, head: 0.6, top: 0.1 },
+  // Chinese passport / travel permits: 33×48 mm, head 28–33 mm, 3–5 mm above the crown, white background.
+  { id: 'cn-passport', group: 'cn', widthMm: 33, heightMm: 48, head: 0.635, top: 0.083, bg: '#ffffff' },
+  // ICAO 9303 (EU/UK/Schengen passports and visas): chin to crown 32–36 mm of 45 mm.
+  { id: 'icao-35x45', group: 'intl', widthMm: 35, heightMm: 45, head: 0.755, top: 0.07 },
+  // US passport/visa: 2×2 in, head 1–1⅜ in, white background.
+  { id: 'us-2x2', group: 'intl', widthMm: 50.8, heightMm: 50.8, head: 0.59, top: 0.12, bg: '#ffffff' },
+  // Canada passport: 50×70 mm, chin to crown 31–36 mm.
+  { id: 'ca-50x70', group: 'intl', widthMm: 50, heightMm: 70, head: 0.48, top: 0.16 },
+  // Japan visa: 30×40 mm (head ≈ 70% of height).
+  { id: 'jp-30x40', group: 'intl', widthMm: 30, heightMm: 40, head: 0.7, top: 0.08 },
+];
+
+export const mmToPx = (mm: number, dpi = ID_DPI) => Math.round((mm / 25.4) * dpi);
+export const specPixels = (s: Pick<IdSpec, 'widthMm' | 'heightMm'>, dpi = ID_DPI) => ({ width: mmToPx(s.widthMm, dpi), height: mmToPx(s.heightMm, dpi) });
+
+export interface HeadBox {
+  /** Crown (top of hair) and estimated chin, in mask pixels. */
+  top: number;
+  chin: number;
+  /** Horizontal centre of the head. */
+  cx: number;
+  /** Widest point of the head (hair included). */
+  width: number;
+  /** False when no shoulders were found and the chin is a rougher guess. */
+  confident: boolean;
+}
+
+/**
+ * Locate the head in an alpha matte. `alpha(x, y)` returns 0–255; the mask is `w`×`h`.
+ * Returns null if there is no clear foreground.
+ */
+export function findHead(alpha: (x: number, y: number) => number, w: number, h: number): HeadBox | null {
+  const widths = new Float64Array(h), lefts = new Float64Array(h), rights = new Float64Array(h);
+  for (let y = 0; y < h; y++) {
+    let n = 0, l = -1, r = -1;
+    for (let x = 0; x < w; x++) {
+      if (alpha(x, y) >= 128) { n++; if (l < 0) l = x; r = x; }
+    }
+    widths[y] = n; lefts[y] = l; rights[y] = r;
+  }
+  // Light smoothing so stray hairs and noise don't decide anything.
+  const sw = widths.map((_, y) => {
+    let s = 0, c = 0;
+    for (let k = -2; k <= 2; k++) if (y + k >= 0 && y + k < h) { s += widths[y + k]!; c++; }
+    return s / c;
+  });
+
+  const minW = Math.max(2, w * 0.03);
+  let top = -1;
+  for (let y = 0; y < h; y++) if (sw[y]! >= minW) { top = y; break; }
+  if (top < 0) return null;
+
+  const pre = new Float64Array(h), suf = new Float64Array(h);
+  for (let y = top, m = 0; y < h; y++) pre[y] = m = Math.max(m, sw[y]!);
+  for (let y = h - 1, m = 0; y >= top; y--) suf[y] = m = Math.max(m, sw[y]!);
+
+  // Neck: narrowest row relative to the head above it, with clearly wider shoulders below.
+  let neck = -1, best = Infinity;
+  for (let y = top + 2; y < h; y++) {
+    const head = pre[y]!;
+    if (head < minW * 1.5 || suf[y]! < head * 1.25 || sw[y]! > head * 0.9) continue;
+    const score = sw[y]! / head;
+    if (score < best - 0.02) { best = score; neck = y; }
+  }
+
+  let chin: number, width: number, confident = true;
+  if (neck > 0 && neck - top <= 2.2 * pre[neck]!) {
+    width = pre[neck]!;
+    // Seen from the front, the silhouette is already about neck-wide at chin height (the jaw is above
+    // it), so the chin is where the narrow "neck plateau" begins, not its narrowest row.
+    let start = neck;
+    while (start > top + 1 && sw[start - 1]! <= sw[neck]! * 1.12) start--;
+    chin = start;
+  } else {
+    // No shoulders in frame (tight crop) or long hair hides the neck: assume typical head proportions.
+    confident = false;
+    let end = h;
+    width = 0;
+    for (let y = top; y < end; y++) { width = Math.max(width, sw[y]!); end = Math.min(h, top + Math.ceil(1.4 * width) + 1); }
+    chin = Math.min(h - 1, top + 1.3 * width);
+  }
+
+  let cs = 0, cn = 0;
+  for (let y = top; y <= chin; y++) if (lefts[y]! >= 0) { cs += (lefts[y]! + rights[y]!) / 2; cn++; }
+  return { top, chin, cx: cn ? cs / cn : w / 2, width, confident };
+}
+
+export interface CropRect { x: number; y: number; width: number; height: number }
+
+/** Crop rectangle (source pixels, may extend past the image) that frames `head` for `spec`. */
+export function frameHead(head: HeadBox, spec: Pick<IdSpec, 'widthMm' | 'heightMm' | 'head' | 'top'>): CropRect {
+  const height = Math.max(1, head.chin - head.top) / spec.head;
+  const width = height * (spec.widthMm / spec.heightMm);
+  return { x: head.cx - width / 2, y: head.top - spec.top * height, width, height };
+}
+
+/** Apply user zoom (>1 = person larger) and pan (source px) around the crop centre. */
+export function adjustCrop(base: CropRect, zoom: number, dx: number, dy: number): CropRect {
+  const width = base.width / zoom, height = base.height / zoom;
+  return { x: base.x + base.width / 2 + dx - width / 2, y: base.y + base.height / 2 + dy - height / 2, width, height };
+}
+
+export interface SheetLayout {
+  width: number; height: number;
+  cols: number; rows: number;
+  /** Top-left corner of each photo. */
+  slots: { x: number; y: number }[];
+}
+
+/**
+ * Grid as many photos as fit on a sheet, trying both sheet orientations.
+ * All sizes in pixels; `gap` between photos, `margin` around the edge.
+ */
+export function layoutSheet(photo: { width: number; height: number }, sheet: { width: number; height: number }, gap: number, margin: number): SheetLayout {
+  const fit = (sw: number, sh: number) => {
+    const cols = Math.max(0, Math.floor((sw - 2 * margin + gap) / (photo.width + gap)));
+    const rows = Math.max(0, Math.floor((sh - 2 * margin + gap) / (photo.height + gap)));
+    return { sw, sh, cols, rows };
+  };
+  const a = fit(sheet.width, sheet.height), b = fit(sheet.height, sheet.width);
+  const pick = b.cols * b.rows > a.cols * a.rows ? b : a;
+  const gw = pick.cols * photo.width + Math.max(0, pick.cols - 1) * gap;
+  const gh = pick.rows * photo.height + Math.max(0, pick.rows - 1) * gap;
+  const x0 = Math.round((pick.sw - gw) / 2), y0 = Math.round((pick.sh - gh) / 2);
+  const slots: { x: number; y: number }[] = [];
+  for (let r = 0; r < pick.rows; r++) for (let c = 0; c < pick.cols; c++) slots.push({ x: x0 + c * (photo.width + gap), y: y0 + r * (photo.height + gap) });
+  return { width: pick.sw, height: pick.sh, cols: pick.cols, rows: pick.rows, slots };
+}
+
+export type SheetId = '6in' | 'a4';
+export const SHEETS: Record<SheetId, { widthMm: number; heightMm: number }> = {
+  '6in': { widthMm: 152.4, heightMm: 101.6 }, // 4×6 in photo paper
+  a4: { widthMm: 210, heightMm: 297 },
+};
+
+/**
+ * Set the JFIF density of a JPEG to `dpi` (print shops and upload forms read it). Returns a copy;
+ * inserts an APP0 segment if the file has none.
+ */
+export function setJpegDpi(jpeg: Uint8Array, dpi: number): Uint8Array {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error('Not a JPEG');
+  const d = Math.max(1, Math.min(65535, Math.round(dpi)));
+  const isJfif = jpeg[2] === 0xff && jpeg[3] === 0xe0 && String.fromCharCode(...jpeg.subarray(6, 10)) === 'JFIF' && jpeg[10] === 0;
+  if (isJfif) {
+    const out = jpeg.slice();
+    out[13] = 1; // units: dots per inch
+    out[14] = d >> 8; out[15] = d & 255;
+    out[16] = d >> 8; out[17] = d & 255;
+    return out;
+  }
+  const app0 = Uint8Array.of(0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1, d >> 8, d & 255, d >> 8, d & 255, 0, 0);
+  const out = new Uint8Array(jpeg.length + app0.length);
+  out.set(jpeg.subarray(0, 2)); out.set(app0, 2); out.set(jpeg.subarray(2), 2 + app0.length);
+  return out;
+}
