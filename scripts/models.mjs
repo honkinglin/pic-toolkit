@@ -1,0 +1,57 @@
+// AI model files the site serves itself, so the AI tools work where huggingface.co is unreachable.
+// They are downloaded at build time (not committed: too big for git), pinned to a commit and checked by
+// SHA-256. Layout matches the Hugging Face hub, so transformers.js can use the site as a model host:
+//   /models/hf/<rev>/<repo>/resolve/main/<file>
+// `pnpm fetch-models` fills .cache/hf for the dev server.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+/** Bump `rev` (a short tag in the URL) whenever a file changes: the files are cached as immutable. */
+export const MODEL_REV = 'r1';
+export const MODEL_FILES = [
+  // MODNet (Apache-2.0), background removal and ID photos. Commit fa2fa546 of Xenova/modnet.
+  { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'config.json', sha256: 'e144d8af9b1f09649785c77f592a76bbc69504ae02e43700663b2a9f00d9c8a2' },
+  { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'preprocessor_config.json', sha256: '07d83634b1fdd20142ca6e3fe55ab92b558f56d1b0f005ff3a7926f1c9e1165d' },
+  { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'onnx/model.onnx', sha256: '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9' },
+];
+
+export const CACHE_DIR = new URL('../.cache/hf/', import.meta.url).pathname;
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+const rel = (m) => join(m.repo, 'resolve', 'main', m.file);
+
+/**
+ * Make sure every file is in `dir` (verified), downloading what is missing. Returns false instead of
+ * throwing when a download fails: the site then just falls back to the public hosts.
+ */
+export async function fetchModels(dir = CACHE_DIR, log = console) {
+  let ok = true;
+  for (const m of MODEL_FILES) {
+    const dest = join(dir, rel(m));
+    if (existsSync(dest) && sha(readFileSync(dest)) === m.sha256) continue;
+    const url = `https://huggingface.co/${m.repo}/resolve/${m.commit}/${m.file}`;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (sha(buf) !== m.sha256) throw new Error('checksum mismatch');
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, buf);
+      log.info?.(`model: ${m.repo}/${m.file} (${(buf.length / 1e6).toFixed(1)} MB)`);
+    } catch (e) {
+      ok = false;
+      log.warn?.(`model: could not fetch ${url}: ${e.message}. The site will load it from huggingface.co instead.`);
+    }
+  }
+  return ok;
+}
+
+/** Copy the verified cache into the build output under /models/hf/<rev>/. */
+export function modelsOutDir(distDir) {
+  return join(distDir, 'models', 'hf', MODEL_REV);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const ok = await fetchModels();
+  process.exit(ok ? 0 : 1);
+}

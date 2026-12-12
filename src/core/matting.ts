@@ -1,6 +1,17 @@
-import { DEFAULT_MODEL_HOSTS, type MattingModelId, type WorkerOut } from './matting-shared';
+import { HF_HOST, HF_MIRROR, type MattingModelId, type WorkerOut } from './matting-shared';
 
 export * from './matting-shared';
+
+const selfUrl = (path: string | undefined) => (path && typeof location !== 'undefined' ? new URL(path, location.origin).href : undefined);
+
+/**
+ * Where model files come from, in order: huggingface.co, the site's own copy (built in by
+ * scripts/models.mjs; reachable wherever the site is), then the hf-mirror.com community mirror.
+ */
+export function modelHosts(): string[] {
+  const own = selfUrl(import.meta.env.PUBLIC_MODEL_HOST);
+  return own ? [HF_HOST, own, HF_MIRROR] : [HF_HOST, HF_MIRROR];
+}
 
 export const hasWebGpu = (): boolean => typeof navigator !== 'undefined' && 'gpu' in navigator;
 
@@ -22,10 +33,12 @@ export class Matter {
     };
   }
 
-  load(model: MattingModelId, onProgress?: (loaded: number, total: number) => void, hosts = DEFAULT_MODEL_HOSTS) {
+  load(model: MattingModelId, onProgress?: (loaded: number, total: number) => void, hosts = modelHosts()) {
     return new Promise<{ device: string; host: string }>((resolve, reject) => {
       this.loading = { resolve, reject, onProgress };
-      this.worker.postMessage({ type: 'load', model, hosts });
+      const base = selfUrl(import.meta.env.PUBLIC_ORT_BASE);
+      const ortSelf = base ? { base, parts: Number(import.meta.env.PUBLIC_ORT_PARTS) } : undefined;
+      this.worker.postMessage({ type: 'load', model, hosts, ortSelf });
     });
   }
 

@@ -4,8 +4,14 @@ AI tools run **in the browser** (ONNX Runtime Web via `@huggingface/transformers
 
 | What | From | Size |
 |---|---|---|
-| Model weights | `huggingface.co`, fallback `hf-mirror.com` (tried in order, 20 s stall timeout) | see below |
-| ONNX Runtime WASM | `cdn.jsdelivr.net` (transformers.js default) | ~14 MB (28 MB with WebGPU) |
+| Model weights | `huggingface.co`, then the site itself (`/models/hf/<rev>/`, MODNet only), then `hf-mirror.com` | see below |
+| ONNX Runtime WASM | `cdn.jsdelivr.net` (transformers.js default), else the site itself (`/ort/<version>/`) | ~26 MB |
+
+Each host is probed first (5 s), so a blocked one costs seconds, not the 20 s download-stall timeout. If every host fails, the error lists why for each.
+
+### Self-hosted copies
+- **Model files** are not in git. `scripts/models.mjs` lists them (repo, pinned commit, SHA-256); the build downloads and verifies them into `.cache/hf` and copies them to `dist/models/hf/<rev>/<repo>/resolve/main/...` (the Hugging Face layout, so the site works as a transformers.js model host). A failed download only warns: the site then relies on the public hosts. Run `pnpm fetch-models` to serve them from the dev server too. Bump `MODEL_REV` when a file changes (they are cached as immutable).
+- **ONNX Runtime**: only the build transformers.js loads (`ort-wasm-simd-threaded.asyncify`, from `onnxruntime-web`, the exact version transformers.js depends on). Its `.wasm` is over the 25 MiB per-file limit of some static hosts, so the build writes it in 16 MiB parts; the worker joins them and passes the result as `wasmBinary`. Safari < 26 without WebGPU loads a different build and keeps using the CDN.
 
 ## Background removal models
 | UI name | Model | License | Size | Notes |
@@ -28,5 +34,5 @@ A unit test (`matting` in `test/core.test.ts`) enforces the license allow-list.
 
 Both are served from the site itself because Google's model storage is unreachable in some regions. The face gives the chin, the eye line and the face width; the crown (top of the hair) still comes from the MODNet matte, searched only in the columns above the face. If the landmarker can't load or finds no face, the app falls back to framing from the silhouette and says so.
 
-## Hosting the files yourself (recommended for production)
-Both hosts can be unreachable in some regions. To self-host: upload the model repos to your own bucket/CDN with the same path layout (`/<repo>/resolve/main/...`), then pass your host first in `DEFAULT_MODEL_HOSTS` (`packages/core/src/matting-shared.ts`). Cloudflare Pages has a 25 MiB per-file limit, so serve the large `.onnx`/`.wasm` files from R2 or another CDN, not from the Pages bundle.
+## Serving BiRefNet-lite yourself
+BiRefNet-lite (115 MB, one file) is not self-hosted: it is over static-host file limits. To serve it, upload the repo to your own bucket/CDN with the Hugging Face layout (`/<repo>/resolve/main/...`) and add the host to `modelHosts()` in `src/core/matting.ts`.

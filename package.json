@@ -23,7 +23,8 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "test": "vitest run",
-    "check:core": "node scripts/check-core-boundary.mjs"
+    "check:core": "node scripts/check-core-boundary.mjs",
+    "fetch-models": "node scripts/models.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",

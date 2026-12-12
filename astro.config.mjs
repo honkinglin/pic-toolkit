@@ -1,12 +1,13 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
+import { CACHE_DIR, MODEL_FILES, MODEL_REV, fetchModels } from './scripts/models.mjs';
 
-// transformers.js loads ONNX Runtime's wasm from a CDN; the copy Vite would bundle (~26 MB) is never used
-// and would exceed static-host per-file limits (Cloudflare Pages: 25 MiB).
+// transformers.js loads ONNX Runtime's wasm itself (from jsDelivr, or from /ort/ below); the copy Vite
+// would bundle is never used.
 const dropOrtWasm = {
   name: 'drop-unused-ort-wasm',
   generateBundle(_, bundle) {
@@ -18,10 +19,11 @@ const dropOrtWasm = {
 // the site under versioned paths so they can be cached forever and never come from a CDN:
 //   /pdfjs/<version>/{cmaps,standard_fonts,wasm,iccs}/   pdf.js fonts, CMaps (CJK text), codec WASM
 //   /mediapipe/<version>/wasm/                          MediaPipe Tasks Vision runtime (face landmarks)
+//   /ort/<version>/                                     ONNX Runtime Web (AI tools), used when jsDelivr is unreachable
 const req = createRequire(import.meta.url);
-const pkgDir = (name, entry) => {
+const pkgDir = (name, entry, from = req) => {
   // tasks-vision doesn't export package.json: walk up from its entry file instead.
-  let d = dirname(req.resolve(entry));
+  let d = dirname(from.resolve(entry));
   while (!existsSync(join(d, 'package.json')) || JSON.parse(readFileSync(join(d, 'package.json'), 'utf8')).name !== name) d = dirname(d);
   return d;
 };
@@ -30,15 +32,46 @@ const vendor = (name, entry, prefix, dirs) => {
   const version = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version;
   return { dir, base: `/${prefix}/${version}/`, out: `${prefix}/${version}/`, dirs };
 };
+// onnxruntime-web is transformers.js's dependency (exact version), so resolve it from there.
+const fromTransformers = createRequire(join(pkgDir('@huggingface/transformers', '@huggingface/transformers'), 'package.json'));
 const VENDORED = [
   vendor('pdfjs-dist', 'pdfjs-dist/package.json', 'pdfjs', ['cmaps', 'standard_fonts', 'wasm', 'iccs']),
   vendor('@mediapipe/tasks-vision', '@mediapipe/tasks-vision', 'mediapipe', ['wasm']),
 ];
-const TYPES = { '.wasm': 'application/wasm', '.js': 'text/javascript', '.pfb': 'application/octet-stream', '.ttf': 'font/ttf', '.icc': 'application/vnd.iccprofile' };
+// ONNX Runtime: only the build onnxruntime-web/webgpu loads ("asyncify", for both WASM and WebGPU). Its
+// .wasm (~26 MB) is over static-host per-file limits, so it is served in parts and joined by the worker.
+const ORT_DIR = join(pkgDir('onnxruntime-web', 'onnxruntime-web', fromTransformers), 'dist');
+const ORT_BASE = `/ort/${JSON.parse(readFileSync(join(ORT_DIR, '..', 'package.json'), 'utf8')).version}/`;
+const ORT_MJS = 'ort-wasm-simd-threaded.asyncify.mjs';
+const ORT_WASM = 'ort-wasm-simd-threaded.asyncify.wasm';
+const ORT_PART = 16 * 1024 * 1024;
+const ORT_PARTS = Math.ceil(statSync(join(ORT_DIR, ORT_WASM)).size / ORT_PART);
+const ortFiles = () => {
+  const wasm = readFileSync(join(ORT_DIR, ORT_WASM));
+  const files = { [ORT_MJS]: readFileSync(join(ORT_DIR, ORT_MJS)) };
+  for (let i = 0; i < ORT_PARTS; i++) files[`${ORT_WASM}.${i}`] = wasm.subarray(i * ORT_PART, (i + 1) * ORT_PART);
+  return files;
+};
+const MODELS_BASE = `/models/hf/${MODEL_REV}/`;
+const TYPES = { '.wasm': 'application/wasm', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.pfb': 'application/octet-stream', '.ttf': 'font/ttf', '.icc': 'application/vnd.iccprofile' };
 const vendorAssets = {
   name: 'vendor-assets',
   hooks: {
     'astro:server:setup': ({ server }) => {
+      let ort;
+      server.middlewares.use(ORT_BASE, (req, res, next) => {
+        const body = (ort ??= ortFiles())[(req.url ?? '').split('?')[0].slice(1)];
+        if (!body) return next();
+        res.setHeader('Content-Type', req.url.includes('.mjs') ? 'text/javascript' : 'application/octet-stream');
+        res.end(body);
+      });
+      server.middlewares.use(MODELS_BASE, (req, res, next) => {
+        const rel = normalize(decodeURIComponent((req.url ?? '').split('?')[0])).replace(/^([/\\]|\.\.)+/, '');
+        const file = join(CACHE_DIR, rel);
+        if (!existsSync(file)) return next(); // run `pnpm fetch-models` to serve them in dev
+        res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
+        res.end(readFileSync(file));
+      });
       for (const v of VENDORED) {
         server.middlewares.use(v.base, (req, res, next) => {
           const rel = normalize(decodeURIComponent((req.url ?? '').split('?')[0])).replace(/^([/\\]|\.\.)+/, '');
@@ -49,10 +82,19 @@ const vendorAssets = {
         });
       }
     },
-    'astro:build:done': ({ dir }) => {
+    'astro:build:done': async ({ dir, logger }) => {
       for (const v of VENDORED) for (const d of v.dirs) {
         // MediaPipe also ships a second, unused copy of its runtime ("module" build); skip it.
-        cpSync(join(v.dir, d), new URL(`${v.out}${d}/`, dir), { recursive: true, filter: (src) => !/_module_internal\./.test(src) });
+        const filter = (src) => !/_module_internal\./.test(src);
+        cpSync(join(v.dir, d), new URL(`${v.out}${d}/`, dir), { recursive: true, filter });
+      }
+      mkdirSync(new URL(ORT_BASE.slice(1), dir), { recursive: true });
+      for (const [name, body] of Object.entries(ortFiles())) writeFileSync(new URL(`${ORT_BASE.slice(1)}${name}`, dir), body);
+      // Model files: downloaded (verified) into .cache, then copied. A failed download only warns.
+      await fetchModels(CACHE_DIR, logger);
+      for (const m of MODEL_FILES) {
+        const src = join(CACHE_DIR, m.repo, 'resolve', 'main', m.file);
+        if (existsSync(src)) cpSync(src, new URL(`${MODELS_BASE.slice(1)}${m.repo}/resolve/main/${m.file}`, dir));
       }
     },
   },
@@ -73,6 +115,10 @@ export default defineConfig({
     define: {
       // Where the MediaPipe runtime is served (versioned, see VENDORED above).
       'import.meta.env.PUBLIC_MEDIAPIPE_WASM': JSON.stringify(`${VENDORED[1].base}wasm`),
+      // Self-hosted fallbacks for the AI tools: ONNX Runtime and the Hugging Face model files.
+      'import.meta.env.PUBLIC_ORT_BASE': JSON.stringify(ORT_BASE),
+      'import.meta.env.PUBLIC_ORT_PARTS': JSON.stringify(ORT_PARTS),
+      'import.meta.env.PUBLIC_MODEL_HOST': JSON.stringify(MODELS_BASE),
     },
     optimizeDeps: { exclude: ['@huggingface/transformers', 'libheif-js', 'pdfjs-dist', '@mediapipe/tasks-vision', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
     worker: { format: 'es' },

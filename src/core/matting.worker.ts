@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { AutoModel, AutoProcessor, RawImage, env, pipeline } from '@huggingface/transformers';
-import { MATTING_MAX_SIDE, MATTING_MODELS, ProgressAggregator, type MattingModelId, type WorkerIn, type WorkerOut } from './matting-shared';
+import { MATTING_MAX_SIDE, MATTING_MODELS, ORT_MJS, ORT_WASM, ProgressAggregator, reachable, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
 
 env.allowLocalModels = false;
 
@@ -51,18 +51,46 @@ function attempt(id: MattingModelId, host: string, agg: ProgressAggregator): Pro
   });
 }
 
-async function load(id: MattingModelId, hosts: string[]) {
+let ortChosen = false;
+/**
+ * transformers.js loads ONNX Runtime from jsDelivr. If that is unreachable, use the site's copy instead:
+ * the loader by URL and the joined .wasm parts as `wasmBinary`. Only for the build the site ships
+ * (old Safari without WebGPU uses another one and keeps the CDN).
+ */
+async function chooseOrt(own?: OrtSelf) {
+  if (ortChosen || !own) return;
+  ortChosen = true;
+  const wasm = env.backends.onnx.wasm as { wasmPaths?: { mjs?: string } | string; wasmBinary?: ArrayBuffer } | undefined;
+  const cdn = typeof wasm?.wasmPaths === 'object' ? wasm.wasmPaths.mjs : undefined;
+  if (!wasm || !cdn?.endsWith(ORT_MJS) || (await reachable(cdn))) return;
+  const parts = await Promise.all(Array.from({ length: own.parts }, async (_, i) => {
+    const r = await fetch(`${own.base}${ORT_WASM}.${i}`);
+    if (!r.ok) throw new Error(`ONNX Runtime part ${i}: HTTP ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  }));
+  const bin = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  parts.reduce((o, p) => (bin.set(p, o), o + p.length), 0);
+  // No `wasm` URL: transformers.js then leaves our binary alone instead of fetching its own.
+  wasm.wasmPaths = { mjs: `${own.base}${ORT_MJS}` };
+  wasm.wasmBinary = bin.buffer;
+}
+
+async function load(id: MattingModelId, hosts: string[], ortSelf?: OrtSelf) {
   if (loaded?.id === id) { post({ type: 'ready', model: id, device: loaded.device, host: '' }); return; }
   loaded = null;
-  let last: unknown;
+  await chooseOrt(ortSelf);
+  const repo = MATTING_MODELS[id].repo;
+  const errors: string[] = [];
   for (const host of hosts) {
+    // A quick probe first, so a blocked host costs seconds, not the full download timeout.
+    if (!(await reachable(`${host}${repo}/resolve/main/config.json`))) { errors.push(`${host}: unreachable`); continue; }
     try {
       loaded = await attempt(id, host, new ProgressAggregator());
       post({ type: 'ready', model: id, device: loaded.device, host });
       return;
-    } catch (e) { last = e; }
+    } catch (e) { errors.push(`${host}: ${(e as Error)?.message ?? e}`); }
   }
-  throw last ?? new Error('Model download failed');
+  throw new Error(`Model download failed (${errors.join('; ')})`);
 }
 
 async function toPng(img: RawImage): Promise<Blob> {
@@ -84,7 +112,7 @@ async function run(id: number, file: Blob) {
 self.onmessage = async (e: MessageEvent<WorkerIn>) => {
   const m = e.data;
   try {
-    if (m.type === 'load') await load(m.model, m.hosts);
+    if (m.type === 'load') await load(m.model, m.hosts, m.ortSelf);
     else await run(m.id, m.file);
   } catch (err) {
     post({ type: 'error', id: m.type === 'run' ? m.id : undefined, message: String((err as Error)?.message ?? err) });

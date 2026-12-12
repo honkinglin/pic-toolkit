@@ -56,7 +56,7 @@
 | 📝 Image diff / compare slider | |
 
 ## Phase 3 – AI tools (local, opt-in download) / AI 工具
-- ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode, self-hosted model CDN
+- ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; MODNet and ONNX Runtime also self-hosted; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode
 - ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts.
 - 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
 - 📝 OCR (PaddleOCR ONNX, Apache-2.0), object eraser (MI-GAN, MIT), auto face blur in the redact tool
@@ -67,7 +67,7 @@ Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 
 
 **P1 – make it dependable / 先把可靠性做扎实**
 - 📝 Real-device camera testing: iOS Safari, Android Chrome, WeChat / QQ in-app browsers (camera often unavailable there → detect and suggest "open in browser")
-- 📝 Self-host the MODNet weights and the ONNX Runtime WASM (today: huggingface.co / hf-mirror.com and cdn.jsdelivr.net, unreliable in mainland China, where most ID-photo users are)
+- ✅ MODNet weights and the ONNX Runtime WASM are also served by the site (fallback when huggingface.co / cdn.jsdelivr.net are unreachable, as in mainland China). 📝 BiRefNet-lite (115 MB) is not self-hosted yet
 - 📝 File-size limit for upload forms (many sites require e.g. ≤ 20–100 KB at fixed pixels): reuse target-size compression but never change the pixel size
 - 📝 Compliance checklist from the landmarks: head height and eye line within the spec's range, head tilt (eye-line angle), face centred, background evenly lit; show ✅/⚠️ per item
 - 📝 Hair-edge quality: remove the old background's color fringe on semi-transparent hair (color decontamination)
