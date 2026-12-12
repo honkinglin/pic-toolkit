@@ -14,6 +14,9 @@ export const MODEL_FILES = [
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'config.json', sha256: 'e144d8af9b1f09649785c77f592a76bbc69504ae02e43700663b2a9f00d9c8a2' },
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'preprocessor_config.json', sha256: '07d83634b1fdd20142ca6e3fe55ab92b558f56d1b0f005ff3a7926f1c9e1165d' },
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'onnx/model.onnx', sha256: '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9' },
+  // PP-OCRv4 mobile detection + recognition (Apache-2.0, PaddleOCR; ONNX conversion by RapidOCR).
+  { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_det_infer.onnx', sha256: 'd2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9' },
+  { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx', sha256: '48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b' },
 ];
 
 export const CACHE_DIR = new URL('../.cache/hf/', import.meta.url).pathname;

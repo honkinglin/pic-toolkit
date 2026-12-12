@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Image to text (OCR)**: Chinese and English text from photos, screenshots and scans, in the browser (PaddleOCR PP-OCRv4, 16 MB, downloaded once). Text boxes on the image (click one to copy that line), editable result, copy all, TXT download, keep line breaks or join into paragraphs.
 - **AI tools work without Hugging Face or jsDelivr**: the portrait cut-out model (MODNet) and ONNX Runtime are also served by the site and used when those hosts are unreachable (e.g. in mainland China). Unreachable hosts are detected in seconds instead of waiting for a download timeout.
 - **Document scanner**: finds the paper in a photo, straightens it, removes shadows (enhanced, grayscale or black & white) and saves a multi-page PDF or images. Corners can be adjusted with a magnifier.
 - **Remove photo metadata**: see what a photo reveals (GPS location, camera, date, owner, serial number, embedded thumbnail, XMP/IPTC, extra images) and strip it in bulk without re-compressing. JPEG, PNG, WebP, HEIC and AVIF; orientation and color profile are kept.

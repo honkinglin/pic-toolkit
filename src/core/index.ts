@@ -21,3 +21,5 @@ export * from './metadata';
 export * from './redact';
 export * from './grid';
 export * from './scan';
+export * from './ocr';
+export * from './ocr-client';

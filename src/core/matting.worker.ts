@@ -1,11 +1,10 @@
 /// <reference lib="webworker" />
 import { AutoModel, AutoProcessor, RawImage, env, pipeline } from '@huggingface/transformers';
-import { MATTING_MAX_SIDE, MATTING_MODELS, ORT_MJS, ORT_WASM, ProgressAggregator, reachable, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
+import { MATTING_MAX_SIDE, MATTING_MODELS, ProgressAggregator, STALL_MS, reachable, useOwnOrt, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
 
 env.allowLocalModels = false;
 
 const post = (m: WorkerOut) => (self as unknown as Worker).postMessage(m);
-const STALL_MS = 20_000;
 
 interface Loaded { id: MattingModelId; device: string; run(img: RawImage): Promise<RawImage> }
 let loaded: Loaded | null = null;
@@ -52,27 +51,10 @@ function attempt(id: MattingModelId, host: string, agg: ProgressAggregator): Pro
 }
 
 let ortChosen = false;
-/**
- * transformers.js loads ONNX Runtime from jsDelivr. If that is unreachable, use the site's copy instead:
- * the loader by URL and the joined .wasm parts as `wasmBinary`. Only for the build the site ships
- * (old Safari without WebGPU uses another one and keeps the CDN).
- */
 async function chooseOrt(own?: OrtSelf) {
-  if (ortChosen || !own) return;
+  if (ortChosen) return;
   ortChosen = true;
-  const wasm = env.backends.onnx.wasm as { wasmPaths?: { mjs?: string } | string; wasmBinary?: ArrayBuffer } | undefined;
-  const cdn = typeof wasm?.wasmPaths === 'object' ? wasm.wasmPaths.mjs : undefined;
-  if (!wasm || !cdn?.endsWith(ORT_MJS) || (await reachable(cdn))) return;
-  const parts = await Promise.all(Array.from({ length: own.parts }, async (_, i) => {
-    const r = await fetch(`${own.base}${ORT_WASM}.${i}`);
-    if (!r.ok) throw new Error(`ONNX Runtime part ${i}: HTTP ${r.status}`);
-    return new Uint8Array(await r.arrayBuffer());
-  }));
-  const bin = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  parts.reduce((o, p) => (bin.set(p, o), o + p.length), 0);
-  // No `wasm` URL: transformers.js then leaves our binary alone instead of fetching its own.
-  wasm.wasmPaths = { mjs: `${own.base}${ORT_MJS}` };
-  wasm.wasmBinary = bin.buffer;
+  await useOwnOrt(env.backends.onnx.wasm as Parameters<typeof useOwnOrt>[0], own);
 }
 
 async function load(id: MattingModelId, hosts: string[], ortSelf?: OrtSelf) {

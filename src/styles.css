@@ -438,3 +438,17 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .sc-tiles .thumbtile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .sc-tiles .tt-img { padding: 6px; }
 @media (max-width: 640px) { .sc-pair { grid-template-columns: 1fr; } }
+
+/* OCR */
+.ocr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.ocr-stage { position: relative; padding: 14px; min-height: 320px; }
+.ocr-img { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.ocr-img img { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; }
+.ocr-img svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ocr-img polygon { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: copy; transition: fill .12s; }
+.ocr-img polygon:hover { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+.ocr-img polygon.sel { fill: color-mix(in srgb, var(--accent) 32%, transparent); stroke-width: 2.5; }
+.ocr-out { display: flex; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.ocr-out textarea { flex: 1; min-height: 320px; padding: 14px 16px; border: 0; resize: vertical; background: transparent; color: var(--ink); font: 14.5px/1.7 var(--font, inherit); outline: none; }
+.ocr-out textarea:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+@media (max-width: 640px) { .ocr-pair { grid-template-columns: 1fr; } .ocr-out textarea { min-height: 220px; } }

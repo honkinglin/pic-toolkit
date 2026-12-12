@@ -43,6 +43,7 @@
     "imagetracerjs": "^1.2.6",
     "libheif-js": "^1.23.7",
     "lucide-react": "^1.89.0",
+    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",

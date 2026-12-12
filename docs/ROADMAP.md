@@ -41,6 +41,7 @@
 | 📝 SVG → PNG/JPG/WebP, SVG optimizer | SVGO in browser |
 | ✅ Crop / rotate / flip | draggable crop box, aspect presets, circle crop, 90° rotate, flip, platform size presets (Xiaohongshu, Douyin, WeChat cover, Bilibili, Instagram, Story, YouTube, X, LinkedIn) exported at exact pixels. 📝 Straighten (free-angle) rotation, keyboard nudging |
 | ✅ Merge images | vertical / horizontal / grid, match largest/smallest/original, gap, margin, background, pointer-drag reorder (touch-friendly), auto scale-down past canvas limits. 📝 CSS sprite sheet output, per-image crop, collage templates |
+| ✅ Image to text (OCR) | PaddleOCR PP-OCRv4 mobile (det 4.7 MB + rec 10.9 MB, Apache-2.0) on ONNX Runtime Web in a worker. DB post-processing (connected regions → min-area rect → unclip), lines straightened with the scanner's homography warp, CTC decoding with the dictionary read from the model's metadata; dropped spaces between Latin words restored from the space-class probability. Reading order, paragraph breaks from vertical gaps, join-into-paragraphs. Self-hosted model fallback. 📝 Rotated/upside-down pages (angle classifier), PDF input, more languages (Japanese, Korean), tables |
 | ✅ Document scanner | paper detection (Otsu + largest bright region, corners from diagonal/axis extremes), draggable corners with a loupe, homography warp (bilinear), paper-color normalisation for shadows (Enhanced / Gray / B&W), page shape as photographed or A4, multi-page reorder, PDF/JPG/PNG. No OpenCV. 📝 Move the full-size render to a worker, curved-page (book) flattening, live camera edge detection |
 | ✅ Images → PDF | pdf-lib (MIT, lazy-loaded). A4 / Letter / fit-to-image, auto orientation, margins, JPG/PNG embedded losslessly, EXIF-rotated photos fixed, optional compact mode. 📝 page numbers, password protection |
 | ✅ PDF → images | pdf.js (Apache-2.0, lazy-loaded; fonts, CMaps and codec WASM self-hosted under `/pdfjs/<version>/`). Page thumbnails, page picker and ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, per-page or ZIP download, cancel. Pages rendered on the main thread, encoded in workers in parallel. |
@@ -59,7 +60,7 @@
 - ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; MODNet and ONNX Runtime also self-hosted; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode
 - ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts.
 - 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
-- 📝 OCR (PaddleOCR ONNX, Apache-2.0), object eraser (MI-GAN, MIT), auto face blur in the redact tool
+- 📝 Object eraser (MI-GAN, MIT), auto face blur in the redact tool
 - 💡 Optional self-hosted API mode for heavy models
 
 ## ID photo – next steps / 证件照后续

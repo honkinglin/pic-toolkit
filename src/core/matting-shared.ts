@@ -1,4 +1,7 @@
 /** Shared (worker + main thread) definitions for background removal. */
+import type { OrtSelf } from './ai-hosts';
+
+export * from './ai-hosts';
 export type MattingModelId = 'portrait' | 'general';
 
 export interface MattingModelInfo {
@@ -18,34 +21,8 @@ export const MATTING_MODELS: Record<MattingModelId, MattingModelInfo> = {
   general: { id: 'general', repo: 'onnx-community/BiRefNet_lite-ONNX', sizeMB: 115, license: 'MIT', webgpu: true },
 };
 
-/** Public model hosts. The site's own copy (see scripts/models.mjs) goes between them. */
-export const HF_HOST = 'https://huggingface.co/';
-export const HF_MIRROR = 'https://hf-mirror.com/';
-export const DEFAULT_MODEL_HOSTS = [HF_HOST, HF_MIRROR];
-
-/** Probe timeout: how long to wait for a host before trying the next one. */
-export const PROBE_MS = 5000;
-
-/** Does `url` answer within `ms`? Used to skip hosts that are blocked or down. */
-export async function reachable(url: string, ms = PROBE_MS): Promise<boolean> {
-  try {
-    const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(ms) });
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
 /** Longest side fed to the model; larger photos are downscaled first. */
 export const MATTING_MAX_SIDE = 2048;
-
-/**
- * The site's copy of ONNX Runtime (used when jsDelivr is unreachable): `base` holds the loader .mjs and
- * the .wasm split into `parts` pieces (static hosts cap file size), joined again before use.
- */
-export interface OrtSelf { base: string; parts: number }
-export const ORT_MJS = 'ort-wasm-simd-threaded.asyncify.mjs';
-export const ORT_WASM = 'ort-wasm-simd-threaded.asyncify.wasm';
 
 /** Sums per-file download progress into one byte counter. */
 export class ProgressAggregator {

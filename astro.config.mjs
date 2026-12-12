@@ -41,7 +41,11 @@ const VENDORED = [
 // ONNX Runtime: only the build onnxruntime-web/webgpu loads ("asyncify", for both WASM and WebGPU). Its
 // .wasm (~26 MB) is over static-host per-file limits, so it is served in parts and joined by the worker.
 const ORT_DIR = join(pkgDir('onnxruntime-web', 'onnxruntime-web', fromTransformers), 'dist');
-const ORT_BASE = `/ort/${JSON.parse(readFileSync(join(ORT_DIR, '..', 'package.json'), 'utf8')).version}/`;
+const ORT_VERSION = JSON.parse(readFileSync(join(ORT_DIR, '..', 'package.json'), 'utf8')).version;
+// The OCR worker imports onnxruntime-web directly: it must be the same build as the copy served here.
+const ortDirect = JSON.parse(readFileSync(join(pkgDir('onnxruntime-web', 'onnxruntime-web'), 'package.json'), 'utf8')).version;
+if (ortDirect !== ORT_VERSION) throw new Error(`onnxruntime-web ${ortDirect} (package.json) must match ${ORT_VERSION} (@huggingface/transformers): pin the same version`);
+const ORT_BASE = `/ort/${ORT_VERSION}/`;
 const ORT_MJS = 'ort-wasm-simd-threaded.asyncify.mjs';
 const ORT_WASM = 'ort-wasm-simd-threaded.asyncify.wasm';
 const ORT_PART = 16 * 1024 * 1024;
@@ -120,7 +124,7 @@ export default defineConfig({
       'import.meta.env.PUBLIC_ORT_PARTS': JSON.stringify(ORT_PARTS),
       'import.meta.env.PUBLIC_MODEL_HOST': JSON.stringify(MODELS_BASE),
     },
-    optimizeDeps: { exclude: ['@huggingface/transformers', 'libheif-js', 'pdfjs-dist', '@mediapipe/tasks-vision', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
+    optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web', 'libheif-js', 'pdfjs-dist', '@mediapipe/tasks-vision', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
     worker: { format: 'es' },
   },
   i18n: { defaultLocale: 'en', locales: ['en', 'zh'], routing: { prefixDefaultLocale: false } },

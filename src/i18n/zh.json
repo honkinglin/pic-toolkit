@@ -108,6 +108,11 @@
       "name": "文档扫描",
       "short": "拍照变扫描件",
       "desc": "把手机拍的合同、发票、作业变成平整干净的扫描件：自动拉正、去阴影、黑白效果，多页合成 PDF。"
+    },
+    "ocr": {
+      "name": "图片转文字",
+      "short": "OCR 识别中英文",
+      "desc": "识别图片、截图、拍照里的中英文文字，一键复制或保存为 TXT。模型在浏览器里运行，图片不会上传。"
     }
   },
   "ui": {
@@ -414,7 +419,23 @@
     "scShape": "页面比例",
     "scShapeAuto": "按拍摄",
     "scDownloadPdf": "下载 PDF（{n} 页）",
-    "scDownloadImages": "下载图片（{n} 张）"
+    "scDownloadImages": "下载图片（{n} 张）",
+    "ocrWorking": "正在识别文字…",
+    "ocrProgress": "第 {done} / {total} 行",
+    "ocrFailed": "识别失败，请重试。",
+    "ocrText": "识别结果",
+    "ocrNone": "没有识别到文字。",
+    "ocrHint": "点击图片上的文字框，可以单独复制这一行。",
+    "ocrLineCopied": "已复制这一行。",
+    "ocrLayout": "排版",
+    "ocrKeepLines": "保留换行",
+    "ocrJoin": "合并成段落",
+    "ocrBoxes": "显示文字框",
+    "ocrStats": "{n} 行 · {s} 秒",
+    "ocrCopy": "复制全部",
+    "ocrCopied": "已复制",
+    "ocrTxt": "下载 TXT",
+    "ocrLangs": "中文、英文、数字"
   },
   "footer": {
     "oss": "开源 · MIT"

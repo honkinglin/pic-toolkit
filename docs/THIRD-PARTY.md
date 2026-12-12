@@ -12,6 +12,8 @@ PicToolkit is MIT-licensed. It bundles these libraries under their own licenses:
 | [imagetracerjs](https://github.com/jankovicsandras/imagetracerjs) | Unlicense | PNG to SVG |
 | [fflate](https://github.com/101arrowz/fflate) | MIT | ZIP downloads |
 | [Transformers.js](https://github.com/huggingface/transformers.js) + ONNX Runtime Web | Apache-2.0 / MIT | AI background removal (models: see [AI-MODELS.md](AI-MODELS.md)) |
+| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | OCR (runs the PaddleOCR models directly) |
+| [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv4 models, ONNX conversion by [RapidOCR](https://github.com/RapidAI/RapidOCR) | Apache-2.0 | OCR (downloaded at runtime, see [AI-MODELS.md](AI-MODELS.md)) |
 
 ## LGPL-3.0 (libheif)
 

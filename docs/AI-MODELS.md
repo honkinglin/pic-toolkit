@@ -26,6 +26,16 @@ Only **commercially usable** models are allowed (MIT / Apache-2.0), because the 
 
 A unit test (`matting` in `test/core.test.ts`) enforces the license allow-list.
 
+## Text recognition (OCR)
+| Model | License | Size | Notes |
+|---|---|---|---|
+| PaddleOCR PP-OCRv4 mobile detection, [`SWHL/RapidOCR`](https://huggingface.co/SWHL/RapidOCR) `PP-OCRv4/ch_PP-OCRv4_det_infer.onnx` | Apache-2.0 | 4.7 MB | Text regions (DB). |
+| PaddleOCR PP-OCRv4 mobile recognition, same repo, `ch_PP-OCRv4_rec_infer.onnx` | Apache-2.0 | 10.9 MB | Chinese + English + digits, 6623 characters; the character list is read from the model's metadata. |
+
+Run with ONNX Runtime Web directly (`src/core/ocr.worker.ts`, WASM), not through transformers.js. Downloaded through `fetchModelFile` (`src/core/ai-hosts.ts`): same host order as the other models, kept in Cache Storage (`pic-toolkit-models`) keyed by path, so a later host change doesn't download again. Both files are self-hosted (`scripts/models.mjs`). The angle classifier (upside-down text) is not used yet.
+
+`onnxruntime-web` is a direct dependency pinned to the exact version `@huggingface/transformers` uses; the build fails if they differ, because the self-hosted runtime copy has to match both.
+
 ## Face landmarks (ID photo maker)
 | Model | License | Size | Hosting |
 |---|---|---|---|

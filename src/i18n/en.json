@@ -108,6 +108,11 @@
       "name": "Document Scanner",
       "short": "Photo to clean scan",
       "desc": "Turn photos of documents, receipts and notes into flat, clean scans: straighten the page, remove shadows, black & white, multi-page PDF."
+    },
+    "ocr": {
+      "name": "Image to Text (OCR)",
+      "short": "Extract Chinese & English text",
+      "desc": "Extract text from photos, screenshots and scans, in English and Chinese. Copy it or save it as TXT. The model runs in your browser; images are never uploaded."
     }
   },
   "ui": {
@@ -414,7 +419,23 @@
     "scShape": "Page shape",
     "scShapeAuto": "As photographed",
     "scDownloadPdf": "Download PDF ({n} pages)",
-    "scDownloadImages": "Download images ({n})"
+    "scDownloadImages": "Download images ({n})",
+    "ocrWorking": "Reading text…",
+    "ocrProgress": "Line {done} of {total}",
+    "ocrFailed": "Recognition failed. Please try again.",
+    "ocrText": "Recognized text",
+    "ocrNone": "No text found.",
+    "ocrHint": "Click a box on the image to copy just that line.",
+    "ocrLineCopied": "Line copied.",
+    "ocrLayout": "Layout",
+    "ocrKeepLines": "Keep line breaks",
+    "ocrJoin": "Join into paragraphs",
+    "ocrBoxes": "Show text boxes",
+    "ocrStats": "{n} lines · {s} s",
+    "ocrCopy": "Copy all",
+    "ocrCopied": "Copied",
+    "ocrTxt": "Download TXT",
+    "ocrLangs": "Chinese, English, digits"
   },
   "footer": {
     "oss": "Open source · MIT"
