@@ -20,3 +20,4 @@ export * from './face';
 export * from './metadata';
 export * from './redact';
 export * from './grid';
+export * from './scan';

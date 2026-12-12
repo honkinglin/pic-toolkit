@@ -14,6 +14,7 @@ import IdPhotoTool from './IdPhotoTool';
 import ExifTool from './ExifTool';
 import RedactTool from './RedactTool';
 import GridTool from './GridTool';
+import ScanTool from './ScanTool';
 import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
 import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
@@ -38,6 +39,7 @@ const meta = d.tools[tool];
       : tool === 'id-photo' ? <IdPhotoTool client:load ui={d.ui} />
       : tool === 'exif' ? <ExifTool client:load ui={d.ui} />
       : tool === 'redact' ? <RedactTool client:load ui={d.ui} />
+      : tool === 'scan' ? <ScanTool client:load ui={d.ui} />
       : tool === 'grid' ? <GridTool client:load ui={d.ui} />
       : tool === 'watermark' ? <WatermarkTool client:load ui={d.ui} />
       : tool === 'merge' ? <MergeTool client:load ui={d.ui} />

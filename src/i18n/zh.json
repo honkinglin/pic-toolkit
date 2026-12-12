@@ -103,6 +103,11 @@
       "name": "九宫格切图",
       "short": "九宫格、长图分段",
       "desc": "把图片切成九宫格、四宫格等，发朋友圈、微博、Instagram；也能把长图按比例切成多页。"
+    },
+    "scan": {
+      "name": "文档扫描",
+      "short": "拍照变扫描件",
+      "desc": "把手机拍的合同、发票、作业变成平整干净的扫描件：自动拉正、去阴影、黑白效果，多页合成 PDF。"
     }
   },
   "ui": {
@@ -393,7 +398,23 @@
     "social.yt-thumb": "YouTube 缩略图",
     "social.x-post": "X（Twitter）配图",
     "social.x-header": "X（Twitter）头图",
-    "social.linkedin-banner": "LinkedIn 横幅"
+    "social.linkedin-banner": "LinkedIn 横幅",
+    "scDetecting": "正在识别纸张…",
+    "scPage": "第 {i} 页，共 {n} 页",
+    "scDetect": "重新识别纸张",
+    "scFull": "使用整张照片",
+    "scCorner": "角",
+    "scHint": "把四个角拖到纸张的四个角上，右侧是处理后的效果。",
+    "scAddPage": "添加一页",
+    "scFilter": "效果",
+    "sc_enhance": "增强",
+    "sc_original": "原色",
+    "sc_gray": "灰度",
+    "sc_bw": "黑白",
+    "scShape": "页面比例",
+    "scShapeAuto": "按拍摄",
+    "scDownloadPdf": "下载 PDF（{n} 页）",
+    "scDownloadImages": "下载图片（{n} 张）"
   },
   "footer": {
     "oss": "开源 · MIT"

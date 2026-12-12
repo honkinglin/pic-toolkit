@@ -103,6 +103,11 @@
       "name": "Grid Splitter",
       "short": "3×3 grid & long images",
       "desc": "Cut an image into a 3×3 grid or other layouts for Instagram and WeChat, or split a long image into pages."
+    },
+    "scan": {
+      "name": "Document Scanner",
+      "short": "Photo to clean scan",
+      "desc": "Turn photos of documents, receipts and notes into flat, clean scans: straighten the page, remove shadows, black & white, multi-page PDF."
     }
   },
   "ui": {
@@ -393,7 +398,23 @@
     "social.yt-thumb": "YouTube thumbnail",
     "social.x-post": "X (Twitter) post",
     "social.x-header": "X (Twitter) header",
-    "social.linkedin-banner": "LinkedIn banner"
+    "social.linkedin-banner": "LinkedIn banner",
+    "scDetecting": "Finding the page…",
+    "scPage": "Page {i} of {n}",
+    "scDetect": "Find the page again",
+    "scFull": "Use the whole photo",
+    "scCorner": "Corner",
+    "scHint": "Drag the four corners onto the corners of the paper. The right side shows the result.",
+    "scAddPage": "Add page",
+    "scFilter": "Look",
+    "sc_enhance": "Enhanced",
+    "sc_original": "Original",
+    "sc_gray": "Grayscale",
+    "sc_bw": "Black & white",
+    "scShape": "Page shape",
+    "scShapeAuto": "As photographed",
+    "scDownloadPdf": "Download PDF ({n} pages)",
+    "scDownloadImages": "Download images ({n})"
   },
   "footer": {
     "oss": "Open source · MIT"
