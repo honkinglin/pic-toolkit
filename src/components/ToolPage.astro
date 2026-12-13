@@ -16,6 +16,7 @@ import RedactTool from './RedactTool';
 import GridTool from './GridTool';
 import ScanTool from './ScanTool';
 import OcrTool from './OcrTool';
+import EraseTool from './EraseTool';
 import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
 import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
@@ -45,6 +46,7 @@ const meta = d.tools[tool];
       : tool === 'grid' ? <GridTool client:load ui={d.ui} />
       : tool === 'watermark' ? <WatermarkTool client:load ui={d.ui} />
       : tool === 'merge' ? <MergeTool client:load ui={d.ui} />
+      : tool === 'erase' ? <EraseTool client:load ui={d.ui} />
       : tool === 'bgremove' ? <RemoveBgTool client:load ui={d.ui} />
       : tool === 'crop' ? <CropTool client:load ui={d.ui} />
       : tool === 'vectorize' ? <VectorizeTool client:load ui={d.ui} />

@@ -19,6 +19,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | PNG / JPG → SVG (color & B/W tracing) | ✅ |
 | Crop & rotate (ratios, circle crop, flip, platform sizes like Xiaohongshu, Instagram, YouTube) | ✅ |
 | AI background removal (runs locally, one-time model download) | ✅ |
+| Object eraser: paint over people, clutter or watermarks, AI fills the background (MI-GAN in the browser, full resolution) | ✅ |
 | ID photo maker: camera or upload, passport/visa/1-inch sizes, background color, auto framing, print layout | ✅ |
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |

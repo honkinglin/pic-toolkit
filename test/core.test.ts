@@ -98,6 +98,8 @@ describe('transform', () => {
 });
 
 import { ProgressAggregator, MATTING_MODELS } from '../src/core/matting-shared';
+import { OCR_LICENSE } from '../src/core/ocr-client';
+import { INPAINT_LICENSE } from '../src/core/inpaint-client';
 describe('matting', () => {
   it('aggregates progress across files', () => {
     const a = new ProgressAggregator();
@@ -107,6 +109,7 @@ describe('matting', () => {
   });
   it('only ships permissively licensed models', () => {
     for (const m of Object.values(MATTING_MODELS)) expect(['MIT', 'Apache-2.0']).toContain(m.license);
+    for (const l of [OCR_LICENSE, INPAINT_LICENSE]) expect(['MIT', 'Apache-2.0']).toContain(l);
   });
 });
 

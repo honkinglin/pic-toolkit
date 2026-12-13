@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import * as ort from 'onnxruntime-web/webgpu';
-import { ORT_MJS, ORT_WASM, fetchModelFile, useOwnOrt, type OrtSelf } from './ai-hosts';
+import { fetchModelFile, ortCdnPaths, useOwnOrt, type OrtSelf } from './ai-hosts';
 import { OCR_MODELS, type OcrIn, type OcrOut } from './ocr-client';
 import { OCR_REC_HEIGHT, ctcDecode, dbBoxes, detSize, detTensor, onnxMetadata, readingRows, recTensor, rectQuad, scaleQuad, type OcrLine } from './ocr';
 import type { Pixels } from './scan';
@@ -16,20 +16,9 @@ let det: ort.InferenceSession | null = null;
 let rec: ort.InferenceSession | null = null;
 let chars: string[] = [];
 
-/** Same choice as transformers.js: the asyncify build, except old Safari without WebGPU. */
-function ortCdn() {
-  const ua = navigator.userAgent;
-  const safari = /Version\/(\d+)[\d.]*.*Safari/.exec(ua);
-  const oldSafari = !!safari && !/Chrome|Chromium|Edg/.test(ua) && Number(safari[1]) < 26 && !('gpu' in navigator);
-  const base = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ort.env.versions.web}/dist/`;
-  return oldSafari
-    ? { mjs: `${base}ort-wasm-simd-threaded.mjs`, wasm: `${base}ort-wasm-simd-threaded.wasm` }
-    : { mjs: `${base}${ORT_MJS}`, wasm: `${base}${ORT_WASM}` };
-}
-
 async function load(hosts: string[], own?: OrtSelf) {
   if (det && rec) { post({ type: 'ready' }); return; }
-  ort.env.wasm.wasmPaths = ortCdn();
+  ort.env.wasm.wasmPaths = ortCdnPaths(ort.env.versions.web);
   await useOwnOrt(ort.env.wasm as Parameters<typeof useOwnOrt>[0], own);
   const prog = { det: [0, 0], rec: [0, 0] };
   const report = () => post({ type: 'progress', loaded: prog.det[0]! + prog.rec[0]!, total: prog.det[1]! + prog.rec[1]! });

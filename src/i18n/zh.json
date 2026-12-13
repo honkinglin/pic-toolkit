@@ -64,6 +64,11 @@
       "short": "本地运行的 AI 抠图",
       "desc": "用 AI 去除图片背景。模型在浏览器里运行，照片不会离开你的设备。"
     },
+    "erase": {
+      "name": "AI 消除笔",
+      "short": "涂抹去掉路人杂物",
+      "desc": "涂抹照片里的路人、杂物、文字或水印，AI 自动补全背景，保持原图分辨率。模型在浏览器里运行，图片不会上传。"
+    },
     "merge": {
       "name": "图片拼接",
       "short": "长图、横排或宫格",
@@ -435,7 +440,17 @@
     "ocrCopy": "复制全部",
     "ocrCopied": "已复制",
     "ocrTxt": "下载 TXT",
-    "ocrLangs": "中文、英文、数字"
+    "ocrLangs": "中文、英文、数字",
+    "erBrush": "画笔大小",
+    "erHint": "涂抹要去掉的东西，松手自动消除。",
+    "erWorking": "正在消除…",
+    "erFailed": "消除失败，请重试。",
+    "erCompare": "按住对比原图",
+    "erReset": "恢复原图",
+    "erCount": "已消除 {n} 处",
+    "erWaitModel": "模型下载中，可以先涂抹",
+    "erModelProgress": "模型 {loaded} / {total} MB",
+    "erTip": "多次小范围涂抹比一次涂一大片效果好；不满意可以撤销后重涂。"
   },
   "footer": {
     "oss": "开源 · MIT"

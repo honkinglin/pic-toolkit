@@ -394,6 +394,15 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .ex-explain p { margin: 0 0 8px; }
 .ex-explain b { color: var(--ink); }
 
+/* object eraser */
+.er-wrap { position: relative; }
+.er-stage { cursor: none; }
+.er-canvas { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; border-radius: 2px; }
+.er-paint { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; pointer-events: none; }
+.er-cursor { position: absolute; top: 0; left: 0; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0008, inset 0 0 0 1px #0008; pointer-events: none; opacity: 0; }
+.er-busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--surface) 35%, transparent); color: var(--ink); }
+@media (hover: none) { .er-cursor { display: none; } }
+
 /* redact */
 .rd-stage { cursor: crosshair; }
 .rd-canvas { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; border-radius: 2px; }

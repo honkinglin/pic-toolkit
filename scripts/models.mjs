@@ -17,7 +17,15 @@ export const MODEL_FILES = [
   // PP-OCRv4 mobile detection + recognition (Apache-2.0, PaddleOCR; ONNX conversion by RapidOCR).
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_det_infer.onnx', sha256: 'd2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9' },
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx', sha256: '48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b' },
+  // MI-GAN 512 Places2, "pipeline v2" export (MIT, Picsart AI Research), object eraser. 26.8 MiB: served in parts.
+  { repo: 'andraniksargsyan/migan', commit: '406830d0fa60666da0071c342ad2fbc8f30c5c64', file: 'migan_pipeline_v2.onnx', sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b' },
 ];
+
+/**
+ * Static hosts cap file size (Cloudflare Pages: 25 MiB), so a bigger file is published as parts
+ * `<file>.0`, `<file>.1`, … of this size; the browser joins them (see fetchModelFile in src/core/ai-hosts.ts).
+ */
+export const MODEL_PART = 16 * 1024 * 1024;
 
 export const CACHE_DIR = new URL('../.cache/hf/', import.meta.url).pathname;
 const sha = (b) => createHash('sha256').update(b).digest('hex');

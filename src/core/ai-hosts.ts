@@ -32,7 +32,21 @@ export interface OrtSelf { base: string; parts: number }
 export const ORT_MJS = 'ort-wasm-simd-threaded.asyncify.mjs';
 export const ORT_WASM = 'ort-wasm-simd-threaded.asyncify.wasm';
 
-const selfUrl = (path: string | undefined) => (path && typeof location !== 'undefined' ? new URL(path, location.origin).href : undefined);
+/**
+ * jsDelivr paths of the ONNX Runtime build to load, the same choice transformers.js makes: the asyncify
+ * build, except old Safari without WebGPU (which gets the plain build and has no self-hosted fallback).
+ */
+export function ortCdnPaths(version: string | undefined): { mjs: string; wasm: string } {
+  const ua = navigator.userAgent;
+  const safari = /Version\/(\d+)[\d.]*.*Safari/.exec(ua);
+  const oldSafari = !!safari && !/Chrome|Chromium|Edg/.test(ua) && Number(safari[1]) < 26 && !('gpu' in navigator);
+  const base = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${version}/dist/`;
+  return oldSafari
+    ? { mjs: `${base}ort-wasm-simd-threaded.mjs`, wasm: `${base}ort-wasm-simd-threaded.wasm` }
+    : { mjs: `${base}${ORT_MJS}`, wasm: `${base}${ORT_WASM}` };
+}
+
+const selfUrl =(path: string | undefined) => (path && typeof location !== 'undefined' ? new URL(path, location.origin).href : undefined);
 
 /** Model hosts in the order to try them (main thread; pass the result to a worker). */
 export function modelHosts(): string[] {
@@ -69,11 +83,34 @@ export async function useOwnOrt(wasm: WasmEnv | undefined, own: OrtSelf | undefi
 
 const MODEL_CACHE = 'pic-toolkit-models';
 
+/** Stream `url` into `chunks`, reporting each chunk's size; aborts when no bytes arrive for STALL_MS. */
+async function download(url: string, chunks: Uint8Array[], onChunk: (n: number, total: number) => void): Promise<void> {
+  const ctl = new AbortController();
+  let timer = setTimeout(() => ctl.abort(), STALL_MS);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+    const total = Number(res.headers.get('content-length')) || 0;
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS);
+      chunks.push(value);
+      onChunk(value.length, total);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Download `path` (e.g. "SWHL/RapidOCR/resolve/main/x.onnx") from the first host that answers, with
  * progress, and keep it in Cache Storage keyed by path, so switching host never downloads it twice.
+ * A host may hold a big file as parts `<path>.0`, `<path>.1`, … instead (the site does, see
+ * scripts/models.mjs); `size`, when known, makes the progress total right from the start.
  */
-export async function fetchModelFile(path: string, hosts: string[], onProgress?: (loaded: number, total: number) => void): Promise<Uint8Array> {
+export async function fetchModelFile(path: string, hosts: string[], onProgress?: (loaded: number, total: number) => void, size = 0): Promise<Uint8Array> {
   const key = `https://model-cache.invalid/${path}`;
   const cache = typeof caches !== 'undefined' ? await caches.open(MODEL_CACHE).catch(() => null) : null;
   const hit = await cache?.match(key);
@@ -85,26 +122,17 @@ export async function fetchModelFile(path: string, hosts: string[], onProgress?:
   const errors: string[] = [];
   for (const host of hosts) {
     const url = `${host}${path}`;
-    if (!(await reachable(url))) { errors.push(`${host}: unreachable`); continue; }
+    const whole = await reachable(url);
+    if (!whole && !(await reachable(`${url}.0`))) { errors.push(`${host}: unreachable`); continue; }
     try {
-      const ctl = new AbortController();
-      let timer = setTimeout(() => ctl.abort(), STALL_MS);
-      const res = await fetch(url, { signal: ctl.signal });
-      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-      const total = Number(res.headers.get('content-length')) || 0;
-      const reader = res.body.getReader();
       const chunks: Uint8Array[] = [];
       let loaded = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS);
-        chunks.push(value); loaded += value.length;
-        onProgress?.(loaded, Math.max(total, loaded));
-      }
-      clearTimeout(timer);
+      const onChunk = (n: number, total: number) => { loaded += n; onProgress?.(loaded, Math.max(size, total, loaded)); };
+      if (whole) await download(url, chunks, onChunk);
+      else for (let i = 0; i === 0 || (await reachable(`${url}.${i}`)); i++) await download(`${url}.${i}`, chunks, (n) => onChunk(n, 0));
       const out = new Uint8Array(loaded);
       chunks.reduce((o, c) => (out.set(c, o), o + c.length), 0);
+      if (size && out.length !== size) throw new Error(`got ${out.length} bytes, expected ${size}`);
       await cache?.put(key, new Response(out)).catch(() => undefined);
       return out;
     } catch (e) {

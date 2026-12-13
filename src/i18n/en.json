@@ -64,6 +64,11 @@
       "short": "AI cutout, runs locally",
       "desc": "Remove image backgrounds with AI. The model runs in your browser, so your photo never leaves your device."
     },
+    "erase": {
+      "name": "Object Eraser",
+      "short": "Brush away people & clutter",
+      "desc": "Paint over people, objects, text or watermarks and AI fills in the background, at full resolution. The model runs in your browser; images are never uploaded."
+    },
     "merge": {
       "name": "Merge Images",
       "short": "Long image, row or grid",
@@ -435,7 +440,17 @@
     "ocrCopy": "Copy all",
     "ocrCopied": "Copied",
     "ocrTxt": "Download TXT",
-    "ocrLangs": "Chinese, English, digits"
+    "ocrLangs": "Chinese, English, digits",
+    "erBrush": "Brush size",
+    "erHint": "Paint over what to remove. It's erased when you let go.",
+    "erWorking": "Erasing…",
+    "erFailed": "Erasing failed. Please try again.",
+    "erCompare": "Hold to compare",
+    "erReset": "Restore original",
+    "erCount": "{n} edits",
+    "erWaitModel": "Model downloading, you can start painting",
+    "erModelProgress": "Model {loaded} / {total} MB",
+    "erTip": "Several small strokes work better than one big one. Not happy? Undo and paint again."
   },
   "footer": {
     "oss": "Open source · MIT"

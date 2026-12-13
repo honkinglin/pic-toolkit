@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
-import { CACHE_DIR, MODEL_FILES, MODEL_REV, fetchModels } from './scripts/models.mjs';
+import { CACHE_DIR, MODEL_FILES, MODEL_PART, MODEL_REV, fetchModels } from './scripts/models.mjs';
 
 // transformers.js loads ONNX Runtime's wasm itself (from jsDelivr, or from /ort/ below); the copy Vite
 // would bundle is never used.
@@ -98,7 +98,12 @@ const vendorAssets = {
       await fetchModels(CACHE_DIR, logger);
       for (const m of MODEL_FILES) {
         const src = join(CACHE_DIR, m.repo, 'resolve', 'main', m.file);
-        if (existsSync(src)) cpSync(src, new URL(`${MODELS_BASE.slice(1)}${m.repo}/resolve/main/${m.file}`, dir));
+        if (!existsSync(src)) continue;
+        const dest = new URL(`${MODELS_BASE.slice(1)}${m.repo}/resolve/main/${m.file}`, dir);
+        if (statSync(src).size <= MODEL_PART) { cpSync(src, dest); continue; }
+        const body = readFileSync(src);
+        mkdirSync(new URL('.', dest), { recursive: true });
+        for (let i = 0; i * MODEL_PART < body.length; i++) writeFileSync(`${dest.pathname}.${i}`, body.subarray(i * MODEL_PART, (i + 1) * MODEL_PART));
       }
     },
   },

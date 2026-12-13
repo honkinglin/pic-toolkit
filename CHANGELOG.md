@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Object eraser**: paint over people, objects, text or watermarks and AI fills in the background, at the photo's full resolution (MI-GAN, 27 MB, downloaded once; painting works while it downloads). Undo, restore, hold to compare, PNG/JPG/WebP export.
 - **Image to text (OCR)**: Chinese and English text from photos, screenshots and scans, in the browser (PaddleOCR PP-OCRv4, 16 MB, downloaded once). Text boxes on the image (click one to copy that line), editable result, copy all, TXT download, keep line breaks or join into paragraphs.
 - **AI tools work without Hugging Face or jsDelivr**: the portrait cut-out model (MODNet) and ONNX Runtime are also served by the site and used when those hosts are unreachable (e.g. in mainland China). Unreachable hosts are detected in seconds instead of waiting for a download timeout.
 - **Document scanner**: finds the paper in a photo, straightens it, removes shadows (enhanced, grayscale or black & white) and saves a multi-page PDF or images. Corners can be adjusted with a magnifier.
