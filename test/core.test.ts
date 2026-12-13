@@ -479,3 +479,31 @@ describe('id photo with face landmarks', () => {
     expect(none.top).toBeCloseTo(300 - 300 * 0.3);
   });
 });
+
+import { faceTiles, landmarkBox, mergeFaceBoxes, overlap, padFaceBox } from '../src/core/face';
+
+describe('finding every face', () => {
+  it('tiles the image with overlapping squares, edge tiles moved inside', () => {
+    const t = faceTiles(1000, 600, 300);
+    expect(new Set(t.map((r) => r.w))).toEqual(new Set([300]));
+    expect(t.map((r) => r.x).filter((x, i, a) => a.indexOf(x) === i)).toEqual([0, 175, 350, 525, 700]);
+    expect(t.map((r) => r.y).filter((y, i, a) => a.indexOf(y) === i)).toEqual([0, 150, 300]);
+    // Every point is covered, and neighbours overlap by at least a quarter.
+    expect(t.every((r) => r.x + r.w <= 1000 && r.y + r.h <= 600)).toBe(true);
+    expect(faceTiles(200, 100, 300)).toEqual([0, 50, 100].map((x) => ({ x, y: 0, w: 100, h: 100 })));
+  });
+
+  it('maps tile landmarks to image pixels and pads them to the head', () => {
+    const b = landmarkBox([{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.25 }, { x: 0.5, y: 1 }], { x: 100, y: 200, w: 400, h: 400 });
+    expect(b).toEqual({ x: 200, y: 300, w: 200, h: 300 });
+    expect(padFaceBox(b, 1000, 1000)).toEqual({ x: 170, y: 210, w: 260, h: 414 });
+    expect(padFaceBox({ x: 0, y: 0, w: 100, h: 100 }, 100, 100)).toEqual({ x: 0, y: 0, w: 100, h: 100 });
+  });
+
+  it('keeps one box per face, the largest', () => {
+    const big = { x: 0, y: 0, w: 100, h: 100 }, part = { x: 50, y: 40, w: 50, h: 60 }, other = { x: 300, y: 0, w: 80, h: 80 };
+    expect(overlap(big, part)).toBe(1);
+    expect(overlap(big, other)).toBe(0);
+    expect(mergeFaceBoxes([part, other, big])).toEqual([big, other]);
+  });
+});

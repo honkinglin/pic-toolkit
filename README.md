@@ -24,7 +24,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Remove photo metadata: see and strip GPS location, camera, owner, thumbnail (lossless, batch, HEIC too) | ✅ |
-| Blur & redact: mosaic, blur or solid box over faces, names, numbers | ✅ |
+| Blur & redact: mosaic, blur or solid box over faces, names, numbers; one-click face detection | ✅ |
 | Grid splitter: 3×3 and other grids, long image to pages, save to Photos on phones | ✅ |
 | Image to text (OCR): Chinese + English, text boxes on the image, copy or TXT, join lines into paragraphs (PaddleOCR in the browser) | ✅ |
 | Document scanner: photo of a page → flat, clean scan (auto-detect paper, perspective fix, shadow removal, B&W), multi-page PDF | ✅ |

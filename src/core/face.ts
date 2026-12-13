@@ -3,6 +3,7 @@
  * the model are served by the site itself (see astro.config.mjs), never from Google's CDN.
  */
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
+import type { Rect } from './transform';
 
 export interface Pt { x: number; y: number }
 /** Key face points in pixels of the analysed image. */
@@ -33,6 +34,8 @@ export function faceFromLandmarks(lm: ArrayLike<Pt>, w: number, h: number): Face
 }
 
 let landmarker: Promise<FaceLandmarker> | undefined;
+/** Faces found per detector call (per tile when searching a group photo). */
+const MAX_FACES = 12;
 
 /** Load once. `wasmBase` holds vision_wasm_internal.{js,wasm}; `modelUrl` is face_landmarker.task. */
 export function loadFaceLandmarker(wasmBase: string, modelUrl: string): Promise<FaceLandmarker> {
@@ -42,7 +45,7 @@ export function loadFaceLandmarker(wasmBase: string, modelUrl: string): Promise<
     return FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
       runningMode: 'IMAGE',
-      numFaces: 3,
+      numFaces: MAX_FACES,
     });
   })();
   landmarker.catch(() => { landmarker = undefined; }); // allow a retry after a failed download
@@ -57,4 +60,90 @@ export async function detectFace(image: ImageBitmap | HTMLCanvasElement, wasmBas
   if (!faces.length) return null;
   faces.sort((a, b) => (b.right.x - b.left.x) - (a.right.x - a.left.x));
   return { face: faces[0]!, count: faces.length };
+}
+
+// ---- Every face in a photo (auto redact) ----
+
+/**
+ * Square tiles of side `tile`, overlapping by a quarter, covering a w×h image (edge tiles are moved
+ * inside rather than cut). The detector looks at a whole input at low resolution, so small faces in a
+ * group photo are only found on tiles.
+ */
+export function faceTiles(w: number, h: number, tile: number): Rect[] {
+  const side = Math.min(tile, w, h), step = side * 0.75;
+  const starts = (len: number) => {
+    const n = Math.max(1, Math.ceil((len - side) / step) + 1);
+    return Array.from({ length: n }, (_, i) => (n === 1 ? 0 : Math.round((i * (len - side)) / (n - 1))));
+  };
+  return starts(h).flatMap((y) => starts(w).map((x) => ({ x, y, w: side, h: side })));
+}
+
+/** Bounds of normalised landmarks of a tile at `t`, in image pixels. */
+export function landmarkBox(lm: ArrayLike<Pt>, t: Rect): Rect {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < lm.length; i++) {
+    const p = lm[i]!;
+    x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+  }
+  return { x: t.x + x0 * t.w, y: t.y + y0 * t.h, w: (x1 - x0) * t.w, h: (y1 - y0) * t.h };
+}
+
+/** Grow a face-mesh box to cover the whole head (hair above, ears at the sides), inside the image. */
+export function padFaceBox(b: Rect, W: number, H: number): Rect {
+  const x0 = Math.max(0, b.x - b.w * 0.15), x1 = Math.min(W, b.x + b.w * 1.15);
+  const y0 = Math.max(0, b.y - b.h * 0.3), y1 = Math.min(H, b.y + b.h * 1.08);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Intersection of two boxes as a share of the smaller one (0–1). */
+export const overlap = (a: Rect, b: Rect) => {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? (w * h) / Math.min(a.w * a.h, b.w * b.h) : 0;
+};
+
+/**
+ * One box per face: the same face found on several tiles (or a tile and the whole image) is kept once,
+ * as its largest box. Boxes overlap when their intersection covers half of the smaller one.
+ */
+export function mergeFaceBoxes(boxes: Rect[]): Rect[] {
+  const out: Rect[] = [];
+  for (const b of [...boxes].sort((p, q) => q.w * q.h - p.w * p.h)) if (!out.some((o) => overlap(o, b) > 0.5)) out.push(b);
+  return out.sort((p, q) => p.y - q.y || p.x - q.x);
+}
+
+/** Longest side the detector gets for one input; tiles are scaled down to this. */
+const DETECT_MAX = 1024;
+/**
+ * Smallest tile. The detector finds faces down to roughly a sixth of its input, so this sets the smallest
+ * face found (about 45 px). A 12 MP photo takes about 200 tiles, a few seconds.
+ */
+const MIN_TILE = 256;
+
+/**
+ * Head boxes (padded face meshes) of every face in `image`, in its pixels: the whole image, then tiles
+ * of half its short side, a quarter, … down to MIN_TILE, so small faces in group photos are found.
+ * `onStep` reports progress and gives the UI a chance to paint between tiles.
+ */
+export async function detectFaces(
+  image: ImageBitmap | HTMLCanvasElement, wasmBase: string, modelUrl: string,
+  onStep?: (done: number, total: number) => void,
+): Promise<Rect[]> {
+  const fl = await loadFaceLandmarker(wasmBase, modelUrl);
+  const W = image.width, H = image.height, short = Math.min(W, H);
+  const tiles: Rect[] = [{ x: 0, y: 0, w: W, h: H }];
+  for (let side = short / 2; side >= MIN_TILE; side /= 2) tiles.push(...faceTiles(W, H, side));
+  const boxes: Rect[] = [];
+  for (let i = 0; i < tiles.length; i++) {
+    const t = tiles[i]!;
+    const k = Math.min(1, DETECT_MAX / Math.max(t.w, t.h));
+    const c = new OffscreenCanvas(Math.max(1, Math.round(t.w * k)), Math.max(1, Math.round(t.h * k)));
+    const g = c.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(image, t.x, t.y, t.w, t.h, 0, 0, c.width, c.height);
+    const res = fl.detect(g.getImageData(0, 0, c.width, c.height));
+    for (const lm of res.faceLandmarks) boxes.push(padFaceBox(landmarkBox(lm, t), W, H));
+    onStep?.(i + 1, tiles.length);
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  return mergeFaceBoxes(boxes);
 }

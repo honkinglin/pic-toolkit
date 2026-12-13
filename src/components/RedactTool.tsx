@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Loader2, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
+import { Download, Loader2, ScanFace, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import {
-  applyRedactions, dragRect, encodeBitmap, IDENTITY, loadImage, normalizeRect, orientToCanvas, replaceExtension,
+  applyRedactions, detectFaces, dragRect, overlap, encodeBitmap, IDENTITY, loadImage, normalizeRect, orientToCanvas, replaceExtension,
   type Handle, type LoadedImage, type OutputFormat, type Rect, type RedactStyle,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -15,6 +15,8 @@ const STYLES: RedactStyle[] = ['mosaic', 'blur', 'solid'];
 const COLORS = ['#000000', '#ffffff', '#9ca3af'];
 const HANDLES: Exclude<Handle, 'move'>[] = ['nw', 'ne', 'se', 'sw'];
 const PREVIEW_MAX = 1600;
+const MEDIAPIPE_WASM = import.meta.env.PUBLIC_MEDIAPIPE_WASM as string;
+const FACE_MODEL = '/models/face_landmarker-v1.task';
 
 const formatOf = (f: File): Fmt => (f.type === 'image/jpeg' ? 'jpeg' : f.type === 'image/webp' ? 'webp' : 'png');
 
@@ -30,6 +32,8 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
   const [format, setFormat] = useState<Fmt>('png');
   const [quality, setQuality] = useState(90);
   const [busy, setBusy] = useState(false);
+  /** Face search: running (with progress), or its outcome for the last image. */
+  const [faces, setFaces] = useState<{ state: 'idle' | 'running' | 'done' | 'failed'; found: number; done: number; total: number }>({ state: 'idle', found: 0, done: 0, total: 0 });
   const preview = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ mode: 'new' | Handle; i: number; start: Rect; x: number; y: number; scale: number; ox: number; oy: number; before: Rect[] } | null>(null);
   useEngine(format);
@@ -56,6 +60,7 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
     const f = files[0]!;
     setImg(await loadImage(f));
     setFile(f); setRegions([]); setHistory([]); setSel(null); setFormat(formatOf(f));
+    setFaces({ state: 'idle', found: 0, done: 0, total: 0 });
   };
 
   const commit = useCallback((next: Rect[], before: Rect[]) => { setHistory((h) => [...h.slice(-49), before]); setRegions(next); }, []);
@@ -117,6 +122,22 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
     if (r && (r.x !== d.start.x || r.y !== d.start.y || r.w !== d.start.w || r.h !== d.start.h || d.mode === 'new')) commit(regions, d.before);
   };
 
+  /** Add a box over every face not already covered by one. */
+  const findFaces = async () => {
+    if (!base || faces.state === 'running') return;
+    setFaces({ state: 'running', found: 0, done: 0, total: 0 });
+    try {
+      const found = await detectFaces(base, MEDIAPIPE_WASM, FACE_MODEL, (done, total) => setFaces((f) => ({ ...f, done, total })));
+      // Faces already under a box (drawn by hand or found before) keep that box.
+      const added = found.filter((b) => !regions.some((r) => overlap(r, b) > 0.5));
+      if (added.length) { commit([...regions, ...added], regions); setSel(null); }
+      setFaces({ state: 'done', found: found.length, done: 0, total: 0 });
+    } catch (e) {
+      console.error(e);
+      setFaces({ state: 'failed', found: 0, done: 0, total: 0 });
+    }
+  };
+
   const exportIt = async () => {
     if (!base || !file) return;
     setBusy(true);
@@ -162,6 +183,12 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
 
       <aside className="panel" aria-label={ui.settings}>
         <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
+        <button className="btn wide" disabled={faces.state === 'running'} onClick={() => void findFaces()}>
+          {faces.state === 'running' ? <Loader2 className="spin" size={17} /> : <ScanFace size={17} />}
+          {faces.state === 'running' && faces.total ? ui.rdFacesProgress.replace('{done}', String(faces.done)).replace('{total}', String(faces.total)) : ui.rdFaces}
+        </button>
+        {faces.state === 'done' && <p className="hint" role="status">{faces.found ? ui.rdFacesFound.replace('{n}', String(faces.found)) : ui.rdFacesNone}</p>}
+        {faces.state === 'failed' && <p className="hint bad" role="status">{ui.rdFacesFailed}</p>}
         <div className="field">
           <span className="lbl" id="rs">{ui.rdStyle}</span>
           <div className="seg" role="radiogroup" aria-labelledby="rs">

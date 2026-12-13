@@ -51,7 +51,7 @@
 | ✅ Grid splitter | 3×3 and other grids up to 10×10 with exactly equal square pieces and a movable frame, long image → pages (3:4, 9:16, 4:5, 1:1), ZIP or Web Share (save to Photos on phones). |
 | 📝 Color picker / palette extractor | |
 | ✅ Photo metadata (privacy) | reads EXIF/GPS/XMP/IPTC/comments/extra images from JPEG, PNG, WebP, HEIC, AVIF; strips them losslessly (segments dropped, HEIC/AVIF items zeroed in place), keeps orientation and color profile. Verified against Apple ImageIO. |
-| ✅ Blur & redact | mosaic, blur (block average + smooth upscale, so detail is destroyed, not just softened) or solid box; draw/move/resize boxes, undo, keyboard delete; exported image carries no metadata. 📝 Auto-detect faces, text and QR codes to redact |
+| ✅ Blur & redact | mosaic, blur (block average + smooth upscale, so detail is destroyed, not just softened) or solid box; draw/move/resize boxes, undo, keyboard delete; exported image carries no metadata. Find faces: MediaPipe Face Landmarker (already self-hosted for ID photos) on the whole image and on overlapping tiles (½, ¼, … of the short side, down to 256 px; ~45 px faces) so small faces in group photos are found; face meshes padded to the head, duplicates merged; boxes stay editable. 📝 Auto-detect text and QR codes, a dedicated long-range face detector for crowds |
 | 📝 Base64 ⇄ image, data-URI | |
 | 📝 `.icns` (macOS) and `.ico` (Windows) with full size ladders, Electron/Tauri icon pack | desktop app icons |
 | 📝 Image diff / compare slider | |
@@ -61,7 +61,6 @@
 - ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts.
 - 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
 - ✅ **Object eraser**: MI-GAN 512 Places2 "pipeline v2" ONNX export (MIT, 28 MB, self-hosted in two parts) on ONNX Runtime Web in a worker. Brush strokes on a preview-size layer; each stroke is erased on release, sending only the strokes' area plus context at full resolution (the model crops and resizes internally); hole grown a few pixels so object edges don't leave a halo. Undo (per-area patches), restore, hold-to-compare, export keeping the original format. 📝 Brush/rectangle/lasso modes, zoom for small details, a bigger model (LaMa) as an option for large areas
-- 📝 Auto face blur in the redact tool
 - 💡 Optional self-hosted API mode for heavy models
 
 ## ID photo – next steps / 证件照后续

@@ -450,7 +450,12 @@
     "erCount": "{n} edits",
     "erWaitModel": "Model downloading, you can start painting",
     "erModelProgress": "Model {loaded} / {total} MB",
-    "erTip": "Several small strokes work better than one big one. Not happy? Undo and paint again."
+    "erTip": "Several small strokes work better than one big one. Not happy? Undo and paint again.",
+    "rdFaces": "Find faces",
+    "rdFacesProgress": "Searching {done}/{total}",
+    "rdFacesFound": "Found {n} faces and added a box over each. Move, resize or delete them as needed.",
+    "rdFacesNone": "No faces found. Profiles, tiny or covered faces can be missed; draw boxes by hand.",
+    "rdFacesFailed": "Couldn't load face detection. Check your connection and retry."
   },
   "footer": {
     "oss": "Open source · MIT"

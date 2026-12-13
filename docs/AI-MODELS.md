@@ -43,7 +43,7 @@ Run with ONNX Runtime Web directly (`src/core/ocr.worker.ts`, WASM), not through
 
 Run with ONNX Runtime Web (`src/core/inpaint.worker.ts`, WASM), downloaded through `fetchModelFile` like the OCR models. At 26.8 MiB the file is over static-host limits, so the site serves it as `migan_pipeline_v2.onnx.0` and `.1` (16 MiB parts, `MODEL_PART` in `scripts/models.mjs`); `fetchModelFile` falls back to the parts on a host that has no whole file. LaMa (Apache-2.0, ~200 MB) would fill large areas better but is too big to download in a browser tool.
 
-## Face landmarks (ID photo maker)
+## Face landmarks (ID photo maker, blur & redact)
 | Model | License | Size | Hosting |
 |---|---|---|---|
 | MediaPipe Face Landmarker (`face_landmarker.task`, float16 v1) | Apache-2.0 | 3.7 MB | In the repo: `public/models/face_landmarker-v1.task` (SHA-256 `64184e22…bc9ff`) |

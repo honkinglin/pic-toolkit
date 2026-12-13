@@ -450,7 +450,12 @@
     "erCount": "已消除 {n} 处",
     "erWaitModel": "模型下载中，可以先涂抹",
     "erModelProgress": "模型 {loaded} / {total} MB",
-    "erTip": "多次小范围涂抹比一次涂一大片效果好；不满意可以撤销后重涂。"
+    "erTip": "多次小范围涂抹比一次涂一大片效果好；不满意可以撤销后重涂。",
+    "rdFaces": "自动识别人脸",
+    "rdFacesProgress": "识别中 {done}/{total}",
+    "rdFacesFound": "找到 {n} 张人脸，已加上打码框，可以拖动调整或删掉。",
+    "rdFacesNone": "没有找到人脸。侧脸、很小或被遮挡的脸可能识别不到，可以手动框选。",
+    "rdFacesFailed": "人脸识别加载失败，请检查网络后重试。"
   },
   "footer": {
     "oss": "开源 · MIT"
