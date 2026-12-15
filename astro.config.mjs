@@ -129,6 +129,8 @@ export default defineConfig({
       'import.meta.env.PUBLIC_ORT_PARTS': JSON.stringify(ORT_PARTS),
       'import.meta.env.PUBLIC_MODEL_HOST': JSON.stringify(MODELS_BASE),
     },
+    // gifenc's package.json points Node at a CommonJS build whose named exports Node can't see; bundle its ESM build for SSR.
+    ssr: { noExternal: ['gifenc'] },
     optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web', 'libheif-js', 'pdfjs-dist', '@mediapipe/tasks-vision', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
     worker: { format: 'es' },
   },

@@ -84,6 +84,11 @@
       "short": "Backgrounds, corners, window frames",
       "desc": "Put a screenshot on a gradient background with rounded corners, a shadow and a Mac window frame, ready for social posts and docs. Everything stays on your device."
     },
+    "gif": {
+      "name": "GIF Maker & Tools",
+      "short": "Make, split and compress GIFs",
+      "desc": "Turn images into an animated GIF, split a GIF into PNG frames, or compress it by shrinking, reducing colors and dropping frames. Everything stays on your device."
+    },
     "pdf": {
       "name": "Images to PDF",
       "short": "JPG, PNG → one PDF",
@@ -473,7 +478,33 @@
     "btShadow_strong": "Strong",
     "btAuto": "Auto",
     "btCopy": "Copy image",
-    "btCopyFailed": "Couldn't copy, use Download instead"
+    "btCopyFailed": "Couldn't copy, use Download instead",
+    "gfMode": "Mode",
+    "gf_make": "Make GIF",
+    "gf_split": "Split frames",
+    "gf_compress": "Compress GIF",
+    "gfPickGif": "Choose an animated GIF",
+    "gfNeedGif": "Please choose a GIF file.",
+    "gfFailed": "Couldn't process it: the file may be damaged or the animation too large.",
+    "gfWorking": "Making GIF…",
+    "gfOrder": "Frame order",
+    "gfEarlier": "Move earlier",
+    "gfLater": "Move later",
+    "gfDelay": "Frame duration",
+    "gfSize": "Longest side (px)",
+    "gfBg": "Fill color",
+    "gfColors": "Colors",
+    "gfLoop": "Loop forever",
+    "gfInfo": "{w}×{h} · {n} frames · {s} s",
+    "gfDownload": "Download GIF",
+    "gfFrameHint": "Click a frame to download it as PNG.",
+    "gfZip": "Download all frames (ZIP, {n} PNGs)",
+    "gfScale": "Scale",
+    "gfSkip": "Drop frames",
+    "gfSkipNone": "Keep all",
+    "gfSkipN": "Keep 1 in {n}",
+    "gfSaved": "{from} → {to}, {pct}% smaller",
+    "gfBigger": "Not smaller. Try fewer colors, a smaller size or dropping frames."
   },
   "footer": {
     "oss": "Open source · MIT"

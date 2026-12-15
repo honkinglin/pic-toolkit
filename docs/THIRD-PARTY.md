@@ -11,6 +11,8 @@ PicToolkit is MIT-licensed. It bundles these libraries under their own licenses:
 | [pdf-lib](https://github.com/Hopding/pdf-lib) | MIT | images to PDF |
 | [imagetracerjs](https://github.com/jankovicsandras/imagetracerjs) | Unlicense | PNG to SVG |
 | [fflate](https://github.com/101arrowz/fflate) | MIT | ZIP downloads |
+| [gifenc](https://github.com/mattdesl/gifenc) | MIT | GIF encoding |
+| [gifuct-js](https://github.com/matt-way/gifuct-js) | MIT | GIF decoding |
 | [Transformers.js](https://github.com/huggingface/transformers.js) + ONNX Runtime Web | Apache-2.0 / MIT | AI background removal (models: see [AI-MODELS.md](AI-MODELS.md)) |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | OCR and object eraser (runs those models directly) |
 | [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN) model (Picsart AI Research), ONNX export [`andraniksargsyan/migan`](https://huggingface.co/andraniksargsyan/migan) | MIT | object eraser (downloaded at runtime, see [AI-MODELS.md](AI-MODELS.md)) |

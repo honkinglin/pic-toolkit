@@ -84,6 +84,11 @@
       "short": "背景、圆角、窗口边框",
       "desc": "给截图加渐变背景、圆角、阴影和 Mac 窗口边框，一键做出适合发朋友圈、小红书、推特的配图。全部在本机处理。"
     },
+    "gif": {
+      "name": "GIF 动图工具",
+      "short": "制作、拆帧、压缩 GIF",
+      "desc": "把多张图片做成 GIF 动图，把 GIF 拆成单帧 PNG，或缩小尺寸、减少颜色和帧数来压缩 GIF。全部在本机处理，不会上传。"
+    },
     "pdf": {
       "name": "图片转 PDF",
       "short": "JPG、PNG 合成一个 PDF",
@@ -473,7 +478,33 @@
     "btShadow_strong": "明显",
     "btAuto": "自动",
     "btCopy": "复制图片",
-    "btCopyFailed": "复制失败，请改用下载"
+    "btCopyFailed": "复制失败，请改用下载",
+    "gfMode": "模式",
+    "gf_make": "制作 GIF",
+    "gf_split": "拆成单帧",
+    "gf_compress": "压缩 GIF",
+    "gfPickGif": "选择 GIF 动图",
+    "gfNeedGif": "请选择 GIF 动图文件。",
+    "gfFailed": "处理失败：文件可能已损坏，或动图太大。",
+    "gfWorking": "正在生成 GIF…",
+    "gfOrder": "帧顺序",
+    "gfEarlier": "往前移",
+    "gfLater": "往后移",
+    "gfDelay": "每帧时长",
+    "gfSize": "最长边（像素）",
+    "gfBg": "留白颜色",
+    "gfColors": "颜色数",
+    "gfLoop": "循环播放",
+    "gfInfo": "{w}×{h} · {n} 帧 · {s} 秒",
+    "gfDownload": "下载 GIF",
+    "gfFrameHint": "点击任意一帧可单独下载 PNG。",
+    "gfZip": "下载全部帧（ZIP，{n} 张 PNG）",
+    "gfScale": "缩放",
+    "gfSkip": "抽帧",
+    "gfSkipNone": "保留全部",
+    "gfSkipN": "每 {n} 帧留 1",
+    "gfSaved": "{from} → {to}，减少 {pct}%",
+    "gfBigger": "压缩后没有变小，可以降低颜色数、缩小尺寸或抽帧。"
   },
   "footer": {
     "oss": "开源 · MIT"
