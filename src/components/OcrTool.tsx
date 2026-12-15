@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, CloudDownload, Copy, Download, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { joinParagraph, linesToText, Ocr, OCR_MODEL_MB, prepareSource, replaceExtension, type OcrLine } from '@core';
 import Dropzone from './Dropzone';
+import { copyText } from '../lib/copy';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
@@ -75,15 +76,7 @@ export default function OcrTool({ ui }: { ui: Dict['ui'] }) {
   };
 
   const flash = (what: 'all' | 'line') => { setCopied(what); setTimeout(() => setCopied((c) => (c === what ? null : c)), 1500); };
-  const copy = async (s: string, what: 'all' | 'line') => {
-    try { await navigator.clipboard.writeText(s); flash(what); return; } catch { /* permission denied or no async clipboard: fall back */ }
-    const ta = document.createElement('textarea');
-    ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    document.body.append(ta); ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    if (ok) flash(what);
-  };
+  const copy = async (s: string, what: 'all' | 'line') => { if (await copyText(s)) flash(what); };
 
   const pickLine = (i: number) => { setSel(i); void copy(lines[i]!.text, 'line'); };
 

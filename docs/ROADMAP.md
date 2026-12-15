@@ -49,10 +49,10 @@
 | ✅ Watermark | text or logo, 9 positions or tiled, size/opacity/rotation/spacing relative to each image, batch ZIP export keeping original formats. 📝 Multi-line text, custom fonts, batch rename |
 | ✅ Screenshot beautifier | gradient/solid/transparent background, padding, rounded corners, soft/strong shadow, Mac window or browser frame (light/dark), aspect ratios 1:1, 4:3, 16:9, 9:16, 4:5; sizes scale with the screenshot so every capture looks the same; output capped at 16.7 MP (Safari); PNG/JPG/WebP or copy to clipboard. 📝 Image background (blurred wallpaper), tilt/3D, annotations (arrows, text, highlight), device mockups |
 | ✅ Grid splitter | 3×3 and other grids up to 10×10 with exactly equal square pieces and a movable frame, long image → pages (3:4, 9:16, 4:5, 1:1), ZIP or Web Share (save to Photos on phones). |
-| 📝 Color picker / palette extractor | |
+| ✅ Color picker / palette extractor | loupe on the full-resolution pixels, click to keep (16), EyeDropper API where available; palette by a variance-split median cut (cuts where the two halves separate best, so small distinct colors survive) on a ≤200 px copy, with each color's share; HEX/RGB/HSL, CSS variables, palette PNG. 📝 Contrast checker, named colors, Tailwind/ASE export |
 | ✅ Photo metadata (privacy) | reads EXIF/GPS/XMP/IPTC/comments/extra images from JPEG, PNG, WebP, HEIC, AVIF; strips them losslessly (segments dropped, HEIC/AVIF items zeroed in place), keeps orientation and color profile. Verified against Apple ImageIO. |
 | ✅ Blur & redact | mosaic, blur (block average + smooth upscale, so detail is destroyed, not just softened) or solid box; draw/move/resize boxes, undo, keyboard delete; exported image carries no metadata. Find faces: MediaPipe Face Landmarker (already self-hosted for ID photos) on the whole image and on overlapping tiles (½, ¼, … of the short side, down to 256 px; ~45 px faces) so small faces in group photos are found; face meshes padded to the head, duplicates merged; boxes stay editable. 📝 Auto-detect text and QR codes, a dedicated long-range face detector for crowds |
-| 📝 Base64 ⇄ image, data-URI | |
+| ✅ Base64 ⇄ image, data-URI | image → data URI / Base64 / HTML / CSS / Markdown (original bytes, type sniffed); Base64 → image accepts data URIs, bare, quoted, `url(...)`, line-wrapped and URL-safe input, type from magic bytes. |
 | 📝 `.icns` (macOS) and `.ico` (Windows) with full size ladders, Electron/Tauri icon pack | desktop app icons |
 | 📝 Image diff / compare slider | |
 

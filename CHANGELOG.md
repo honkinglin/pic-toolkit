@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Color picker & palette**: hover with a magnifier to read any pixel, click to keep colors, pick from anywhere on screen (EyeDropper, Chrome/Edge), and get the image's dominant colors with their share. HEX/RGB/HSL, copy all, CSS variables, palette image.
+- **Image ⇄ Base64**: an image to Base64, data URI, HTML, CSS or Markdown; or paste Base64 / a data URI (also bare, URL-safe or line-wrapped) to preview and download the image, with its type detected from the bytes.
 - **GIF tools**: make an animated GIF from images (order, frame duration, size, fill color, colors, loop), split a GIF into PNG frames (one or all as ZIP), and compress a GIF (scale, colors, drop frames) with a before/after size. Runs in a worker.
 - **Screenshot beautifier**: put a screenshot on a gradient or solid background with rounded corners, a shadow and a Mac window or browser frame (light or dark), at a fixed aspect ratio if needed (1:1, 4:3, 16:9, 9:16, 4:5). Download as PNG/JPG/WebP or copy to the clipboard.
 - **Blur & redact: find faces**: one click adds a box over every face, small faces in group photos included (MediaPipe, runs locally; boxes can be moved, resized or deleted).

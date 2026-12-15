@@ -1,9 +1,9 @@
-import { AppWindow, Brush, Contact, EyeOff, Grid3x3, MapPinOff, ScanLine, ScanText, ArrowRightLeft, Crop, Eraser, FileImage, FileText, Film, LayoutGrid, Minimize2, Scaling, Sparkles, Spline, Stamp, type LucideProps } from 'lucide-react';
+import { AppWindow, Brush, Contact, EyeOff, Grid3x3, MapPinOff, Pipette, ScanLine, ScanText, ArrowRightLeft, Binary, Crop, Eraser, FileImage, FileText, Film, LayoutGrid, Minimize2, Scaling, Sparkles, Spline, Stamp, type LucideProps } from 'lucide-react';
 import type { AnyToolId } from '../i18n';
 
 const MAP = {
   convert: ArrowRightLeft, compress: Minimize2, resize: Scaling, icons: AppWindow,
-  vectorize: Spline, crop: Crop, bgremove: Eraser, erase: Brush, merge: LayoutGrid, watermark: Stamp, beautify: Sparkles, gif: Film, exif: MapPinOff, redact: EyeOff, grid: Grid3x3, scan: ScanLine, ocr: ScanText, pdf: FileText, 'pdf-to-image': FileImage, 'id-photo': Contact,
+  vectorize: Spline, crop: Crop, bgremove: Eraser, erase: Brush, merge: LayoutGrid, watermark: Stamp, beautify: Sparkles, gif: Film, color: Pipette, base64: Binary, exif: MapPinOff, redact: EyeOff, grid: Grid3x3, scan: ScanLine, ocr: ScanText, pdf: FileText, 'pdf-to-image': FileImage, 'id-photo': Contact,
 } as const;
 
 export default function ToolIcon({ id, ...p }: { id: AnyToolId } & LucideProps) {

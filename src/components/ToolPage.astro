@@ -19,6 +19,8 @@ import OcrTool from './OcrTool';
 import EraseTool from './EraseTool';
 import BeautifyTool from './BeautifyTool';
 import GifTool from './GifTool';
+import ColorTool from './ColorTool';
+import Base64Tool from './Base64Tool';
 import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
 import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
@@ -48,6 +50,8 @@ const meta = d.tools[tool];
       : tool === 'grid' ? <GridTool client:load ui={d.ui} />
       : tool === 'watermark' ? <WatermarkTool client:load ui={d.ui} />
       : tool === 'merge' ? <MergeTool client:load ui={d.ui} />
+      : tool === 'color' ? <ColorTool client:load ui={d.ui} />
+      : tool === 'base64' ? <Base64Tool client:load ui={d.ui} />
       : tool === 'gif' ? <GifTool client:load ui={d.ui} />
       : tool === 'beautify' ? <BeautifyTool client:load ui={d.ui} />
       : tool === 'erase' ? <EraseTool client:load ui={d.ui} />

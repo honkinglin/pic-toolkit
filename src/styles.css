@@ -395,6 +395,27 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .ex-explain p { margin: 0 0 8px; }
 .ex-explain b { color: var(--ink); }
 
+/* color picker */
+.cl-wrap { padding: 14px; }
+.cl-stage { position: relative; line-height: 0; }
+.cl-canvas { display: block; max-width: 100%; max-height: min(64vh, 600px); cursor: crosshair; touch-action: none; }
+.cl-loupe { position: absolute; z-index: 2; transform: translate(16px, 16px); display: grid; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px #0005; border: 2px solid #fff; pointer-events: none; line-height: 1.4; }
+.cl-loupe canvas { width: 110px; height: 110px; image-rendering: pixelated; }
+.cl-loupe span { padding: 3px 6px; font: 600 12px/1.4 ui-monospace, monospace; text-align: center; }
+.cl-list { display: grid; gap: 6px; margin-top: 8px; }
+.cl-chip { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px 6px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: 500 13px/1.3 ui-monospace, monospace; text-align: left; cursor: pointer; }
+.cl-chip:hover { border-color: var(--accent); }
+.cl-chip i { flex: 0 0 28px; height: 28px; border-radius: 7px; background: var(--c); box-shadow: inset 0 0 0 1px #0002; }
+.cl-chip span { flex: 1; } .cl-chip small { color: var(--muted); }
+.cl-row { display: flex; gap: 8px; margin-top: 8px; } .cl-row .btn { flex: 1; }
+.cl-bar { display: flex; height: 26px; margin-top: 10px; border-radius: 8px; overflow: hidden; }
+.cl-bar i { flex-basis: 0; min-width: 4px; }
+
+/* Base64 */
+.b64-preview { padding: 14px; } .b64-preview img { display: block; max-width: 100%; max-height: 360px; }
+.b64-text { width: 100%; min-height: 150px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 12.5px/1.5 ui-monospace, monospace; resize: vertical; word-break: break-all; }
+.b64-in { min-height: 200px; margin-top: 0; }
+
 /* GIF */
 .gf-modes { margin-bottom: 16px; max-width: 460px; }
 .gf-stage { position: relative; min-height: 260px; }

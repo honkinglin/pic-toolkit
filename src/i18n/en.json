@@ -89,6 +89,16 @@
       "short": "Make, split and compress GIFs",
       "desc": "Turn images into an animated GIF, split a GIF into PNG frames, or compress it by shrinking, reducing colors and dropping frames. Everything stays on your device."
     },
+    "color": {
+      "name": "Color Picker & Palette",
+      "short": "Pick colors, extract a palette",
+      "desc": "Pick the color of any pixel in an image and get its dominant color palette. Copy HEX, RGB or HSL, export CSS variables or a palette image. Everything stays on your device."
+    },
+    "base64": {
+      "name": "Image to Base64",
+      "short": "Image ⇄ Base64 / data URI",
+      "desc": "Convert an image to Base64, a data URI, or ready-to-paste HTML, CSS and Markdown, or turn Base64 back into an image you can download. Everything stays on your device."
+    },
     "pdf": {
       "name": "Images to PDF",
       "short": "JPG, PNG → one PDF",
@@ -504,7 +514,28 @@
     "gfSkipNone": "Keep all",
     "gfSkipN": "Keep 1 in {n}",
     "gfSaved": "{from} → {to}, {pct}% smaller",
-    "gfBigger": "Not smaller. Try fewer colors, a smaller size or dropping frames."
+    "gfBigger": "Not smaller. Try fewer colors, a smaller size or dropping frames.",
+    "clHint": "Move over the image to see pixel colors; click to keep one.",
+    "clCopyHint": "Click to copy",
+    "clPicked": "Picked colors",
+    "clNoPicks": "Click the image to pick a color.",
+    "clDropper": "Pick from screen",
+    "clPalette": "Palette",
+    "clCopyAll": "Copy all colors",
+    "clCopyCss": "Copy CSS variables",
+    "clSavePng": "Download palette image",
+    "b64_encode": "Image to Base64",
+    "b64_decode": "Base64 to image",
+    "b64Result": "Result",
+    "b64Sizes": "Image {file} → text {text}",
+    "b64Big": "Large image: Base64 is about a third bigger. Inline only small icons and images.",
+    "b64Copy": "Copy {what}",
+    "b64Txt": "Save as TXT",
+    "b64Paste": "Paste Base64 or a data:image/... URI here",
+    "b64DecodeHint": "The image type is detected automatically and previewed.",
+    "b64Err_empty": "Paste some Base64 first.",
+    "b64Err_invalid": "That isn't valid Base64. Check it was copied completely.",
+    "b64Err_notimage": "Decoded, but it isn't an image."
   },
   "footer": {
     "oss": "Open source · MIT"
