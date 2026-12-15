@@ -395,6 +395,13 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .ex-explain p { margin: 0 0 8px; }
 .ex-explain b { color: var(--ink); }
 
+/* screenshot beautifier */
+.bt-wrap { padding: 14px; }
+.bt-size { margin: -4px 0 0; font-size: 13px; color: var(--muted); }
+.bt-canvas { display: block; max-width: 100%; max-height: min(64vh, 600px); width: auto; height: auto; }
+.swatches.wrap { flex-wrap: wrap; }
+.sw-none { background: repeating-conic-gradient(#d8dbe0 0 25%, #fff 0 50%) 50% / 10px 10px; }
+
 /* object eraser */
 .er-wrap { position: relative; }
 .er-stage { cursor: none; }

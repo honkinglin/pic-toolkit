@@ -507,3 +507,41 @@ describe('finding every face', () => {
     expect(mergeFaceBoxes([part, other, big])).toEqual([big, other]);
   });
 });
+
+import { BEAUTIFY_DEFAULTS, beautifyLayout, beautifyScale, type BeautifyOptions } from '../src/core/beautify';
+
+describe('screenshot beautifier', () => {
+  const opt = (o: Partial<BeautifyOptions>): BeautifyOptions => ({ ...BEAUTIFY_DEFAULTS, ...o });
+
+  it('centres the window with padding relative to its size', () => {
+    const l = beautifyLayout(1000, 600, opt({ frame: 'none', padding: 10, aspect: 'auto', radius: 20 }));
+    expect(l.bar).toBe(0);
+    expect(l).toMatchObject({ width: 1200, height: 800, window: { x: 100, y: 100, w: 1000, h: 600 }, image: { x: 100, y: 100 }, radius: 20 });
+  });
+
+  it('adds a title bar that scales with the screenshot', () => {
+    const small = beautifyLayout(1000, 600, opt({ frame: 'macos', padding: 0 }));
+    const big = beautifyLayout(2000, 1200, opt({ frame: 'macos', padding: 0 }));
+    expect(small.bar).toBe(36);
+    expect(big.bar).toBe(72);
+    expect(small.image).toEqual({ x: 0, y: 36, w: 1000, h: 600 });
+    expect(small.window.h).toBe(636);
+    // Tiny screenshots still get a usable bar.
+    expect(beautifyLayout(300, 200, opt({ frame: 'macos' })).bar).toBe(20);
+  });
+
+  it('widens or heightens the canvas to the chosen aspect ratio', () => {
+    const sq = beautifyLayout(1000, 500, opt({ frame: 'none', padding: 0, aspect: '1:1' }));
+    expect([sq.width, sq.height]).toEqual([1000, 1000]);
+    expect(sq.window.y).toBe(250);
+    const wide = beautifyLayout(500, 1000, opt({ frame: 'none', padding: 0, aspect: '16:9' }));
+    expect([wide.width, wide.height]).toEqual([1778, 1000]);
+  });
+
+  it('caps the radius and the output size', () => {
+    expect(beautifyLayout(100, 40, opt({ frame: 'none', radius: 60 })).radius).toBe(6);
+    const huge = beautifyLayout(8000, 6000, opt({ padding: 20 }));
+    const k = beautifyScale(huge);
+    expect(huge.width * huge.height * k * k).toBeLessThanOrEqual(16_777_216 + 1);
+  });
+});

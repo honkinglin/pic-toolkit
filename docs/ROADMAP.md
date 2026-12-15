@@ -47,7 +47,7 @@
 | ✅ PDF → images | pdf.js (Apache-2.0, lazy-loaded; fonts, CMaps and codec WASM self-hosted under `/pdfjs/<version>/`). Page thumbnails, page picker and ranges, 72/150/300 DPI, PNG/JPG/WebP, password-protected PDFs, per-page or ZIP download, cancel. Pages rendered on the main thread, encoded in workers in parallel. |
 | 📝 GIF ↔ video frames, GIF maker, APNG/WebP animation | |
 | ✅ Watermark | text or logo, 9 positions or tiled, size/opacity/rotation/spacing relative to each image, batch ZIP export keeping original formats. 📝 Multi-line text, custom fonts, batch rename |
-| 📝 Round corners, padding, add background, shadow | great for app-icon prep |
+| ✅ Screenshot beautifier | gradient/solid/transparent background, padding, rounded corners, soft/strong shadow, Mac window or browser frame (light/dark), aspect ratios 1:1, 4:3, 16:9, 9:16, 4:5; sizes scale with the screenshot so every capture looks the same; output capped at 16.7 MP (Safari); PNG/JPG/WebP or copy to clipboard. 📝 Image background (blurred wallpaper), tilt/3D, annotations (arrows, text, highlight), device mockups |
 | ✅ Grid splitter | 3×3 and other grids up to 10×10 with exactly equal square pieces and a movable frame, long image → pages (3:4, 9:16, 4:5, 1:1), ZIP or Web Share (save to Photos on phones). |
 | 📝 Color picker / palette extractor | |
 | ✅ Photo metadata (privacy) | reads EXIF/GPS/XMP/IPTC/comments/extra images from JPEG, PNG, WebP, HEIC, AVIF; strips them losslessly (segments dropped, HEIC/AVIF items zeroed in place), keeps orientation and color profile. Verified against Apple ImageIO. |

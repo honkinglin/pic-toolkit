@@ -79,6 +79,11 @@
       "short": "文字或 Logo，批量处理",
       "desc": "一次给多张图片加文字或 Logo 水印。可放在角落或平铺，并调整大小、透明度和角度。"
     },
+    "beautify": {
+      "name": "截图美化",
+      "short": "背景、圆角、窗口边框",
+      "desc": "给截图加渐变背景、圆角、阴影和 Mac 窗口边框，一键做出适合发朋友圈、小红书、推特的配图。全部在本机处理。"
+    },
     "pdf": {
       "name": "图片转 PDF",
       "short": "JPG、PNG 合成一个 PDF",
@@ -455,7 +460,20 @@
     "rdFacesProgress": "识别中 {done}/{total}",
     "rdFacesFound": "找到 {n} 张人脸，已加上打码框，可以拖动调整或删掉。",
     "rdFacesNone": "没有找到人脸。侧脸、很小或被遮挡的脸可能识别不到，可以手动框选。",
-    "rdFacesFailed": "人脸识别加载失败，请检查网络后重试。"
+    "rdFacesFailed": "人脸识别加载失败，请检查网络后重试。",
+    "btBackground": "背景",
+    "btFrame": "窗口边框",
+    "bt_none": "无",
+    "bt_macos": "Mac 窗口",
+    "bt_browser": "浏览器",
+    "btDark": "深色边框",
+    "btRadius": "圆角",
+    "btShadow_none": "无",
+    "btShadow_soft": "柔和",
+    "btShadow_strong": "明显",
+    "btAuto": "自动",
+    "btCopy": "复制图片",
+    "btCopyFailed": "复制失败，请改用下载"
   },
   "footer": {
     "oss": "开源 · MIT"

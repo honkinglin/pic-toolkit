@@ -25,3 +25,4 @@ export * from './ocr';
 export * from './ocr-client';
 export * from './inpaint';
 export * from './inpaint-client';
+export * from './beautify';

@@ -23,6 +23,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | ID photo maker: camera or upload, passport/visa/1-inch sizes, background color, auto framing, print layout | ✅ |
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
+| Screenshot beautifier: gradient background, rounded corners, shadow, Mac/browser window frame, social aspect ratios, copy to clipboard | ✅ |
 | Remove photo metadata: see and strip GPS location, camera, owner, thumbnail (lossless, batch, HEIC too) | ✅ |
 | Blur & redact: mosaic, blur or solid box over faces, names, numbers; one-click face detection | ✅ |
 | Grid splitter: 3×3 and other grids, long image to pages, save to Photos on phones | ✅ |
