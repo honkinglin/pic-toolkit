@@ -22,7 +22,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "test": "vitest run",
+    "test": "vitest run --dir test",
+    "test:e2e": "playwright test",
     "check:core": "node scripts/check-core-boundary.mjs",
     "fetch-models": "node scripts/models.mjs"
   },
@@ -53,6 +54,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3",

@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
-import { CACHE_DIR, MODEL_FILES, MODEL_PART, MODEL_REV, fetchModels } from './scripts/models.mjs';
+import { CACHE_DIR, HOST_FILE_LIMIT, MODEL_FILES, MODEL_PART, MODEL_REV, fetchModels } from './scripts/models.mjs';
 
 // transformers.js loads ONNX Runtime's wasm itself (from jsDelivr, or from /ort/ below); the copy Vite
 // would bundle is never used.
@@ -100,7 +100,12 @@ const vendorAssets = {
         const src = join(CACHE_DIR, m.repo, 'resolve', 'main', m.file);
         if (!existsSync(src)) continue;
         const dest = new URL(`${MODELS_BASE.slice(1)}${m.repo}/resolve/main/${m.file}`, dir);
-        if (statSync(src).size <= MODEL_PART) { cpSync(src, dest); continue; }
+        if (!m.parts) {
+          // Loaded whole (transformers.js): splitting it would break it, so it has to fit the host limit.
+          if (statSync(src).size > HOST_FILE_LIMIT) throw new Error(`${m.repo}/${m.file} is over the host's 25 MiB limit and its loader can't read parts`);
+          cpSync(src, dest);
+          continue;
+        }
         const body = readFileSync(src);
         mkdirSync(new URL('.', dest), { recursive: true });
         for (let i = 0; i * MODEL_PART < body.length; i++) writeFileSync(`${dest.pathname}.${i}`, body.subarray(i * MODEL_PART, (i + 1) * MODEL_PART));

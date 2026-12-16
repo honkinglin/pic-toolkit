@@ -41,6 +41,7 @@ pnpm install
 pnpm dev     # http://localhost:4321
 pnpm test
 pnpm build
+pnpm test:e2e   # 在构建结果上逐个工具做浏览器冒烟测试（使用本机的 Chrome）
 ```
 
 ## 参与贡献

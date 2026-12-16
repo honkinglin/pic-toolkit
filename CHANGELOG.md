@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Browser smoke tests** (Playwright, `pnpm test:e2e`, in CI): every tool page opens, and each tool is run once on a generated input and its download checked (format, size, contents), with all external hosts blocked so the self-hosted AI models are what's tested.
 - **AI upscaler**: 2× "faithful" (8 MB model) or 4× "enhance" (50 MB, sharper for blurry or compressed photos) with Swin2SR, on WebGPU where available (CPU fallback offers 2×). Seamless tiling with progress and time left, cancel, drag-to-compare with a plain resize, 100% view, PNG/JPG/WebP export. Models self-hosted like the others.
 - **Color picker & palette**: hover with a magnifier to read any pixel, click to keep colors, pick from anywhere on screen (EyeDropper, Chrome/Edge), and get the image's dominant colors with their share. HEX/RGB/HSL, copy all, CSS variables, palette image.
 - **Image ⇄ Base64**: an image to Base64, data URI, HTML, CSS or Markdown; or paste Base64 / a data URI (also bare, URL-safe or line-wrapped) to preview and download the image, with its type detected from the bytes.
@@ -30,6 +31,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- Background removal and ID photos failed where Hugging Face is unreachable: since the object eraser, the site's own copy of MODNet was published only in parts, which transformers.js can't read. Only models loaded through our own downloader are split now, the build fails if any other file is over the host limit, and model URLs moved to `/models/hf/r2/` so no cached 404 is reused.
 - The camera was blocked on the live site by the `Permissions-Policy` header; it now allows the site itself (`camera=(self)`).
 
 ## [0.1.0] - 2026-12-10

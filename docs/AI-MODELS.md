@@ -41,7 +41,7 @@ Run with ONNX Runtime Web directly (`src/core/ocr.worker.ts`, WASM), not through
 |---|---|---|---|
 | MI-GAN 512 Places2 (Picsart AI Research), [`andraniksargsyan/migan`](https://huggingface.co/andraniksargsyan/migan) `migan_pipeline_v2.onnx` | MIT | 28 MB | uint8 RGB `image` [1,3,H,W] + uint8 `mask` [1,1,H,W] (0 = fill, 255 = keep) → `result`, same size. Crops around the hole and resizes to 512 inside the graph. |
 
-Run with ONNX Runtime Web (`src/core/inpaint.worker.ts`, WASM), downloaded through `fetchModelFile` like the OCR models. At 26.8 MiB the file is over static-host limits, so the site serves it as `migan_pipeline_v2.onnx.0` and `.1` (16 MiB parts, `MODEL_PART` in `scripts/models.mjs`); `fetchModelFile` falls back to the parts on a host that has no whole file. LaMa (Apache-2.0, ~200 MB) would fill large areas better but is too big to download in a browser tool.
+Run with ONNX Runtime Web (`src/core/inpaint.worker.ts`, WASM), downloaded through `fetchModelFile` like the OCR models. At 26.8 MiB the file is over static-host limits, so the site serves it as `migan_pipeline_v2.onnx.0` and `.1` (16 MiB parts, `MODEL_PART` in `scripts/models.mjs`); `fetchModelFile` falls back to the parts on a host that has no whole file. Only files marked `parts: true` in `scripts/models.mjs` are split: transformers.js (MODNet) fetches whole files, so the build refuses any unsplit file over 25 MiB. LaMa (Apache-2.0, ~200 MB) would fill large areas better but is too big to download in a browser tool.
 
 ## Upscaling (AI upscaler)
 | Model | License | Size | Notes |

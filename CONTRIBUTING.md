@@ -6,8 +6,12 @@ Thanks for helping! 谢谢参与！
 ```bash
 pnpm install
 pnpm dev
-pnpm test && pnpm typecheck && pnpm build   # must pass before a PR
+pnpm test && pnpm typecheck && pnpm build && pnpm test:e2e   # must pass before a PR
 ```
+
+Browser tests live in `e2e/` (Playwright, one test per tool, run against `dist/`). They block every
+request that isn't to the site itself, so the AI tools must load from the self-hosted copies. A new
+tool needs a test there: generate its input with `makeImage` instead of adding binary fixtures.
 
 ## Ways to contribute
 - **Translate** – copy `src/i18n/en.json` to `<locale>.json`, register it in `i18n/index.ts` and add a `pages/<locale>/` folder.

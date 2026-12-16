@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** Bump `rev` (a short tag in the URL) whenever a file changes: the files are cached as immutable. */
-export const MODEL_REV = 'r1';
+export const MODEL_REV = 'r2'; // r2: MODNet served whole again (r1 had it only in parts, which transformers.js can't read)
 export const MODEL_FILES = [
   // MODNet (Apache-2.0), background removal and ID photos. Commit fa2fa546 of Xenova/modnet.
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'config.json', sha256: 'e144d8af9b1f09649785c77f592a76bbc69504ae02e43700663b2a9f00d9c8a2' },
@@ -18,16 +18,19 @@ export const MODEL_FILES = [
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_det_infer.onnx', sha256: 'd2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9' },
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx', sha256: '48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b' },
   // MI-GAN 512 Places2, "pipeline v2" export (MIT, Picsart AI Research), object eraser. 26.8 MiB: served in parts.
-  { repo: 'andraniksargsyan/migan', commit: '406830d0fa60666da0071c342ad2fbc8f30c5c64', file: 'migan_pipeline_v2.onnx', sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b' },
+  { repo: 'andraniksargsyan/migan', commit: '406830d0fa60666da0071c342ad2fbc8f30c5c64', file: 'migan_pipeline_v2.onnx', sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b', parts: true },
   // Swin2SR (Apache-2.0, Conde et al.; ONNX by Xenova), AI upscaling. Lightweight ×2 (fidelity) and
   // real-world ×4 (BSRGAN degradations, PSNR-trained). The ×4 file is 50.3 MiB: served in parts.
   { repo: 'Xenova/swin2SR-lightweight-x2-64', commit: '92a21aca5713f20faf9a87590cdfbdce2e34112c', file: 'onnx/model.onnx', sha256: 'c2abbfe0cc8e685b5e11964970f8ebe3d24072e904fd5545a30ac31ec1e110db' },
-  { repo: 'Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr', commit: 'd0e9926970c93e472ce2392373d72597fc849027', file: 'onnx/model.onnx', sha256: 'f496dc73dcc01d778b1a12eb4c4038d6b27cd1c0b5bcd4258455ed6d7816c835' },
+  { repo: 'Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr', commit: 'd0e9926970c93e472ce2392373d72597fc849027', file: 'onnx/model.onnx', sha256: 'f496dc73dcc01d778b1a12eb4c4038d6b27cd1c0b5bcd4258455ed6d7816c835', parts: true },
 ];
 
+/** Static hosts cap file size (Cloudflare Pages: 25 MiB). */
+export const HOST_FILE_LIMIT = 25 * 1024 * 1024;
 /**
- * Static hosts cap file size (Cloudflare Pages: 25 MiB), so a bigger file is published as parts
- * `<file>.0`, `<file>.1`, … of this size; the browser joins them (see fetchModelFile in src/core/ai-hosts.ts).
+ * Files marked `parts: true` are published as parts `<file>.0`, `<file>.1`, … of this size, which the
+ * browser joins (fetchModelFile in src/core/ai-hosts.ts). Only for files loaded through fetchModelFile:
+ * transformers.js (MODNet) fetches whole files, so its files are served whole and must fit the limit.
  */
 export const MODEL_PART = 16 * 1024 * 1024;
 

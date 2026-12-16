@@ -1,0 +1,61 @@
+// AI tools. The test page cannot reach Hugging Face or jsDelivr (see helpers.ts), so these also check
+// that ONNX Runtime and every model load from the site's own copies. Without WebGPU (headless, CI) the
+// models run on the CPU: slower, hence the longer timeouts.
+import { button, download, expect, fill, imageInfo, makeImage, openTool, panelButton, radio, test, ui, upload } from './helpers';
+
+test.describe.configure({ timeout: 240_000 });
+const AI = { timeout: 180_000 };
+
+test('background removal: cut-out PNG with transparency', async ({ page }) => {
+  await openTool(page, 'bgremove');
+  await upload(page, await makeImage(page, { w: 480, h: 360, type: 'image/jpeg' }));
+  await expect(panelButton(page, ui.download)).toBeEnabled(AI);
+  const f = await download(page, () => panelButton(page, ui.download).click());
+  const info = await imageInfo(page, f.buffer);
+  expect([info.type, info.width, info.height]).toEqual(['png', 480, 360]);
+});
+
+test('object eraser: a painted stroke is filled', async ({ page }) => {
+  await openTool(page, 'erase');
+  await upload(page, await makeImage(page, { w: 640, h: 480, type: 'image/jpeg' }));
+  const stage = page.locator('.er-stage');
+  const b = (await stage.boundingBox())!;
+  await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.75, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByText(fill(ui.erCount, { n: 1 }))).toBeVisible(AI);
+  const f = await download(page, () => panelButton(page, ui.download).click());
+  const info = await imageInfo(page, f.buffer);
+  expect([info.type, info.width, info.height]).toEqual(['jpeg', 640, 480]);
+});
+
+test('upscaler: ×2, and ×4 only with WebGPU', async ({ page }) => {
+  await openTool(page, 'upscale');
+  await upload(page, await makeImage(page, { w: 96, h: 64 }));
+  const gpu = await page.evaluate(async () => !!(await (navigator as unknown as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter().catch(() => null)));
+  if (!gpu) {
+    await expect(radio(page, /×4/)).toBeDisabled();
+    await expect(page.getByText(ui.upNoGpu)).toBeVisible();
+  }
+  await button(page, fill(ui.upStart, { f: 2 })).click();
+  await expect(page.locator('.up-after')).toBeVisible(AI);
+  const f = await download(page, () => panelButton(page, fill(ui.upDownload, { f: 2 })).click());
+  const info = await imageInfo(page, f.buffer);
+  expect([info.width, info.height]).toEqual([192, 128]);
+});
+
+test('OCR: reads printed text', async ({ page }) => {
+  await openTool(page, 'ocr');
+  await upload(page, await makeImage(page, { scene: 'text', w: 900, h: 200, text: 'Hello PicToolkit 2026' }));
+  const out = page.getByLabel(ui.ocrText);
+  await expect(out).toHaveValue(/Hello\s*PicToolkit\s*2026/i, AI);
+});
+
+test('ID photo: from an uploaded photo', async ({ page }) => {
+  await openTool(page, 'id-photo');
+  await upload(page, await makeImage(page, { w: 600, h: 800, type: 'image/jpeg' }));
+  await expect(panelButton(page, ui.downloadPhoto)).toBeEnabled(AI);
+  const f = await download(page, () => panelButton(page, ui.downloadPhoto).click());
+  expect((await imageInfo(page, f.buffer)).type).toBe('jpeg');
+});

@@ -32,7 +32,7 @@
 - 📝 Paste-from-clipboard, folder drop, persistent settings (localStorage)
 - 📝 Dark/light toggle, keyboard a11y audit, Lighthouse ≥ 95
 - 📝 PWA for the site itself (offline use)
-- 📝 Playwright e2e smoke tests
+- ✅ Playwright smoke tests: one per tool on the production build, external hosts blocked (tests the self-hosted AI fallback), in CI
 
 ## Phase 2 – Tool expansion / 工具扩展
 | Tool | Notes |
