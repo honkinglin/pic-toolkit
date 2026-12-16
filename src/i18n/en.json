@@ -69,6 +69,11 @@
       "short": "Brush away people & clutter",
       "desc": "Paint over people, objects, text or watermarks and AI fills in the background, at full resolution. The model runs in your browser; images are never uploaded."
     },
+    "upscale": {
+      "name": "AI Image Upscaler",
+      "short": "Upscale images 2× or 4×",
+      "desc": "Upscale small or blurry images 2× or 4× with AI for sharper detail: old photos, web images, screenshots. Runs in your browser; your images are never uploaded."
+    },
     "merge": {
       "name": "Merge Images",
       "short": "Long image, row or grid",
@@ -535,7 +540,31 @@
     "b64DecodeHint": "The image type is detected automatically and previewed.",
     "b64Err_empty": "Paste some Base64 first.",
     "b64Err_invalid": "That isn't valid Base64. Check it was copied completely.",
-    "b64Err_notimage": "Decoded, but it isn't an image."
+    "b64Err_notimage": "Decoded, but it isn't an image.",
+    "upFactor": "Scale",
+    "upFaithful": "Faithful",
+    "upEnhance": "Enhance",
+    "upFaithfulHint": "Natural detail, closest to the original, fast (8 MB model).",
+    "upEnhanceHint": "Sharper, best for blurry or compressed photos; smooths skin and fine texture a little (50 MB model).",
+    "upNoGpu": "This browser has no WebGPU, so the AI runs on the CPU and only ×2 is offered. Use a recent Chrome, Edge or Safari for ×4.",
+    "upShrink": "Large image: it is first reduced to {w}×{h} so the result isn't too big.",
+    "upStart": "Upscale ×{f}",
+    "upAgain": "Upscale again",
+    "upWorking": "Working…",
+    "upLoadingModel": "Loading the AI model…",
+    "upModelProgress": "Downloading model {loaded} / {total} MB",
+    "upStarting": "Starting…",
+    "upProgress": "Upscaling: tile {done} of {total}",
+    "upEta": "About {s} s left",
+    "upFailed": "Upscaling failed. Please try again.",
+    "upSize": "{w}×{h} → {ow}×{oh}",
+    "upDone": "{w}×{h} → {ow}×{oh} · {s} s",
+    "upBefore": "Plain resize",
+    "upAfter": "AI ×{f}",
+    "upCompareHint": "Drag across the image to compare a plain resize with the AI result; use the top-left button to see it at 100%.",
+    "upActual": "View at 100%",
+    "upFit": "Fit to window",
+    "upDownload": "Download ×{f} image"
   },
   "footer": {
     "oss": "Open source · MIT"

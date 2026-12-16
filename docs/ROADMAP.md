@@ -59,7 +59,8 @@
 ## Phase 3 – AI tools (local, opt-in download) / AI 工具
 - ✅ **Background removal** (transformers.js in a worker; MODNet + BiRefNet-lite, byte-level download progress, auto fallback; MODNet and ONNX Runtime also self-hosted; see `docs/AI-MODELS.md`). 📝 Brush to refine edges, batch mode
 - ✅ **ID photo maker**: camera capture (getUserMedia, framing guide, 3 s timer) or upload; MODNet cut-out; auto framing: chin/eyes from MediaPipe Face Landmarker, crown from the matte, silhouette fallback; China 1/2-inch, passport, ICAO 35×45, US 2×2, Canada, Japan, custom; white/blue/red/custom background; drag/zoom adjust; 300 DPI JPEG and 6-inch/A4 print layouts.
-- 📝 Upscaler (Real-ESRGAN / waifu2x WASM), denoise
+- ✅ **AI upscaler**: Swin2SR (Apache-2.0) on ONNX Runtime Web in a worker, WebGPU with WASM fallback. ×2 "faithful" (lightweight, 8 MB) and ×4 "enhance" (real-world BSRGAN-PSNR, 53 MB, self-hosted in parts; WebGPU only). Tiled with a 16 px margin (no seams), progress per tile with time left, cancel; drag-to-compare against a plain resize, 100% view; output capped at 16.7 MP (inputs reduced first). Speed test in `docs/AI-MODELS.md`. 📝 Face-aware restore (GFPGAN-class models are not MIT/Apache), denoise, batch, a faster ×4 model
+- 📝 Denoise
 - ✅ **Object eraser**: MI-GAN 512 Places2 "pipeline v2" ONNX export (MIT, 28 MB, self-hosted in two parts) on ONNX Runtime Web in a worker. Brush strokes on a preview-size layer; each stroke is erased on release, sending only the strokes' area plus context at full resolution (the model crops and resizes internally); hole grown a few pixels so object edges don't leave a halo. Undo (per-area patches), restore, hold-to-compare, export keeping the original format. 📝 Brush/rectangle/lasso modes, zoom for small details, a bigger model (LaMa) as an option for large areas
 - 💡 Optional self-hosted API mode for heavy models
 

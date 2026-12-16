@@ -14,8 +14,9 @@ PicToolkit is MIT-licensed. It bundles these libraries under their own licenses:
 | [gifenc](https://github.com/mattdesl/gifenc) | MIT | GIF encoding |
 | [gifuct-js](https://github.com/matt-way/gifuct-js) | MIT | GIF decoding |
 | [Transformers.js](https://github.com/huggingface/transformers.js) + ONNX Runtime Web | Apache-2.0 / MIT | AI background removal (models: see [AI-MODELS.md](AI-MODELS.md)) |
-| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | OCR and object eraser (runs those models directly) |
+| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | OCR, object eraser and AI upscaler (runs those models directly) |
 | [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN) model (Picsart AI Research), ONNX export [`andraniksargsyan/migan`](https://huggingface.co/andraniksargsyan/migan) | MIT | object eraser (downloaded at runtime, see [AI-MODELS.md](AI-MODELS.md)) |
+| [Swin2SR](https://github.com/mv-lab/swin2sr) models (Conde et al.), ONNX exports by [Xenova](https://huggingface.co/Xenova/swin2SR-lightweight-x2-64) | Apache-2.0 | AI upscaler (downloaded at runtime, see [AI-MODELS.md](AI-MODELS.md)) |
 | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv4 models, ONNX conversion by [RapidOCR](https://github.com/RapidAI/RapidOCR) | Apache-2.0 | OCR (downloaded at runtime, see [AI-MODELS.md](AI-MODELS.md)) |
 
 ## LGPL-3.0 (libheif)

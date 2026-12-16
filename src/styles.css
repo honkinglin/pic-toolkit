@@ -395,6 +395,18 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .ex-explain p { margin: 0 0 8px; }
 .ex-explain b { color: var(--ink); }
 
+/* upscale */
+.up-wrap { position: relative; }
+.up-wrap.zoom { display: block; max-height: min(70vh, 760px); overflow: auto; }
+.up-stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; user-select: none; touch-action: none; }
+.up-wrap.zoom .up-stage { max-width: none; touch-action: pan-x pan-y; } /* 100%: touch pans, the mouse drags the divider */
+.up-canvas { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; }
+.up-wrap.zoom .up-canvas { max-width: none; max-height: none; height: auto; }
+.up-after { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.up-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px #0004; pointer-events: none; }
+.up-line i { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #0005; }
+.up-tag { position: absolute; top: 8px; padding: 3px 8px; border-radius: 999px; background: #000a; color: #fff; font: 600 12px/1.4 system-ui, sans-serif; pointer-events: none; }
+
 /* color picker */
 .cl-wrap { padding: 14px; }
 .cl-stage { position: relative; line-height: 0; }

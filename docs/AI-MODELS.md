@@ -43,6 +43,16 @@ Run with ONNX Runtime Web directly (`src/core/ocr.worker.ts`, WASM), not through
 
 Run with ONNX Runtime Web (`src/core/inpaint.worker.ts`, WASM), downloaded through `fetchModelFile` like the OCR models. At 26.8 MiB the file is over static-host limits, so the site serves it as `migan_pipeline_v2.onnx.0` and `.1` (16 MiB parts, `MODEL_PART` in `scripts/models.mjs`); `fetchModelFile` falls back to the parts on a host that has no whole file. LaMa (Apache-2.0, ~200 MB) would fill large areas better but is too big to download in a browser tool.
 
+## Upscaling (AI upscaler)
+| Model | License | Size | Notes |
+|---|---|---|---|
+| Swin2SR lightweight ×2, [`Xenova/swin2SR-lightweight-x2-64`](https://huggingface.co/Xenova/swin2SR-lightweight-x2-64) `onnx/model.onnx` | Apache-2.0 | 8 MB | "Faithful" ×2. float32 `pixel_values` [1,3,H,W] in 0–1 (H, W multiples of 8) → `reconstruction` [1,3,2H,2W]. |
+| Swin2SR real-world ×4 (BSRGAN degradations, PSNR), [`Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr`](https://huggingface.co/Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr) `onnx/model.onnx` | Apache-2.0 | 53 MB | "Enhance" ×4, same interface. Served in four 16 MiB parts. |
+
+Weights by Conde et al. ([mv-lab/swin2sr](https://github.com/mv-lab/swin2sr), originals at `caidas/swin2SR-*`, Apache-2.0); ONNX exports by Xenova. Run with ONNX Runtime Web in a worker (`src/core/upscale.worker.ts`): WebGPU when an adapter exists, else WASM. The image is processed in tiles (192 px on WebGPU, 96 px on WASM) each read with a 16 px margin of neighbouring pixels and padded to a multiple of 8; only each tile's middle is kept, so there are no seams. Alpha is resized normally. Outputs are capped at 16.7 MP / 16384 px a side (bigger inputs are reduced first).
+
+Measured (Apple GPU, Chrome, 512×512 input): ×2 ≈ 4 s on WebGPU, ≈ 27 s on single-thread WASM; ×4 ≈ 13 s on WebGPU, ≈ 190 s on WASM. Without WebGPU only ×2 is offered. The fp16 exports fail on WebGPU in ONNX Runtime 1.31-dev, and the int8 ones are no faster on WASM, so the fp32 files are used. Real-ESRGAN (BSD-3-Clause) was not considered: the project only uses MIT / Apache-2.0 models.
+
 ## Face landmarks (ID photo maker, blur & redact)
 | Model | License | Size | Hosting |
 |---|---|---|---|

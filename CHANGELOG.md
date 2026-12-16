@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **AI upscaler**: 2× "faithful" (8 MB model) or 4× "enhance" (50 MB, sharper for blurry or compressed photos) with Swin2SR, on WebGPU where available (CPU fallback offers 2×). Seamless tiling with progress and time left, cancel, drag-to-compare with a plain resize, 100% view, PNG/JPG/WebP export. Models self-hosted like the others.
 - **Color picker & palette**: hover with a magnifier to read any pixel, click to keep colors, pick from anywhere on screen (EyeDropper, Chrome/Edge), and get the image's dominant colors with their share. HEX/RGB/HSL, copy all, CSS variables, palette image.
 - **Image ⇄ Base64**: an image to Base64, data URI, HTML, CSS or Markdown; or paste Base64 / a data URI (also bare, URL-safe or line-wrapped) to preview and download the image, with its type detected from the bytes.
 - **GIF tools**: make an animated GIF from images (order, frame duration, size, fill color, colors, loop), split a GIF into PNG frames (one or all as ZIP), and compress a GIF (scale, colors, drop frames) with a before/after size. Runs in a worker.

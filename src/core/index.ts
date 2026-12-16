@@ -30,3 +30,5 @@ export * from './gif';
 export * from './gif-client';
 export * from './palette';
 export * from './base64';
+export * from './upscale';
+export * from './upscale-client';

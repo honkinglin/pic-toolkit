@@ -69,6 +69,11 @@
       "short": "涂抹去掉路人杂物",
       "desc": "涂抹照片里的路人、杂物、文字或水印，AI 自动补全背景，保持原图分辨率。模型在浏览器里运行，图片不会上传。"
     },
+    "upscale": {
+      "name": "AI 高清放大",
+      "short": "图片放大 2 倍 / 4 倍",
+      "desc": "用 AI 把模糊的小图放大 2 倍或 4 倍，补出更清晰的细节，适合老照片、网图和截图。在你的浏览器里运行，图片不会上传。"
+    },
     "merge": {
       "name": "图片拼接",
       "short": "长图、横排或宫格",
@@ -535,7 +540,31 @@
     "b64DecodeHint": "粘贴后会自动识别图片格式并显示预览。",
     "b64Err_empty": "请粘贴 Base64 内容。",
     "b64Err_invalid": "这不是有效的 Base64 内容，请检查是否复制完整。",
-    "b64Err_notimage": "解码成功，但内容不是图片。"
+    "b64Err_notimage": "解码成功，但内容不是图片。",
+    "upFactor": "放大倍数",
+    "upFaithful": "保真",
+    "upEnhance": "增强",
+    "upFaithfulHint": "细节更自然，最接近原图，速度快（模型 8 MB）。",
+    "upEnhanceHint": "更清晰锐利，适合模糊、压缩过的照片；皮肤和细纹理会被抹平一些（模型 50 MB）。",
+    "upNoGpu": "当前浏览器不支持 WebGPU，只能用 CPU 计算，所以只提供 ×2。用最新版 Chrome、Edge 或 Safari 可以使用 ×4。",
+    "upShrink": "图片较大，会先缩小到 {w}×{h} 再放大，避免结果过大。",
+    "upStart": "开始放大 ×{f}",
+    "upAgain": "重新放大",
+    "upWorking": "处理中…",
+    "upLoadingModel": "正在加载 AI 模型…",
+    "upModelProgress": "下载模型 {loaded} / {total} MB",
+    "upStarting": "准备中…",
+    "upProgress": "正在放大：{done} / {total} 块",
+    "upEta": "预计还需 {s} 秒",
+    "upFailed": "放大失败，请重试。",
+    "upSize": "{w}×{h} → {ow}×{oh}",
+    "upDone": "{w}×{h} → {ow}×{oh} · 用时 {s} 秒",
+    "upBefore": "普通放大",
+    "upAfter": "AI ×{f}",
+    "upCompareHint": "在图上左右拖动对比普通放大和 AI 放大；点左上角按钮可以按 100% 查看细节。",
+    "upActual": "按 100% 查看",
+    "upFit": "适应窗口",
+    "upDownload": "下载 ×{f} 图片"
   },
   "footer": {
     "oss": "开源 · MIT"
