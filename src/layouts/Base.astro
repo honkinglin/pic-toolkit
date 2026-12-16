@@ -5,10 +5,10 @@ import GithubIcon from '../components/GithubIcon';
 import { getDict, href, type Locale } from '../i18n';
 import { REPO_URL } from '../config';
 import '../styles.css';
-interface Props { locale: Locale; title?: string; description?: string; path?: string }
-const { locale, title, description, path = '' } = Astro.props;
+interface Props { locale: Locale; title?: string; description?: string; path?: string; /** Use `title` as is, without the site name. */ fullTitle?: boolean }
+const { locale, title, description, path = '', fullTitle = false } = Astro.props;
 const d = getDict(locale);
-const pageTitle = title ? `${title} | ${d.site.name}` : `${d.site.name} – ${d.site.tagline}`;
+const pageTitle = title ? (fullTitle ? title : `${title} | ${d.site.name}`) : `${d.site.name} – ${d.site.tagline}`;
 const desc = description ?? d.site.desc;
 const site = Astro.site?.origin ?? '';
 const GITHUB = REPO_URL;

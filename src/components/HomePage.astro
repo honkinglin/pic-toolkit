@@ -28,7 +28,7 @@ const cats = ['all', 'convert', 'optimize', 'create', 'edit'] as const;
       <div class="presets">
         <span>{d.home.popular}</span>
         {QUICK_PRESETS.map((p) => (
-          <a class="preset" href={`${href(locale, 'convert')}?to=${p.to}`}>{p.label[0]}<ArrowRight size={13} strokeWidth={2.25} />{p.label[1]}</a>
+          <a class="preset" href={href(locale, p.slug)}>{p.label[0]}<ArrowRight size={13} strokeWidth={2.25} />{p.label[1]}</a>
         ))}
       </div>
     </div>

@@ -1,0 +1,87 @@
+---
+// A format landing page (/png-to-webp): the converter with the target preselected, then a how-to, the
+// two formats compared, notes and FAQ for this pair (also as FAQPage structured data), and links.
+import { ArrowRight, ChevronLeft } from 'lucide-react';
+import Base from '../layouts/Base.astro';
+import ConvertTool from './ConvertTool';
+import VectorizeTool from './VectorizeTool';
+import ToolCard from './ToolCard.astro';
+import ToolIcon from './ToolIcon';
+import { getDict, href, type Locale } from '../i18n';
+import { formatLabel, OUTPUT_OF, pairCopy, pairUi, PAIRS, POPULAR, type Pair } from '../i18n/pairs';
+interface Props { locale: Locale; pair: Pair }
+const { locale, pair } = Astro.props;
+const d = getDict(locale);
+const u = pairUi(locale);
+const c = pairCopy(pair, locale);
+const vector = pair.to === 'svg';
+const A = formatLabel(pair.from), B = formatLabel(pair.to);
+const tool = vector ? 'vectorize' : 'convert';
+
+// Nearby pairs: same source, then same target, popular ones first.
+const rank = (s: string) => (POPULAR.indexOf(s) + 1 || 99);
+const more = PAIRS.filter((p) => p.slug !== pair.slug && (p.from === pair.from || p.to === pair.to))
+  .sort((x, y) => rank(x.slug) - rank(y.slug)).slice(0, 10);
+
+const site = Astro.site?.origin ?? '';
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'WebApplication', name: c.h1, url: site + href(locale, pair.slug),
+    applicationCategory: 'MultimediaApplication', operatingSystem: 'Any (web browser)', description: c.desc,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, isAccessibleForFree: true,
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: c.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+const json = JSON.stringify(ld).replace(/</g, '\\u003c');
+---
+<Base locale={locale} title={c.title} description={c.desc} path={pair.slug} fullTitle>
+  <div class="wrap">
+    <a class="back" href={href(locale, tool)}><ChevronLeft size={16} />{d.tools[tool].name}</a>
+    <div class="head">
+      <span class="tile tint-blue"><ToolIcon id={tool} size={26} /></span>
+      <div>
+        <h1>{c.h1}</h1>
+        <p>{c.lead}</p>
+      </div>
+    </div>
+    {vector ? <VectorizeTool client:load ui={d.ui} /> : <ConvertTool client:load mode="convert" initial={OUTPUT_OF[pair.to as Exclude<typeof pair.to, 'svg'>]} ui={d.ui} />}
+
+    <article class="seo">
+      <section>
+        <h2>{u.how(A, B)}</h2>
+        <ol>{c.steps.map((s) => <li>{s}</li>)}</ol>
+        {c.notes.map((n) => <p>{n}</p>)}
+      </section>
+      <section>
+        <h2>{u.vs(A, B)}</h2>
+        <div class="seo-table">
+          <table>
+            <thead><tr><th></th><th>{A}</th><th>{B}</th></tr></thead>
+            <tbody>{c.table.map((r) => <tr><th scope="row">{r.label}</th><td>{r.a}</td><td>{r.b}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+      <section>
+        <h2>{u.faq}</h2>
+        {c.faq.map((f) => <><h3>{f.q}</h3><p>{f.a}</p></>)}
+      </section>
+      <section>
+        <h2>{u.more}</h2>
+        <div class="presets pair-links">
+          {more.map((p) => <a class="preset" href={href(locale, p.slug)}>{formatLabel(p.from)}<ArrowRight size={13} strokeWidth={2.25} />{formatLabel(p.to)}</a>)}
+        </div>
+      </section>
+    </article>
+
+    <section class="related">
+      <h2>{d.ui.related}</h2>
+      <div class="grid">
+        {(['compress', 'resize', vector ? 'convert' : 'vectorize', 'icons', 'upscale', 'bgremove'] as const).map((id) => <ToolCard locale={locale} id={id} />)}
+      </div>
+    </section>
+  </div>
+  <script type="application/ld+json" set:html={json} />
+</Base>

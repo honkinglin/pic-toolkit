@@ -47,11 +47,12 @@ export const TOOL_META: Record<AnyToolId, { cat: Category; tint: string }> = {
 };
 
 export const QUICK_PRESETS = [
-  { label: ['PNG', 'WebP'], to: 'webp' },
-  { label: ['JPG', 'PNG'], to: 'png' },
-  { label: ['WebP', 'JPG'], to: 'jpeg' },
-  { label: ['PNG', 'AVIF'], to: 'avif' },
-  { label: ['PNG', 'ICO'], to: 'ico' },
+  { label: ['HEIC', 'JPG'], slug: 'heic-to-jpg' },
+  { label: ['PNG', 'WebP'], slug: 'png-to-webp' },
+  { label: ['JPG', 'PNG'], slug: 'jpg-to-png' },
+  { label: ['WebP', 'JPG'], slug: 'webp-to-jpg' },
+  { label: ['PNG', 'AVIF'], slug: 'png-to-avif' },
+  { label: ['PNG', 'ICO'], slug: 'png-to-ico' },
 ] as const;
 
 /** Build a locale-aware path. English is the default and has no prefix. */

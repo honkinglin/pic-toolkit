@@ -20,9 +20,9 @@ const LABEL: Record<OutputFormat, string> = { png: 'PNG', jpeg: 'JPG', webp: 'We
 
 let seq = 0;
 
-export default function ConvertTool({ mode, ui }: { mode: Mode; ui: Dict['ui'] }) {
+export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dict['ui']; /** Target preselected (format landing pages). */ initial?: OutputFormat }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [format, setFormat] = useState<OutputFormat>(FORMATS[mode][0]!);
+  const [format, setFormat] = useState<OutputFormat>(initial && FORMATS[mode].includes(initial) ? initial : FORMATS[mode][0]!);
   const [quality, setQuality] = useState(mode === 'compress' ? 75 : 85);
   const [width, setWidth] = useState('');
   const [height, setHeight] = useState('');

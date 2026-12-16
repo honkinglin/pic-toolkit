@@ -24,11 +24,17 @@ import ColorTool from './ColorTool';
 import Base64Tool from './Base64Tool';
 import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
+import { ArrowRight } from 'lucide-react';
 import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
+import { formatLabel, PAIRS, POPULAR, pairUi } from '../i18n/pairs';
 interface Props { locale: Locale; tool: ToolId }
 const { locale, tool } = Astro.props;
 const d = getDict(locale);
 const meta = d.tools[tool];
+// Format landing pages linked from the converter (all) and the vectorizer (to SVG), popular first.
+const rank = (s: string) => (POPULAR.indexOf(s) + 1 || 99);
+const pairs = tool === 'convert' ? PAIRS.filter((p) => p.to !== 'svg') : tool === 'vectorize' ? PAIRS.filter((p) => p.to === 'svg') : [];
+pairs.sort((x, y) => rank(x.slug) - rank(y.slug));
 ---
 <Base locale={locale} title={meta.name} description={meta.desc} path={tool}>
   <div class="wrap">
@@ -61,6 +67,14 @@ const meta = d.tools[tool];
       : tool === 'crop' ? <CropTool client:load ui={d.ui} />
       : tool === 'vectorize' ? <VectorizeTool client:load ui={d.ui} />
       : <ConvertTool client:load mode={tool as 'convert' | 'compress' | 'resize'} ui={d.ui} />}
+    {pairs.length > 0 && (
+      <section class="pairs">
+        <h2>{pairUi(locale).all}</h2>
+        <div class="presets pair-links">
+          {pairs.map((p) => <a class="preset" href={href(locale, p.slug)}>{formatLabel(p.from)}<ArrowRight size={13} strokeWidth={2.25} />{formatLabel(p.to)}</a>)}
+        </div>
+      </section>
+    )}
     <section class="related">
       <h2>{d.ui.related}</h2>
       <div class="grid">

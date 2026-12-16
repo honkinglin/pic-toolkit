@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Format pages** for every conversion the site can do (33 pairs × English and Chinese, e.g. `/heic-to-jpg`, `/zh/png-to-webp`, `/png-to-svg`): the converter with the target preselected, a how-to, the two formats compared, notes on what changes (transparency, animation, metadata, ICO sizes), an FAQ with FAQPage structured data, and links to related pairs. Linked from the converter, the vectorizer and the home page's quick conversions; all in the sitemap.
 - **Browser smoke tests** (Playwright, `pnpm test:e2e`, in CI): every tool page opens, and each tool is run once on a generated input and its download checked (format, size, contents), with all external hosts blocked so the self-hosted AI models are what's tested.
 - **AI upscaler**: 2× "faithful" (8 MB model) or 4× "enhance" (50 MB, sharper for blurry or compressed photos) with Swin2SR, on WebGPU where available (CPU fallback offers 2×). Seamless tiling with progress and time left, cancel, drag-to-compare with a plain resize, 100% view, PNG/JPG/WebP export. Models self-hosted like the others.
 - **Color picker & palette**: hover with a magnifier to read any pixel, click to keep colors, pick from anywhere on screen (EyeDropper, Chrome/Edge), and get the image's dominant colors with their share. HEX/RGB/HSL, copy all, CSS variables, palette image.

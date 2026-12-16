@@ -395,6 +395,25 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .ex-explain p { margin: 0 0 8px; }
 .ex-explain b { color: var(--ink); }
 
+/* format landing pages */
+.seo { max-width: 780px; margin: 48px 0 0; color: var(--ink); line-height: 1.65; }
+.seo section + section { margin-top: 36px; }
+.seo h2 { margin: 0 0 12px; font-size: 21px; letter-spacing: -.015em; }
+.seo h3 { margin: 18px 0 4px; font-size: 16px; }
+.seo p, .seo li { color: var(--muted); font-size: 15px; }
+.seo p { margin: 8px 0; }
+.seo ol { margin: 0 0 12px; padding-left: 22px; }
+.seo-table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.seo table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.seo th, .seo td { padding: 9px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.seo tr:last-child th, .seo tr:last-child td { border-bottom: 0; }
+.seo thead th { color: var(--ink); font-weight: 650; background: var(--surface-2); }
+.seo tbody th { color: var(--muted); font-weight: 550; white-space: nowrap; }
+.seo td { color: var(--ink); }
+.pairs { margin-top: 40px; }
+.pairs h2 { font-size: 18px; margin: 0 0 12px; }
+.pair-links { gap: 8px; }
+
 /* upscale */
 .up-wrap { position: relative; }
 .up-wrap.zoom { display: block; max-height: min(70vh, 760px); overflow: auto; }
