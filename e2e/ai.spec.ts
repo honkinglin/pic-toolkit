@@ -58,4 +58,25 @@ test('ID photo: from an uploaded photo', async ({ page }) => {
   await expect(panelButton(page, ui.downloadPhoto)).toBeEnabled(AI);
   const f = await download(page, () => panelButton(page, ui.downloadPhoto).click());
   expect((await imageInfo(page, f.buffer)).type).toBe('jpeg');
+
+  // Online sign-up preset: exact pixels, under the size limit; a tight limit lowers the quality to fit.
+  await page.locator('#idspec').selectOption('web-295x413-200k');
+  const web = await download(page, () => panelButton(page, ui.downloadPhoto).click());
+  expect(web.name).toBe('id-photo-295x413px.jpg');
+  expect(await imageInfo(page, web.buffer)).toMatchObject({ type: 'jpeg', width: 295, height: 413 });
+  expect(web.buffer.length).toBeLessThanOrEqual(200 * 1024);
+  await page.getByRole('spinbutton', { name: ui.idKbMax }).fill('6');
+  const tight = await download(page, () => panelButton(page, ui.downloadPhoto).click());
+  expect(tight.buffer.length).toBeLessThanOrEqual(6 * 1024);
+  expect(tight.buffer.length).toBeLessThan(web.buffer.length);
+  await expect(page.locator('aside.panel [role=status]')).toContainText('295×413');
+
+  // Custom size in pixels.
+  await page.locator('#idspec').selectOption('custom');
+  await radio(page, ui.idUnitPx).click();
+  await page.getByRole('spinbutton', { name: ui.widthPx }).fill('144');
+  await page.getByRole('spinbutton', { name: ui.heightPx }).fill('192');
+  await page.getByRole('spinbutton', { name: ui.idKbMax }).fill('');
+  const px = await download(page, () => panelButton(page, ui.downloadPhoto).click());
+  expect(await imageInfo(page, px.buffer)).toMatchObject({ width: 144, height: 192 });
 });

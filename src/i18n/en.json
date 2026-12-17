@@ -564,7 +564,24 @@
     "upCompareHint": "Drag across the image to compare a plain resize with the AI result; use the top-left button to see it at 100%.",
     "upActual": "View at 100%",
     "upFit": "Fit to window",
-    "upDownload": "Download ×{f} image"
+    "upDownload": "Download ×{f} image",
+    "specGroupWeb": "Online sign-up (digital)",
+    "spec.web-295x413-200k": "Exam sign-up (e.g. teacher certification)",
+    "spec.web-295x413-100k": "Exam sign-up (e.g. civil service)",
+    "spec.web-us-visa": "US visa online form (DS-160)",
+    "idUnit": "Size unit",
+    "idUnitMm": "Millimetres (print)",
+    "idUnitPx": "Pixels (upload)",
+    "widthPx": "Width (px)",
+    "heightPx": "Height (px)",
+    "idFileSize": "File size (KB)",
+    "idKbMin": "Min",
+    "idKbMax": "Max",
+    "idFileSizeHint": "Optional: set the limit an upload form asks for, and the photo is saved just under it.",
+    "idWebNote": "Every exam, region and year has its own rules: check the pixel size, file size and background in the official notice and adjust them here.",
+    "idSaved": "Saved {px} px, {kb} KB (quality {q}%).",
+    "idTooSmall": "That is still under the {kb} KB minimum at the best quality: choose a larger size in pixels.",
+    "idTooBig": "Can’t get under {kb} KB without making the photo look bad. Choose a smaller size in pixels or a larger limit."
   },
   "footer": {
     "oss": "Open source · MIT"

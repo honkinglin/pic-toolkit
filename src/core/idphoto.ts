@@ -6,11 +6,13 @@
 
 export type IdSpecId =
   | 'cn-1in' | 'cn-1in-small' | 'cn-1in-large' | 'cn-2in' | 'cn-2in-small' | 'cn-passport'
-  | 'icao-35x45' | 'us-2x2' | 'ca-50x70' | 'jp-30x40';
+  | 'icao-35x45' | 'us-2x2' | 'ca-50x70' | 'jp-30x40'
+  | 'web-295x413-200k' | 'web-295x413-100k' | 'web-us-visa';
 
 export interface IdSpec {
   id: IdSpecId;
-  group: 'cn' | 'intl';
+  /** `web`: digital photos for online forms, defined by pixels and file size. */
+  group: 'cn' | 'intl' | 'web';
   widthMm: number;
   heightMm: number;
   /** Crown-to-chin height as a fraction of the photo height (centre of the official range). */
@@ -19,6 +21,8 @@ export interface IdSpec {
   top: number;
   /** Background the issuing authority expects, if it is strict about it. */
   bg?: string;
+  /** File size the upload form accepts, in KB (1 KB = 1024 bytes, as those forms count). */
+  kb?: { min?: number; max: number };
 }
 
 export const ID_DPI = 300;
@@ -39,9 +43,17 @@ export const ID_SPECS: IdSpec[] = [
   { id: 'ca-50x70', group: 'intl', widthMm: 50, heightMm: 70, head: 0.48, top: 0.16 },
   // Japan visa: 30×40 mm (head ≈ 70% of height).
   { id: 'jp-30x40', group: 'intl', widthMm: 30, heightMm: 40, head: 0.7, top: 0.08 },
+  // Online sign-ups. Rules differ by exam, province and year, so these are the common combinations
+  // (the UI says to check the notice): 295×413 px (1 inch at 300 dpi) up to 200 KB, e.g. most teacher
+  // certification sign-ups; 295×413 px at 20–100 KB, often cited for civil service exams.
+  { id: 'web-295x413-200k', group: 'web', widthMm: 25, heightMm: 35, head: 0.6, top: 0.1, kb: { max: 200 } },
+  { id: 'web-295x413-100k', group: 'web', widthMm: 25, heightMm: 35, head: 0.6, top: 0.1, kb: { min: 20, max: 100 } },
+  // US visa (DS-160): square JPEG, 600–1200 px, at most 240 kB, white background.
+  { id: 'web-us-visa', group: 'web', widthMm: 50.8, heightMm: 50.8, head: 0.59, top: 0.12, bg: '#ffffff', kb: { max: 240 } },
 ];
 
 export const mmToPx = (mm: number, dpi = ID_DPI) => Math.round((mm / 25.4) * dpi);
+export const pxToMm = (px: number, dpi = ID_DPI) => (px / dpi) * 25.4;
 export const specPixels = (s: Pick<IdSpec, 'widthMm' | 'heightMm'>, dpi = ID_DPI) => ({ width: mmToPx(s.widthMm, dpi), height: mmToPx(s.heightMm, dpi) });
 
 import type { FacePoints } from './face';
@@ -219,4 +231,39 @@ export function setJpegDpi(jpeg: Uint8Array, dpi: number): Uint8Array {
   const out = new Uint8Array(jpeg.length + app0.length);
   out.set(jpeg.subarray(0, 2)); out.set(app0, 2); out.set(jpeg.subarray(2), 2 + app0.length);
   return out;
+}
+
+export interface SizedJpeg<T> {
+  data: T;
+  /** Quality used, 0–1. */
+  quality: number;
+  /** `small`: under the minimum even at the best quality; `big`: over the maximum even at the lowest. */
+  fit: 'ok' | 'small' | 'big';
+}
+
+/**
+ * Encode a photo of fixed pixel size (the form dictates it) into a byte range: the highest quality
+ * under `maxBytes`, never below `minQuality`. Nothing is padded to reach `minBytes`; if even the best
+ * quality is smaller, the result says so. Pure: the encoder is injected.
+ */
+export async function fitJpegBytes<T extends { byteLength: number }>(
+  encode: (quality: number) => Promise<T>,
+  { minBytes = 0, maxBytes, minQuality = 0.3, maxQuality = 0.95 }: { minBytes?: number; maxBytes: number; minQuality?: number; maxQuality?: number },
+): Promise<SizedJpeg<T>> {
+  const top = await encode(maxQuality);
+  if (top.byteLength <= maxBytes) {
+    if (top.byteLength >= minBytes) return { data: top, quality: maxQuality, fit: 'ok' };
+    const best = await encode(1);
+    return { data: best, quality: 1, fit: best.byteLength >= minBytes && best.byteLength <= maxBytes ? 'ok' : 'small' };
+  }
+  let lo = Math.round(minQuality * 100), hi = Math.round(maxQuality * 100);
+  const low = await encode(lo / 100);
+  if (low.byteLength > maxBytes) return { data: low, quality: lo / 100, fit: 'big' };
+  let best = low;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    const r = await encode(mid / 100);
+    if (r.byteLength <= maxBytes) { lo = mid; best = r; } else hi = mid;
+  }
+  return { data: best, quality: lo / 100, fit: best.byteLength >= minBytes ? 'ok' : 'small' };
 }

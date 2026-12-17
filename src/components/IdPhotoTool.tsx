@@ -3,7 +3,7 @@ import {
   AlertCircle, Camera as CameraIcon, CloudDownload, Download, Grid3x3, Lightbulb, Loader2, Minus, Plus, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal,
 } from 'lucide-react';
 import {
-  adjustCrop, detectFace, encodeBitmap, findHead, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
+  adjustCrop, detectFace, encodeBitmap, findHead, fitJpegBytes, pxToMm, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
   type CropRect, type HeadBox, type IdSpec, type IdSpecId, type SheetId,
 } from '@core';
 import Camera from './Camera';
@@ -29,10 +29,13 @@ function compose(cut: ImageBitmap, r: CropRect, w: number, h: number, bg: string
   return canvas;
 }
 
-async function toJpeg(canvas: HTMLCanvasElement) {
-  const blob = await encodeBitmap(await createImageBitmap(canvas), { format: 'jpeg', quality: 0.95 });
-  return new Blob([setJpegDpi(new Uint8Array(await blob.arrayBuffer()), 300) as BlobPart], { type: 'image/jpeg' });
+async function jpegBytes(canvas: HTMLCanvasElement, quality: number) {
+  const blob = await encodeBitmap(await createImageBitmap(canvas), { format: 'jpeg', quality });
+  return setJpegDpi(new Uint8Array(await blob.arrayBuffer()), 300);
 }
+const jpegBlob = (b: Uint8Array) => new Blob([b as BlobPart], { type: 'image/jpeg' });
+const toJpeg = async (canvas: HTMLCanvasElement) => jpegBlob(await jpegBytes(canvas, 0.95));
+const KB = 1024;
 
 const MEDIAPIPE_WASM = import.meta.env.PUBLIC_MEDIAPIPE_WASM as string;
 const FACE_MODEL = '/models/face_landmarker-v1.task';
@@ -80,6 +83,11 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [faceInfo, setFaceInfo] = useState<'ok' | 'none' | 'many' | 'failed'>('ok');
   const [specId, setSpecId] = useState<IdSpecId | typeof CUSTOM>('cn-1in');
   const [custom, setCustom] = useState({ widthMm: 30, heightMm: 40 });
+  const [customPx, setCustomPx] = useState({ width: 358, height: 441 });
+  const [customUnit, setCustomUnit] = useState<'mm' | 'px'>('mm');
+  /** File size limits for the single photo, in KB (empty = none). */
+  const [kb, setKb] = useState({ min: '', max: '' });
+  const [result, setResult] = useState<{ kb: number; q: number; fit: 'ok' | 'small' | 'big' } | null>(null);
   const [bg, setBg] = useState('#438edb');
   const [adj, setAdj] = useState({ zoom: 1, dx: 0, dy: 0 });
   const [guides, setGuides] = useState(true);
@@ -98,7 +106,11 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const replaceCut = (bmp: ImageBitmap | null) => { if (owned.current && owned.current !== bmp) owned.current.close(); owned.current = bmp; setCut(bmp); };
   useEffect(() => () => { matter.current?.dispose(); matter.current = null; modelReady.current = false; }, []);
 
-  const spec: IdSpec = specId === CUSTOM ? { id: 'cn-1in', group: 'cn', ...custom, head: 0.6, top: 0.1 } : ID_SPECS.find((s) => s.id === specId)!;
+  const customMm = customUnit === 'px' ? { widthMm: pxToMm(customPx.width), heightMm: pxToMm(customPx.height) } : custom;
+  const spec: IdSpec = specId === CUSTOM ? { id: 'cn-1in', group: 'cn', ...customMm, head: 0.6, top: 0.1 } : ID_SPECS.find((s) => s.id === specId)!;
+  const kbMin = Math.max(0, +kb.min || 0), kbMax = Math.max(0, +kb.max || 0);
+  // A new photo, framing, size or limit makes the last export's size stale.
+  useEffect(() => setResult(null), [cut, specId, customUnit, custom, customPx, kb.min, kb.max, bg]);
   const px = specPixels(spec);
   const base = useMemo<CropRect | null>(() => {
     if (!cut) return null;
@@ -148,6 +160,9 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
     setAdj({ zoom: 1, dx: 0, dy: 0 });
     const s = ID_SPECS.find((x) => x.id === id);
     if (s?.bg) setBg(s.bg);
+    // Online presets bring their size limits; leaving them clears the limits they set.
+    if (s?.kb) setKb({ min: s.kb.min ? String(s.kb.min) : '', max: String(s.kb.max) });
+    else if (ID_SPECS.find((x) => x.id === specId)?.kb) setKb({ min: '', max: '' });
   };
 
   // Live preview (CSS size × devicePixelRatio, capped at the real output size).
@@ -191,13 +206,21 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
     else if (e.key === '-') setAdj((a) => ({ ...a, zoom: Math.max(0.5, a.zoom / 1.03) }));
   };
 
-  const sizeText = spec.widthMm === 50.8 && spec.heightMm === 50.8 ? '2x2in' : `${spec.widthMm}x${spec.heightMm}mm`;
+  const byPx = spec.group === 'web' || (specId === CUSTOM && customUnit === 'px');
+  const sizeText = byPx ? `${px.width}x${px.height}px` : spec.widthMm === 50.8 && spec.heightMm === 50.8 ? '2x2in' : `${spec.widthMm}x${spec.heightMm}mm`;
   const name = `id-photo-${sizeText}`;
   const downloadPhoto = async () => {
     if (!cut || !rect) return;
     setBusy('photo');
-    try { saveBlob(await toJpeg(compose(cut, rect, px.width, px.height, bg)), `${name}.jpg`); }
-    catch (e) { console.error(e); } finally { setBusy(''); }
+    try {
+      const c = compose(cut, rect, px.width, px.height, bg);
+      const r = kbMax > 0
+        ? await fitJpegBytes((q) => jpegBytes(c, q), { minBytes: Math.min(kbMin, kbMax) * KB, maxBytes: kbMax * KB })
+        : { data: await jpegBytes(c, 0.95), quality: 0.95, fit: 'ok' as const };
+      // Only the minimum can be missed by a file worth giving (bigger than asked is useless).
+      setResult({ kb: r.data.byteLength / KB, q: Math.round(r.quality * 100), fit: r.fit });
+      if (r.fit !== 'big') saveBlob(jpegBlob(r.data), `${name}.jpg`);
+    } catch (e) { console.error(e); } finally { setBusy(''); }
   };
   const downloadSheet = async () => {
     if (!cut || !rect) return;
@@ -214,11 +237,16 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
     } catch (e) { console.error(e); } finally { setBusy(''); }
   };
 
-  const specLabel = (s: IdSpec) => `${ui[`spec.${s.id}` as keyof Dict['ui']]} · ${s.id === 'us-2x2' ? '2×2 in' : `${s.widthMm}×${s.heightMm} mm`}`;
+  const specLabel = (s: IdSpec) => {
+    const n = ui[`spec.${s.id}` as keyof Dict['ui']];
+    if (s.kb) { const p = specPixels(s); return `${n} · ${p.width}×${p.height} px · ${s.kb.min ? `${s.kb.min}–${s.kb.max}` : `≤ ${s.kb.max}`} KB`; }
+    return `${n} · ${s.id === 'us-2x2' ? '2×2 in' : `${s.widthMm}×${s.heightMm} mm`}`;
+  };
   const specSelect = (
     <select id="idspec" value={specId} onChange={(e) => chooseSpec(e.target.value as IdSpecId)}>
       <optgroup label={ui.specGroupCn}>{ID_SPECS.filter((s) => s.group === 'cn').map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}</optgroup>
       <optgroup label={ui.specGroupIntl}>{ID_SPECS.filter((s) => s.group === 'intl').map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}</optgroup>
+      <optgroup label={ui.specGroupWeb}>{ID_SPECS.filter((s) => s.group === 'web').map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}</optgroup>
       <option value={CUSTOM}>{ui.custom}</option>
     </select>
   );
@@ -302,6 +330,17 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
           <label htmlFor="idspec">{ui.spec}</label>
           {specSelect}
           {specId === CUSTOM && (
+            <div className="seg sm" role="radiogroup" aria-label={ui.idUnit}>
+              {(['mm', 'px'] as const).map((u) => <button key={u} type="button" role="radio" aria-checked={customUnit === u} onClick={() => setCustomUnit(u)}>{u === 'mm' ? ui.idUnitMm : ui.idUnitPx}</button>)}
+            </div>
+          )}
+          {specId === CUSTOM && customUnit === 'px' && (
+            <div className="num">
+              <label>{ui.widthPx}<input type="number" min={60} max={2400} step={1} value={customPx.width} onChange={(e) => setCustomPx((c) => ({ ...c, width: Math.max(60, Math.min(2400, Math.round(+e.target.value) || 60)) }))} /></label>
+              <label>{ui.heightPx}<input type="number" min={60} max={2400} step={1} value={customPx.height} onChange={(e) => setCustomPx((c) => ({ ...c, height: Math.max(60, Math.min(2400, Math.round(+e.target.value) || 60)) }))} /></label>
+            </div>
+          )}
+          {specId === CUSTOM && customUnit === 'mm' && (
             <div className="num">
               <label>{ui.widthMm}<input type="number" min={10} max={200} step={1} value={custom.widthMm} onChange={(e) => setCustom((c) => ({ ...c, widthMm: Math.max(10, Math.min(200, +e.target.value || 10)) }))} /></label>
               <label>{ui.heightMm}<input type="number" min={10} max={200} step={1} value={custom.heightMm} onChange={(e) => setCustom((c) => ({ ...c, heightMm: Math.max(10, Math.min(200, +e.target.value || 10)) }))} /></label>
@@ -330,6 +369,20 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
             <label className="check"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />{ui.idGuides}</label>
           </div>
         </div>
+        <div className="field">
+          <span className="lbl" id="idkb">{ui.idFileSize}</span>
+          <div className="num" role="group" aria-labelledby="idkb">
+            <label>{ui.idKbMin}<input type="number" min={0} max={10240} step={1} placeholder="—" value={kb.min} onChange={(e) => setKb((k) => ({ ...k, min: e.target.value }))} /></label>
+            <label>{ui.idKbMax}<input type="number" min={0} max={10240} step={1} placeholder="—" value={kb.max} onChange={(e) => setKb((k) => ({ ...k, max: e.target.value }))} /></label>
+          </div>
+          <p className="hint">{spec.group === 'web' ? ui.idWebNote : ui.idFileSizeHint}</p>
+        </div>
+        {result && (
+          <p className={`hint${result.fit === 'ok' ? '' : ' bad'}`} role="status">
+            {result.fit === 'big' ? ui.idTooBig.replace('{kb}', String(kbMax))
+              : `${ui.idSaved.replace('{kb}', result.kb.toFixed(result.kb < 10 ? 1 : 0)).replace('{q}', String(result.q)).replace('{px}', `${px.width}×${px.height}`)}${result.fit === 'small' ? ` ${ui.idTooSmall.replace('{kb}', String(kbMin))}` : ''}`}
+          </p>
+        )}
         <button className="btn primary wide" disabled={phase !== 'done' || !!busy} onClick={downloadPhoto}>
           {busy === 'photo' ? <Loader2 className="spin" size={18} /> : <Download size={17} />}{ui.downloadPhoto}
         </button>

@@ -564,7 +564,24 @@
     "upCompareHint": "在图上左右拖动对比普通放大和 AI 放大；点左上角按钮可以按 100% 查看细节。",
     "upActual": "按 100% 查看",
     "upFit": "适应窗口",
-    "upDownload": "下载 ×{f} 图片"
+    "upDownload": "下载 ×{f} 图片",
+    "specGroupWeb": "网上报名（电子版）",
+    "spec.web-295x413-200k": "考试报名（如教师资格证）",
+    "spec.web-295x413-100k": "考试报名（如公务员考试）",
+    "spec.web-us-visa": "美国签证 DS-160 上传",
+    "idUnit": "尺寸单位",
+    "idUnitMm": "毫米（打印）",
+    "idUnitPx": "像素（上传）",
+    "widthPx": "宽（像素）",
+    "heightPx": "高（像素）",
+    "idFileSize": "文件大小（KB）",
+    "idKbMin": "最小",
+    "idKbMax": "最大",
+    "idFileSizeHint": "可选：填上报名网站要求的大小，导出的照片会刚好在范围内。",
+    "idWebNote": "不同考试、地区、年份的要求不一样：请按报名公告核对像素尺寸、文件大小和背景色，在这里修改即可。",
+    "idSaved": "已导出 {px} 像素，{kb} KB（质量 {q}%）。",
+    "idTooSmall": "最高画质下仍小于 {kb} KB 的下限，请把像素尺寸调大。",
+    "idTooBig": "压到 {kb} KB 以内画质会太差，请调小像素尺寸或放宽大小上限。"
   },
   "footer": {
     "oss": "开源 · MIT"

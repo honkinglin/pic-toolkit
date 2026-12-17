@@ -70,12 +70,13 @@ Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 
 **P1 – make it dependable / 先把可靠性做扎实**
 - 📝 Real-device camera testing: iOS Safari, Android Chrome, WeChat / QQ in-app browsers (camera often unavailable there → detect and suggest "open in browser")
 - ✅ MODNet weights and the ONNX Runtime WASM are also served by the site (fallback when huggingface.co / cdn.jsdelivr.net are unreachable, as in mainland China). 📝 BiRefNet-lite (115 MB) is not self-hosted yet
-- 📝 File-size limit for upload forms (many sites require e.g. ≤ 20–100 KB at fixed pixels): reuse target-size compression but never change the pixel size
+- ✅ File-size limit for upload forms (min/max KB): highest JPEG quality in range at the exact pixel size (`fitJpegBytes`); never pads a file to reach a minimum, says so instead. Custom sizes in pixels
 - 📝 Compliance checklist from the landmarks: head height and eye line within the spec's range, head tilt (eye-line angle), face centred, background evenly lit; show ✅/⚠️ per item
 - 📝 Hair-edge quality: remove the old background's color fringe on semi-transparent hair (color decontamination)
 
 **P2 – more coverage / 覆盖更多场景**
-- 📝 More presets with exact pixel + KB rules: Chinese exam sign-ups (civil service, teacher certificate, CET…), social-security card, driving licence; visas for more countries; preset search
+- ✅ "Online sign-up" presets: 295×413 px ≤ 200 KB, 295×413 px 20–100 KB, US visa DS-160 600×600 ≤ 240 KB. Exam rules differ by province and year, so presets are common combinations with a note to check the notice, not per-exam claims
+- 📝 More presets with exact pixel + KB rules once confirmed from official notices: social-security card, driving licence; visas for more countries; preset search
 - 📝 Live framing hints while shooting (Face Landmarker in VIDEO mode): too far / too close / off-centre / tilted, auto-capture when aligned
 - 📝 Print layouts: mixed 1-inch + 2-inch on one sheet, 5-/7-inch paper, crop marks, PDF export
 

@@ -545,3 +545,29 @@ describe('screenshot beautifier', () => {
     expect(huge.width * huge.height * k * k).toBeLessThanOrEqual(16_777_216 + 1);
   });
 });
+
+import { fitJpegBytes, pxToMm } from '../src/core/idphoto';
+describe('ID photo file size', () => {
+  // Fake encoder: size grows with quality.
+  const enc = (k: number) => async (q: number) => ({ byteLength: Math.round(k * (0.2 + q * q)) });
+  it('picks the highest quality under the limit', async () => {
+    const r = await fitJpegBytes(enc(200_000), { maxBytes: 100 * 1024 });
+    expect(r.fit).toBe('ok');
+    expect(r.data.byteLength).toBeLessThanOrEqual(100 * 1024);
+    expect((await enc(200_000)(r.quality + 0.01)).byteLength).toBeGreaterThan(100 * 1024);
+  });
+  it('keeps the best quality when it already fits, and goes higher to reach a minimum', async () => {
+    expect((await fitJpegBytes(enc(50_000), { maxBytes: 200 * 1024 })).quality).toBe(0.95);
+    const r = await fitJpegBytes(enc(18_000), { minBytes: 20 * 1024, maxBytes: 100 * 1024 });
+    expect(r).toMatchObject({ quality: 1, fit: 'ok' });
+  });
+  it('reports what it cannot do instead of padding or going below the quality floor', async () => {
+    expect((await fitJpegBytes(enc(5_000), { minBytes: 20 * 1024, maxBytes: 100 * 1024 })).fit).toBe('small');
+    const big = await fitJpegBytes(enc(2_000_000), { maxBytes: 100 * 1024 });
+    expect(big).toMatchObject({ fit: 'big', quality: 0.3 });
+  });
+  it('turns exact pixel sizes into the same pixels', () => {
+    for (const px of [144, 192, 295, 358, 390, 413, 441, 567, 600]) expect(mmToPx(pxToMm(px))).toBe(px);
+    expect(specPixels(ID_SPECS.find((s) => s.id === 'web-us-visa')!)).toEqual({ width: 600, height: 600 });
+  });
+});

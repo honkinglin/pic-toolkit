@@ -278,6 +278,8 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .sheet img { position: absolute; object-fit: fill; pointer-events: none; }
 .panel .hint { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
 .panel .hint.bad { color: var(--bad); }
+.panel .field .seg.sm + .num { margin-top: 8px; }
+.panel .field select + .seg.sm { margin-top: 8px; }
 .err { margin: 0; color: var(--bad); font-size: 13px; }
 
 /* HEIC reading & drop errors */
