@@ -13,6 +13,12 @@ Or from the terminal: `npx vercel login`, then `npx vercel --prod` in the repo r
 
 The production domain (`VERCEL_PROJECT_PRODUCTION_URL`) is used automatically for canonical URLs, hreflang, Open Graph, `sitemap-index.xml` and `robots.txt`. Set `SITE_URL` only to override it.
 
+## Cross-origin isolation
+
+Every page is sent with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (`vercel.json`). That makes the page `crossOriginIsolated`, which unlocks `SharedArrayBuffer` and so multithreaded ONNX Runtime (AI tools on CPU) and AVIF encoding: about 2–2.5× faster without a GPU (upscale ×2, 256²: 12.5 s → 4.9 s; background removal 1.9 s → 0.9 s; AVIF 1600×1200 0.9 s → 0.4 s; Chrome, 11 cores).
+
+The cost: anything loaded from another host must allow it (CORS or `Cross-Origin-Resource-Policy: cross-origin`). jsDelivr and Hugging Face do. A future analytics script, embedded video or hotlinked image that doesn't will fail to load: pick one that does, or switch to `COEP: credentialless` (not supported by Safari). Another host serving the site needs the same two headers, or the tools still work, just single-threaded. The browser tests run with the same headers (`COEP=require-corp node e2e/serve.mjs`) and check they match `vercel.json`.
+
 ## Environment variables (build time, all optional)
 
 | Variable | Default | Used for |

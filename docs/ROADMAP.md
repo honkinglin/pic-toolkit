@@ -31,6 +31,7 @@
 - 📝 GIF/APNG first-frame, TIFF input
 - 📝 Paste-from-clipboard, folder drop, persistent settings (localStorage)
 - 📝 Dark/light toggle, keyboard a11y audit, Lighthouse ≥ 95
+- ✅ Cross-origin isolation (COOP/COEP): multithreaded ONNX Runtime and AVIF, ~2–2.5× faster on CPU
 - ✅ PWA: installable (manifest per language, install button, maskable icons); service worker generated at build (`scripts/sw.js`) caches every page, the app shell and the codecs on the first visit (~6.5 MB compressed; pages only with Data Saver), network-first pages, cache-first hashed assets and AI runtimes, and answers the AI tools' host probes from cache so downloaded models load offline. 📝 "Ready offline" indicator, update toast
 - ✅ Playwright smoke tests: one per tool on the production build, external hosts blocked (tests the self-hosted AI fallback), in CI
 

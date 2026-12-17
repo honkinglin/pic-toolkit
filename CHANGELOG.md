@@ -31,6 +31,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ### Changed
+- **AI tools and AVIF encoding are 2–2.5× faster without a GPU**: pages are now cross-origin isolated (COOP/COEP headers), so ONNX Runtime and the AVIF encoder use several threads.
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed

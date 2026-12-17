@@ -1,5 +1,6 @@
 import { readMetadata } from '../src/core/metadata';
 import en from '../src/i18n/en.json' with { type: 'json' };
+import vercel from '../vercel.json' with { type: 'json' };
 import { button, download, panelButton, expect, fill, fixture, imageInfo, makeImage, openTool, radio, test, ui, upload, zipNames } from './helpers';
 
 test('home links every tool, and every tool page opens', async ({ page }) => {
@@ -9,6 +10,16 @@ test('home links every tool, and every tool page opens', async ({ page }) => {
     await openTool(page, id);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.name);
   }
+});
+
+test('pages are cross-origin isolated, with the headers vercel.json sends', async ({ page }) => {
+  // Threads (multithreaded ONNX Runtime and AVIF) need SharedArrayBuffer, which needs isolation.
+  const sent = vercel.headers.find((h) => h.source === '/(.*)')!.headers;
+  const res = await page.goto('/convert');
+  for (const key of ['Cross-Origin-Opener-Policy', 'Cross-Origin-Embedder-Policy']) {
+    expect(res!.headers()[key.toLowerCase()]).toBe(sent.find((h) => h.key === key)?.value);
+  }
+  expect(await page.evaluate(() => [crossOriginIsolated, typeof SharedArrayBuffer])).toEqual([true, 'function']);
 });
 
 test('convert: PNG to WebP, and HEIC is read', async ({ page }) => {

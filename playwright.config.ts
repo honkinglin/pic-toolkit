@@ -24,7 +24,9 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   webServer: {
+    // Cross-origin isolated like production (vercel.json); basic.spec.ts checks the two match.
     command: `node e2e/serve.mjs ${PORT}`,
+    env: { COEP: 'require-corp' },
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
