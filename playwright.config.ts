@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 // Browser smoke tests: every tool, run against the production build (`pnpm build` first).
 // Uses the installed Chrome (also on GitHub's runners), so no browser download is needed.
 const PORT = 4329;
+// Lets context.route see requests made by service workers (helpers.ts blocks other hosts there too).
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -17,6 +19,9 @@ export default defineConfig({
     channel: 'chrome',
     acceptDownloads: true,
     trace: 'retain-on-failure',
+    // A service worker would fetch outside the tests' request blocking and cache across tests;
+    // only the offline tests (pwa.spec.ts) turn it on.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: `node e2e/serve.mjs ${PORT}`,

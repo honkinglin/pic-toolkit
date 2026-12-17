@@ -26,6 +26,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Color picker & palette: pixel colors with a magnifier, dominant colors, HEX/RGB/HSL, CSS variables | ✅ |
 | Format pages: `/heic-to-jpg`, `/png-to-webp`, `/png-to-svg` and 30 more, in English and Chinese | ✅ |
+| Works offline and installs as an app (PWA): every tool, and AI tools once their model is downloaded | ✅ |
 | Image ⇄ Base64: data URI, HTML, CSS, Markdown snippets; Base64 back to an image | ✅ |
 | GIF tools: make a GIF from images, split a GIF into PNG frames, compress a GIF (scale, colors, drop frames) | ✅ |
 | Screenshot beautifier: gradient background, rounded corners, shadow, Mac/browser window frame, social aspect ratios, copy to clipboard | ✅ |

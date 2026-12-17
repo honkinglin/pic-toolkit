@@ -1,7 +1,8 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
 import { CACHE_DIR, HOST_FILE_LIMIT, MODEL_FILES, MODEL_PART, MODEL_REV, fetchModels } from './scripts/models.mjs';
@@ -114,6 +115,32 @@ const vendorAssets = {
   },
 };
 
+// Service worker (scripts/sw.js), with this build's files listed: pages, app shell and codecs are
+// cached on the first visit, so every tool works offline.
+const serviceWorker = {
+  name: 'service-worker',
+  hooks: {
+    'astro:build:done': ({ dir, logger }) => {
+      const root = dir.pathname;
+      const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+      const files = walk(root).map((f) => '/' + f.slice(root.length).split('\\').join('/'));
+      const pages = files.filter((f) => f.endsWith('/index.html')).map((f) => f.slice(0, -'/index.html'.length) || '/').sort();
+      const astro = files.filter((f) => f.startsWith('/_astro/'));
+      const shell = [
+        ...astro.filter((f) => /\.(js|css|woff2)$/.test(f)),
+        ...files.filter((f) => f.startsWith('/icons/') || f.endsWith('manifest.webmanifest')),
+        '/favicon.svg',
+      ].sort();
+      const wasm = astro.filter((f) => f.endsWith('.wasm')).sort();
+      const hash = createHash('sha256');
+      for (const f of [...files].sort()) if (f.endsWith('.html') || f.startsWith('/_astro/') || f.endsWith('.webmanifest')) hash.update(f).update(f.endsWith('.html') || f.endsWith('.webmanifest') ? readFileSync(join(root, f)) : '');
+      const head = `const VERSION = ${JSON.stringify(hash.digest('hex').slice(0, 12))};\nconst PAGES = ${JSON.stringify(pages)};\nconst SHELL = ${JSON.stringify(shell)};\nconst WASM = ${JSON.stringify(wasm)};\n`;
+      writeFileSync(join(root, 'sw.js'), head + readFileSync(new URL('./scripts/sw.js', import.meta.url), 'utf8'));
+      logger.info(`sw.js: ${pages.length} pages, ${shell.length} shell files, ${wasm.length} codecs`);
+    },
+  },
+};
+
 export default defineConfig({
   // Public origin, used for canonical URLs, hreflang, Open Graph, sitemap and robots.txt.
   // SITE_URL wins; on Vercel the production domain is picked up automatically.
@@ -122,7 +149,7 @@ export default defineConfig({
     || 'https://pic-toolkit-self.vercel.app',
   // One URL per page: /pdf, never /pdf/ (Vercel redirects the slash form, see vercel.json).
   trailingSlash: 'never',
-  integrations: [react(), vendorAssets, sitemap({ i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } } })],
+  integrations: [react(), vendorAssets, serviceWorker, sitemap({ i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } } })],
   vite: {
     plugins: [dropOrtWasm],
     // WASM codecs resolve their .wasm via import.meta.url: keep them out of dep pre-bundling.

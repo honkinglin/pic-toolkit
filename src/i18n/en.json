@@ -7,7 +7,8 @@
   "nav": {
     "github": "GitHub",
     "theme": "Toggle theme",
-    "language": "Language"
+    "language": "Language",
+    "install": "Install app"
   },
   "home": {
     "title1": "Every image tool.",

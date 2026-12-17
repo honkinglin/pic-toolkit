@@ -1,6 +1,6 @@
 ---
 import '@fontsource-variable/geist';
-import { Moon, Sun } from 'lucide-react';
+import { MonitorDown, Moon, Sun } from 'lucide-react';
 import GithubIcon from '../components/GithubIcon';
 import { getDict, href, type Locale } from '../i18n';
 import { REPO_URL } from '../config';
@@ -22,6 +22,8 @@ const canonical = site + href(locale, path);
     <title>{pageTitle}</title>
     <meta name="description" content={desc} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href={href(locale, 'manifest.webmanifest')} />
     <link rel="alternate" hreflang="en" href={site + href('en', path)} />
     <link rel="alternate" hreflang="zh-CN" href={site + href('zh', path)} />
     <link rel="alternate" hreflang="x-default" href={site + href('en', path)} />
@@ -53,6 +55,7 @@ const canonical = site + href(locale, path);
             <a href={href('en', path)} hreflang="en" lang="en" aria-current={locale === 'en'}>EN</a>
             <a href={href('zh', path)} hreflang="zh-CN" lang="zh-CN" aria-current={locale === 'zh'}>中文</a>
           </div>
+          <button class="iconbtn" id="install" type="button" hidden aria-label={d.nav.install} title={d.nav.install}><MonitorDown size={18} strokeWidth={1.75} /></button>
           <button class="iconbtn theme" id="theme" type="button" aria-label={d.nav.theme} title={d.nav.theme}>
             <Sun className="sun" size={18} strokeWidth={1.75} /><Moon className="moon" size={18} strokeWidth={1.75} />
           </button>
@@ -73,6 +76,22 @@ const canonical = site + href(locale, path);
         document.documentElement.dataset.theme = n;
         localStorage.setItem('theme', n);
       });
+    </script>
+    <script>
+      // Offline support and install (production builds only: the dev server has no sw.js).
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        const cacheAll = () => navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'cache-all' }));
+        addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker not registered', e));
+          // Running as an installed app: keep every codec too, so all tools work offline.
+          if (matchMedia('(display-mode: standalone)').matches) void cacheAll();
+        });
+        const button = document.getElementById('install') as HTMLButtonElement;
+        let prompt: (Event & { prompt(): Promise<void> }) | null = null;
+        addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e as typeof prompt; button.hidden = false; });
+        button.addEventListener('click', async () => { await prompt?.prompt(); prompt = null; button.hidden = true; });
+        addEventListener('appinstalled', () => { button.hidden = true; void cacheAll(); });
+      }
     </script>
   </body>
 </html>

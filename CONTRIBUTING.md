@@ -12,6 +12,8 @@ pnpm test && pnpm typecheck && pnpm build && pnpm test:e2e   # must pass before 
 Browser tests live in `e2e/` (Playwright, one test per tool, run against `dist/`). They block every
 request that isn't to the site itself, so the AI tools must load from the self-hosted copies. A new
 tool needs a test there: generate its input with `makeImage` instead of adding binary fixtures.
+The service worker is off in tests except `e2e/pwa.spec.ts`, which checks pages, a conversion and an AI
+tool offline; a new file type the tools load at run time may need a rule in `scripts/sw.js`.
 
 ## Ways to contribute
 - **Translate** – copy `src/i18n/en.json` to `<locale>.json`, register it in `i18n/index.ts` and add a `pages/<locale>/` folder.

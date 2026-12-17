@@ -14,9 +14,10 @@ export interface FileArg { name: string; mimeType: string; buffer: Buffer }
  * are blocked), and the tests need no network. Uncaught page errors fail the test.
  */
 export const test = base.extend<{ page: Page }>({
-  page: async ({ page, baseURL }, use) => {
+  page: async ({ page, context, baseURL }, use) => {
     const origin = new URL(baseURL!).origin;
-    await page.route('**/*', (route) => (route.request().url().startsWith(origin) || route.request().url().startsWith('data:') || route.request().url().startsWith('blob:') ? route.continue() : route.abort()));
+    // On the context, so requests made by the service worker (pwa.spec.ts) are blocked too.
+    await context.route('**/*', (route) => (route.request().url().startsWith(origin) || route.request().url().startsWith('data:') || route.request().url().startsWith('blob:') ? route.continue() : route.abort()));
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await use(page);
