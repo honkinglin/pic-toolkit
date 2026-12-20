@@ -17,6 +17,10 @@
  *   HEAD       the AI tools probe hosts with HEAD before downloading; offline, a file we (or
  *              transformers.js) already have answers the probe, so cached models still load
  * Model files are not stored here: the AI tools keep them in their own caches.
+ *
+ * Once active it tells open pages ("activated"): whether everything is cached (the page then says the
+ * site works offline, once) and this build's files, so a page from an older build can tell it is out of
+ * date and offer to reload (its lazy-loaded files may be gone from the server).
  */
 /* global VERSION, PAGES, SHELL, WASM */
 const APP = `app-${VERSION}`;
@@ -68,6 +72,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) if (key.startsWith('app-') && key !== APP) await caches.delete(key);
     await self.clients.claim();
+    const cache = await caches.open(APP);
+    const full = (await Promise.all(WASM.map((u) => cache.match(u)))).every(Boolean);
+    for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'activated', full, shell: SHELL });
   })());
 });
 

@@ -6,6 +6,7 @@ import {
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
+import { merged, oneOf, usePersisted } from '../lib/usePersisted';
 import { useEngine } from '../lib/useEngine';
 import type { Dict } from '../i18n';
 
@@ -20,8 +21,8 @@ const SOLIDS = ['#ffffff', '#f3f4f6', '#111827'];
 export default function BeautifyTool({ ui }: { ui: Dict['ui'] }) {
   const [file, setFile] = useState<File | null>(null);
   const [img, setImg] = useState<LoadedImage | null>(null);
-  const [o, setO] = useState<BeautifyOptions>(BEAUTIFY_DEFAULTS);
-  const [format, setFormat] = useState<Fmt>('png');
+  const [o, setO] = usePersisted<BeautifyOptions>('beautify.options', BEAUTIFY_DEFAULTS, merged(BEAUTIFY_DEFAULTS));
+  const [format, setFormat] = usePersisted<Fmt>('beautify.format', 'png', oneOf<Fmt>(['png', 'jpeg', 'webp']));
   const [busy, setBusy] = useState<'save' | 'copy' | null>(null);
   const [copied, setCopied] = useState<boolean | 'failed'>(false);
   const preview = useRef<HTMLCanvasElement>(null);

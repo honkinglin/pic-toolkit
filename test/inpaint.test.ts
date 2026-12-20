@@ -73,3 +73,30 @@ describe('model download in parts', () => {
     }
   });
 });
+
+describe('transformers.js fetch of a file kept in parts', () => {
+  const files: Record<string, Uint8Array> = {
+    'https://own.test/m/big.onnx.0': new Uint8Array([1, 2, 3]),
+    'https://own.test/m/big.onnx.1': new Uint8Array([4, 5]),
+    'https://own.test/m/small.json': new Uint8Array([9]),
+    'https://hf.test/m/big.onnx.0': new Uint8Array([7]),
+  };
+  const fake = (async (url: string, init?: RequestInit) => {
+    const body = files[url];
+    if (!body) return new Response(null, { status: 404 });
+    return new Response(init?.method === 'HEAD' ? null : body.slice(), { headers: { 'content-length': String(body.length) } });
+  }) as typeof fetch;
+
+  it('streams the parts as one response with the total size; leaves other files and hosts alone', async () => {
+    const { partsFetch } = await import('../src/core/ai-hosts');
+    const f = partsFetch('https://own.test/', fake);
+    const big = await f('https://own.test/m/big.onnx');
+    expect(big.status).toBe(200);
+    expect(big.headers.get('content-length')).toBe('5');
+    expect([...new Uint8Array(await big.arrayBuffer())]).toEqual([1, 2, 3, 4, 5]);
+    expect([...new Uint8Array(await (await f('https://own.test/m/small.json')).arrayBuffer())]).toEqual([9]);
+    expect((await f('https://own.test/m/none.onnx')).status).toBe(404);
+    expect((await f('https://hf.test/m/big.onnx')).status).toBe(404); // not the site: no parts lookup
+    expect((await partsFetch(undefined, fake)('https://own.test/m/big.onnx')).status).toBe(404);
+  });
+});

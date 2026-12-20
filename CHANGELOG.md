@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Paste and folders**: a paste button in the drop zone reads an image from the clipboard (phones, mouse users); Ctrl/⌘+V still works anywhere, now once even where a page shows two drop zones. Drop a whole folder and every image in it (and its subfolders) is added, in name order.
+- **Settings are remembered**: the converter, compressor, resizer, watermark, images → PDF, screenshot beautifier and ID photo maker open with the options you used last (stored in your browser only). Format pages still preselect their own target.
+- **Offline and update notices**: says once when the site is ready to work offline, and offers to reload when a page left open is from an older version (its files may be gone after an update).
+- **"Any object" background removal works without Hugging Face**: BiRefNet-lite (115 MB) is now served by the site too, in parts, like the other models.
 - **Works offline, installs as an app (PWA)**: a service worker caches every page, the app shell and the image codecs on the first visit, so all tools work without a connection; AI tools too, once their model has been downloaded (it already was kept, but the pages and runtimes weren't, so "works offline afterwards" wasn't true until now). Install button in the header where the browser supports it, app manifest in English and Chinese, app icons. Pages are always fetched fresh when online.
 - **ID photo file-size limit and online sign-up sizes**: set the min/max KB an upload form asks for and the photo is saved at the highest quality inside that range, at the exact pixel size (never padded to reach a minimum: it tells you instead). New "Online sign-up" presets (295×413 px ≤ 200 KB, 295×413 px 20–100 KB, US visa DS-160 600×600 ≤ 240 KB) and custom sizes in pixels; the size and quality of each export are shown.
 - **Format pages** for every conversion the site can do (33 pairs × English and Chinese, e.g. `/heic-to-jpg`, `/zh/png-to-webp`, `/png-to-svg`): the converter with the target preselected, a how-to, the two formats compared, notes on what changes (transparency, animation, metadata, ICO sizes), an FAQ with FAQPage structured data, and links to related pairs. Linked from the converter, the vectorizer and the home page's quick conversions; all in the sitemap.
@@ -31,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ### Changed
+- hf-mirror.com is no longer used as a model host: browsers outside mainland China can't read it (redirect without CORS), and every model is on the site.
 - **AI tools and AVIF encoding are 2–2.5× faster without a GPU**: pages are now cross-origin isolated (COOP/COEP headers), so ONNX Runtime and the AVIF encoder use several threads.
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 

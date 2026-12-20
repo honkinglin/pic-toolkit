@@ -53,3 +53,21 @@ test('an AI tool used once works offline (cached models answer the host probes)'
   expect((await imageInfo(page, f.buffer)).type).toBe('jpeg');
   await context.setOffline(false);
 });
+
+test('first visit says the site works offline; a page from an older build offers to reload', async ({ page }) => {
+  const toast = page.locator('#toast');
+  await page.goto('/');
+  await expect(toast).toContainText('Ready to work offline', { timeout: 60_000 });
+  await expect(toast.getByRole('button', { name: 'Reload' })).toBeHidden();
+  await page.reload();
+  await page.waitForTimeout(1000);
+  await expect(toast).toBeHidden(); // said once
+
+  // A new build's worker took over and this page's files aren't in it (a tab left open over a deploy).
+  // Playwright can't serve the browser a changed sw.js, so its message is replayed with an empty file list.
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'activated', full: true, shell: [] } })));
+  await expect(toast).toContainText('A new version of PicToolkit is available', { timeout: 60_000 });
+  await toast.getByRole('button', { name: 'Reload' }).click();
+  await page.waitForLoadState();
+  await expect(toast).toBeHidden();
+});

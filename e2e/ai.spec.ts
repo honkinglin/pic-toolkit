@@ -15,6 +15,26 @@ test('background removal: cut-out PNG with transparency', async ({ page }) => {
   expect([info.type, info.width, info.height]).toEqual(['png', 480, 360]);
 });
 
+test('background removal: "any object" model loads from the site in parts (WebGPU only)', async ({ page }) => {
+  await openTool(page, 'bgremove');
+  const gpu = await page.evaluate(async () => !!(await (navigator as unknown as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu?.requestAdapter().catch(() => null)));
+  test.skip(!gpu, 'needs WebGPU');
+  await upload(page, await makeImage(page, { w: 480, h: 360, type: 'image/jpeg' }));
+  await expect(panelButton(page, ui.download)).toBeEnabled(AI);
+  const parts = new Set<string>();
+  page.on('requestfinished', (r) => { if (r.method() === 'GET' && /model_fp16\.onnx\.\d+$/.test(r.url())) parts.add(r.url()); });
+  await radio(page, new RegExp(ui.modelGeneral)).click();
+  await expect(panelButton(page, ui.download)).toBeDisabled();
+  await expect(panelButton(page, ui.download)).toBeEnabled(AI);
+  // The 115 MB file is on the site as 7 parts of 16 MiB, joined for transformers.js (partsFetch).
+  expect(parts.size).toBe(7);
+  // Some GPUs can't run it (shader limits): then the tool falls back to Portrait, as designed.
+  await expect(page.getByText(ui.modelFailed)).toBeHidden();
+  const f = await download(page, () => panelButton(page, ui.download).click());
+  const info = await imageInfo(page, f.buffer);
+  expect([info.type, info.width, info.height]).toEqual(['png', 480, 360]);
+});
+
 test('object eraser: a painted stroke is filled', async ({ page }) => {
   await openTool(page, 'erase');
   await upload(page, await makeImage(page, { w: 640, h: 480, type: 'image/jpeg' }));

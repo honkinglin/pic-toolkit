@@ -6,6 +6,7 @@ import {
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
+import { numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import { useReorder } from '../lib/useReorder';
 import type { Dict } from '../i18n';
 
@@ -16,10 +17,10 @@ let seq = 0;
 
 export default function PdfTool({ ui }: { ui: Dict['ui'] }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [size, setSize] = useState<PageSize>('a4');
-  const [orientation, setOrientation] = useState<PageOrientation>('auto');
-  const [marginMm, setMarginMm] = useState(10);
-  const [quality, setQuality] = useState<Quality>('original');
+  const [size, setSize] = usePersisted<PageSize>('pdf.size', 'a4', oneOf<PageSize>(['a4', 'letter', 'fit']));
+  const [orientation, setOrientation] = usePersisted<PageOrientation>('pdf.orientation', 'auto', oneOf<PageOrientation>(['auto', 'portrait', 'landscape']));
+  const [marginMm, setMarginMm] = usePersisted('pdf.margin', 10, numberIn(0, 100));
+  const [quality, setQuality] = usePersisted<Quality>('pdf.quality', 'original', oneOf<Quality>(['original', 'compact']));
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ bytes: number } | null>(null);
   const [error, setError] = useState('');

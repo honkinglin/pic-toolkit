@@ -10,6 +10,12 @@
     "language": "语言",
     "install": "安装应用"
   },
+  "pwa": {
+    "offlineReady": "已可离线使用。AI 工具用过一次后也能离线使用。",
+    "updated": "PicToolkit 有新版本。",
+    "reload": "刷新",
+    "dismiss": "关闭"
+  },
   "home": {
     "title1": "所有图片工具，",
     "title2": "文件不出你的设备。",
@@ -150,6 +156,7 @@
     "drop": "拖入图片",
     "dropSub": "或点击选择文件",
     "paste": "支持 Ctrl+V 粘贴",
+    "pasteFailed": "没有从剪贴板读到图片。请先复制一张图片，或按 Ctrl+V 粘贴。",
     "addMore": "继续添加",
     "changeImage": "更换图片",
     "settings": "设置",

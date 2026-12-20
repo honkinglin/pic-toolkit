@@ -1,13 +1,13 @@
 /**
  * Where the AI tools get their files, with fallbacks for regions where the public hosts are blocked:
- *   model files:  huggingface.co → the site itself (/models/hf/<rev>/, see scripts/models.mjs) → hf-mirror.com
+ *   model files:  huggingface.co → the site itself (/models/hf/<rev>/, see scripts/models.mjs)
  *   ONNX Runtime: cdn.jsdelivr.net → the site itself (/ort/<version>/, the .wasm in parts)
  * Shared by the background-removal and OCR workers.
  */
 
 export const HF_HOST = 'https://huggingface.co/';
-export const HF_MIRROR = 'https://hf-mirror.com/';
-export const DEFAULT_MODEL_HOSTS = [HF_HOST, HF_MIRROR];
+// hf-mirror.com is not used: it answers browsers outside China with a redirect to huggingface.co that has
+// no CORS header, so a page can never read it, and every model is on the site itself anyway.
 
 /** Probe timeout: how long to wait for a host before trying the next one. */
 export const PROBE_MS = 5000;
@@ -51,7 +51,7 @@ const selfUrl =(path: string | undefined) => (path && typeof location !== 'undef
 /** Model hosts in the order to try them (main thread; pass the result to a worker). */
 export function modelHosts(): string[] {
   const own = selfUrl(import.meta.env.PUBLIC_MODEL_HOST);
-  return own ? [HF_HOST, own, HF_MIRROR] : [HF_HOST, HF_MIRROR];
+  return own ? [HF_HOST, own] : [HF_HOST];
 }
 
 /** The site's ONNX Runtime copy (main thread; pass the result to a worker). */
@@ -140,4 +140,45 @@ export async function fetchModelFile(path: string, hosts: string[], onProgress?:
     }
   }
   throw new Error(`Model download failed (${errors.join('; ')})`);
+}
+
+/**
+ * A `fetch` for transformers.js that also reads files a host keeps as parts `<url>.0`, `<url>.1`, …
+ * (the site does for files over the static-host limit, see scripts/models.mjs): when `<url>` is a 404
+ * and `<url>.0` exists, the parts are streamed back as one response, with the summed Content-Length so
+ * download progress stays right. Only for URLs under `base`; anything else is a plain fetch.
+ */
+export function partsFetch(base: string | undefined, f: typeof fetch = fetch): typeof fetch {
+  return async (input, init) => {
+    const res = await f(input, init);
+    const url = String(input instanceof Request ? input.url : input);
+    if (!base || !url.startsWith(base) || res.status !== 404) return res;
+    const sizes: number[] = [];
+    for (let i = 0; ; i++) {
+      const h = await f(`${url}.${i}`, { method: 'HEAD' }).catch(() => null);
+      if (!h?.ok) break;
+      sizes.push(Number(h.headers.get('content-length')) || 0);
+    }
+    if (!sizes.length) return res;
+    let i = 0;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(ctl) {
+        for (;;) {
+          if (!reader) {
+            if (i === sizes.length) { ctl.close(); return; }
+            const r = await f(`${url}.${i++}`, { signal: init?.signal });
+            if (!r.ok || !r.body) throw new Error(`${url}.${i - 1}: HTTP ${r.status}`);
+            reader = r.body.getReader();
+          }
+          const { done, value } = await reader.read();
+          if (!done) { ctl.enqueue(value); return; }
+          reader = null;
+        }
+      },
+      cancel() { return reader?.cancel(); },
+    });
+    const total = sizes.reduce((a, b) => a + b, 0);
+    return new Response(body, { status: 200, headers: total && sizes.every(Boolean) ? { 'Content-Length': String(total) } : {} });
+  };
 }

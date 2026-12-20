@@ -3,6 +3,7 @@ import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, 
 import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
 import Dropzone from './Dropzone';
 import { useEngine } from '../lib/useEngine';
+import { numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
@@ -22,14 +23,16 @@ let seq = 0;
 
 export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dict['ui']; /** Target preselected (format landing pages). */ initial?: OutputFormat }) {
   const [items, setItems] = useState<Item[]>([]);
-  const [format, setFormat] = useState<OutputFormat>(initial && FORMATS[mode].includes(initial) ? initial : FORMATS[mode][0]!);
-  const [quality, setQuality] = useState(mode === 'compress' ? 75 : 85);
-  const [width, setWidth] = useState('');
-  const [height, setHeight] = useState('');
+  // Settings are remembered per tool; a format page's preselected target wins over the remembered one.
+  const preset = initial && FORMATS[mode].includes(initial) ? initial : undefined;
+  const [format, setFormat] = usePersisted<OutputFormat>(preset ? undefined : `${mode}.format`, preset ?? FORMATS[mode][0]!, oneOf(FORMATS[mode]));
+  const [quality, setQuality] = usePersisted(`${mode}.quality`, mode === 'compress' ? 75 : 85, numberIn(1, 100));
+  const [width, setWidth] = usePersisted(mode === 'resize' ? 'resize.width' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
+  const [height, setHeight] = usePersisted(mode === 'resize' ? 'resize.height' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
   const [busy, setBusy] = useState(false);
-  const [bySize, setBySize] = useState(false);
-  const [size, setSize] = useState('200');
-  const [unit, setUnit] = useState<Unit>('KB');
+  const [bySize, setBySize] = usePersisted(mode === 'compress' ? 'compress.bySize' : undefined, false, (v) => (typeof v === 'boolean' ? v : undefined));
+  const [size, setSize] = usePersisted(mode === 'compress' ? 'compress.size' : undefined, '200', (v) => (typeof v === 'string' ? v : undefined));
+  const [unit, setUnit] = usePersisted<Unit>(mode === 'compress' ? 'compress.unit' : undefined, 'KB', oneOf<Unit>(['KB', 'MB']));
   const abort = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState({ total: 0, finished: 0 });
   const engine = useEngine(format);

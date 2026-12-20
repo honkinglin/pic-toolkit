@@ -9,6 +9,7 @@ import {
 import Camera from './Camera';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
+import { merged, oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
 
 type Phase = 'loading' | 'working' | 'done' | 'error';
@@ -81,17 +82,18 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [cut, setCut] = useState<ImageBitmap | null>(null);
   const [head, setHead] = useState<HeadBox | null>(null);
   const [faceInfo, setFaceInfo] = useState<'ok' | 'none' | 'many' | 'failed'>('ok');
-  const [specId, setSpecId] = useState<IdSpecId | typeof CUSTOM>('cn-1in');
-  const [custom, setCustom] = useState({ widthMm: 30, heightMm: 40 });
-  const [customPx, setCustomPx] = useState({ width: 358, height: 441 });
-  const [customUnit, setCustomUnit] = useState<'mm' | 'px'>('mm');
+  // The size, background, limits and print sheet are remembered (the photo is not).
+  const [specId, setSpecId] = usePersisted<IdSpecId | typeof CUSTOM>('idphoto.spec', 'cn-1in', oneOf<IdSpecId | typeof CUSTOM>([...ID_SPECS.map((s) => s.id), CUSTOM]));
+  const [custom, setCustom] = usePersisted('idphoto.customMm', { widthMm: 30, heightMm: 40 }, merged({ widthMm: 30, heightMm: 40 }));
+  const [customPx, setCustomPx] = usePersisted('idphoto.customPx', { width: 358, height: 441 }, merged({ width: 358, height: 441 }));
+  const [customUnit, setCustomUnit] = usePersisted<'mm' | 'px'>('idphoto.customUnit', 'mm', oneOf<'mm' | 'px'>(['mm', 'px']));
   /** File size limits for the single photo, in KB (empty = none). */
-  const [kb, setKb] = useState({ min: '', max: '' });
+  const [kb, setKb] = usePersisted('idphoto.kb', { min: '', max: '' }, merged({ min: '', max: '' }));
   const [result, setResult] = useState<{ kb: number; q: number; fit: 'ok' | 'small' | 'big' } | null>(null);
-  const [bg, setBg] = useState('#438edb');
+  const [bg, setBg] = usePersisted('idphoto.bg', '#438edb', (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined));
   const [adj, setAdj] = useState({ zoom: 1, dx: 0, dy: 0 });
   const [guides, setGuides] = useState(true);
-  const [sheetId, setSheetId] = useState<SheetId>('6in');
+  const [sheetId, setSheetId] = usePersisted<SheetId>('idphoto.sheet', '6in', oneOf<SheetId>(['6in', 'a4']));
   const [busy, setBusy] = useState<'' | 'photo' | 'sheet'>('');
   const matter = useRef<Matter | null>(null);
   const modelReady = useRef(false);

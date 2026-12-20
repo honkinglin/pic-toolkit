@@ -6,6 +6,7 @@ import {
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
+import { merged, numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
 
 interface Item { id: number; file: File; thumb: string; img: LoadedImage }
@@ -19,10 +20,12 @@ const originalFormat = (f: File): OutputFormat =>
 export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
   const [items, setItems] = useState<Item[]>([]);
   const [sel, setSel] = useState(0);
-  const [spec, setSpec] = useState<WatermarkSpec>({ ...DEFAULT_WATERMARK, text: ui.wmDefault });
+  // Remembered (your watermark text and style); a logo isn't, so it always opens on text.
+  const wmDefaults: WatermarkSpec = { ...DEFAULT_WATERMARK, text: ui.wmDefault };
+  const [spec, setSpec] = usePersisted<WatermarkSpec>('watermark.spec', wmDefaults, (v) => { const m = merged(wmDefaults)(v); return m && { ...m, kind: 'text' }; });
   const [logo, setLogo] = useState<{ img: LoadedImage; url: string } | null>(null);
-  const [fmt, setFmt] = useState<Fmt>('original');
-  const [quality, setQuality] = useState(90);
+  const [fmt, setFmt] = usePersisted<Fmt>('watermark.format', 'original', oneOf<Fmt>(['original', 'png', 'jpeg', 'webp']));
+  const [quality, setQuality] = usePersisted('watermark.quality', 90, numberIn(1, 100));
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);

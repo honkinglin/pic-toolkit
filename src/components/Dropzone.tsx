@@ -2,11 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { ClipboardPaste, FileText, ImageUp, Loader2, Plus } from 'lucide-react';
 import { looksHeic, normalizeImageFiles } from '@core';
 import type { Dict } from '../i18n';
+import { dropFiles } from '../lib/dropFiles';
 
 interface Props {
   onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf';
   /** Pass files through untouched (no HEIC → JPEG), e.g. to read their metadata. */
   raw?: boolean;
+}
+
+/** Images on the clipboard, via the async Clipboard API (a button, for phones and mouse users). */
+async function clipboardImages(): Promise<File[]> {
+  const out: File[] = [];
+  for (const item of await navigator.clipboard.read()) {
+    const type = item.types.find((t) => t.startsWith('image/'));
+    if (type) out.push(new File([await item.getType(type)], `pasted-${out.length + 1}.${type.split('/')[1]!.replace('jpeg', 'jpg').replace(/\+.*/, '')}`, { type }));
+  }
+  return out;
 }
 
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
@@ -18,6 +29,9 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
   const [over, setOver] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
+  // Known only in the browser (the page is pre-rendered): the paste button and the platform's shortcut.
+  const [env, setEnv] = useState<{ read: boolean; mac: boolean }>({ read: false, mac: false });
+  useEffect(() => setEnv({ read: !!navigator.clipboard?.read, mac: /Mac|iP(hone|ad|od)/.test(navigator.platform) }), []);
 
   const take = async (list: FileList | File[] | null) => {
     let files = Array.from(list ?? []).filter(pdf ? isPdf : isImage);
@@ -35,7 +49,13 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
   };
 
   useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => void take(e.clipboardData?.files ?? null);
+    const onPaste = (e: ClipboardEvent) => {
+      // One drop zone takes a paste, even when a page shows two.
+      if (e.defaultPrevented || !e.clipboardData?.files.length) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]')) return;
+      e.preventDefault();
+      void take(e.clipboardData.files);
+    };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   });
@@ -48,8 +68,17 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
     onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), input.current?.click()),
     onDragOver: (e: React.DragEvent) => { e.preventDefault(); setOver(true); },
     onDragLeave: () => setOver(false),
-    onDrop: (e: React.DragEvent) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); },
+    onDrop: (e: React.DragEvent) => { e.preventDefault(); setOver(false); void dropFiles(e.dataTransfer).then(take, () => take(e.dataTransfer.files)); },
   };
+
+  const paste = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setError('');
+    const files = await clipboardImages().catch(() => []);
+    if (files.length) void take(files);
+    else setError(ui.pasteFailed);
+  };
+  const pasteLabel = env.mac ? ui.paste.replace('Ctrl+V', '⌘V') : ui.paste;
 
   return (
     <div className={`drop${compact ? ' compact' : ' checker'}${over ? ' over' : ''}`} {...common}>
@@ -62,7 +91,9 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
           <div className="up">{pdf ? <FileText size={28} strokeWidth={1.75} /> : <ImageUp size={28} strokeWidth={1.75} />}</div>
           <strong>{pdf ? ui.dropPdf : ui.drop}</strong>
           <div className="sub">{ui.dropSub}</div>
-          <div className="hint"><ClipboardPaste size={14} />{ui.paste}</div>
+          {env.read && !pdf
+            ? <button type="button" className="hint" onClick={paste} onKeyDown={(e) => e.stopPropagation()}><ClipboardPaste size={14} />{pasteLabel}</button>
+            : <div className="hint"><ClipboardPaste size={14} />{pasteLabel}</div>}
           <div className="fmts">{(pdf ? ['PDF'] : ['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC', 'SVG', 'GIF']).map((f) => <span key={f}>{f}</span>)}</div>
         </div>
       )}

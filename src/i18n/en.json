@@ -10,6 +10,12 @@
     "language": "Language",
     "install": "Install app"
   },
+  "pwa": {
+    "offlineReady": "Ready to work offline. AI tools too, once you've used them.",
+    "updated": "A new version of PicToolkit is available.",
+    "reload": "Reload",
+    "dismiss": "Dismiss"
+  },
   "home": {
     "title1": "Every image tool.",
     "title2": "Nothing leaves your device.",
@@ -150,6 +156,7 @@
     "drop": "Drop images here",
     "dropSub": "or click to browse",
     "paste": "Paste with Ctrl+V",
+    "pasteFailed": "Couldn't read an image from the clipboard. Copy an image first, or press Ctrl+V.",
     "addMore": "Add more",
     "changeImage": "Change image",
     "settings": "Settings",

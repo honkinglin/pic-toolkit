@@ -4,7 +4,7 @@ AI tools run **in the browser** (ONNX Runtime Web via `@huggingface/transformers
 
 | What | From | Size |
 |---|---|---|
-| Model weights | `huggingface.co`, then the site itself (`/models/hf/<rev>/`, MODNet only), then `hf-mirror.com` | see below |
+| Model weights | `huggingface.co`, then the site itself (`/models/hf/<rev>/`, every model) | see below |
 | ONNX Runtime WASM | `cdn.jsdelivr.net` (transformers.js default), else the site itself (`/ort/<version>/`) | ~26 MB |
 
 Each host is probed first (5 s), so a blocked one costs seconds, not the 20 s download-stall timeout. If every host fails, the error lists why for each.
@@ -61,5 +61,7 @@ Measured (Apple GPU, Chrome, 512×512 input): ×2 ≈ 4 s on WebGPU, ≈ 27 s on
 
 Both are served from the site itself because Google's model storage is unreachable in some regions. The face gives the chin, the eye line and the face width; the crown (top of the hair) still comes from the MODNet matte, searched only in the columns above the face. If the landmarker can't load or finds no face, the app falls back to framing from the silhouette and says so.
 
-## Serving BiRefNet-lite yourself
-BiRefNet-lite (115 MB, one file) is not self-hosted: it is over static-host file limits. To serve it, upload the repo to your own bucket/CDN with the Hugging Face layout (`/<repo>/resolve/main/...`) and add the host to `modelHosts()` in `src/core/matting.ts`.
+## BiRefNet-lite on the site
+BiRefNet-lite's weights are one 115 MB file, over static-host file limits, so the site serves them as 7 parts of 16 MiB like the other big models. transformers.js fetches whole files, so the background-removal worker gives it `partsFetch` (`src/core/ai-hosts.ts`) as `env.fetch`: when the site has no whole file but has `<file>.0`, the parts are streamed back as one response (with the summed size, so progress is right).
+
+`hf-mirror.com` is no longer tried: outside mainland China it answers every file with a redirect to huggingface.co that has no CORS header, so a web page can never read it, and every model is on the site anyway.

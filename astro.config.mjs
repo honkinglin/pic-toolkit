@@ -102,8 +102,7 @@ const vendorAssets = {
         if (!existsSync(src)) continue;
         const dest = new URL(`${MODELS_BASE.slice(1)}${m.repo}/resolve/main/${m.file}`, dir);
         if (!m.parts) {
-          // Loaded whole (transformers.js): splitting it would break it, so it has to fit the host limit.
-          if (statSync(src).size > HOST_FILE_LIMIT) throw new Error(`${m.repo}/${m.file} is over the host's 25 MiB limit and its loader can't read parts`);
+          if (statSync(src).size > HOST_FILE_LIMIT) throw new Error(`${m.repo}/${m.file} is over the host's 25 MiB limit: mark it \`parts: true\` in scripts/models.mjs`);
           cpSync(src, dest);
           continue;
         }

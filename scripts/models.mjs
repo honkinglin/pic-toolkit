@@ -14,6 +14,11 @@ export const MODEL_FILES = [
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'config.json', sha256: 'e144d8af9b1f09649785c77f592a76bbc69504ae02e43700663b2a9f00d9c8a2' },
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'preprocessor_config.json', sha256: '07d83634b1fdd20142ca6e3fe55ab92b558f56d1b0f005ff3a7926f1c9e1165d' },
   { repo: 'Xenova/modnet', commit: 'fa2fa546052fba4c08921230a26cc69a333fca12', file: 'onnx/model.onnx', sha256: '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9' },
+  // BiRefNet-lite fp16 (MIT), background removal "any object" (WebGPU). 109 MiB: served in parts, which
+  // transformers.js reads through partsFetch (src/core/ai-hosts.ts).
+  { repo: 'onnx-community/BiRefNet_lite-ONNX', commit: 'de15b22ba131738a16dff04aab8bdf8dc32e3ac1', file: 'config.json', sha256: '50acd2d700ee3d5facdcf3aab2312bb586372726dce8bdd5741bdae0ca6eb84f' },
+  { repo: 'onnx-community/BiRefNet_lite-ONNX', commit: 'de15b22ba131738a16dff04aab8bdf8dc32e3ac1', file: 'preprocessor_config.json', sha256: '447d9ccb2c4129ab0ca045fc293e7d79dbc45e293ac1e94818d865db77f65a54' },
+  { repo: 'onnx-community/BiRefNet_lite-ONNX', commit: 'de15b22ba131738a16dff04aab8bdf8dc32e3ac1', file: 'onnx/model_fp16.onnx', sha256: 'd39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402', parts: true },
   // PP-OCRv4 mobile detection + recognition (Apache-2.0, PaddleOCR; ONNX conversion by RapidOCR).
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_det_infer.onnx', sha256: 'd2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9' },
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx', sha256: '48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b' },
@@ -29,8 +34,8 @@ export const MODEL_FILES = [
 export const HOST_FILE_LIMIT = 25 * 1024 * 1024;
 /**
  * Files marked `parts: true` are published as parts `<file>.0`, `<file>.1`, … of this size, which the
- * browser joins (fetchModelFile in src/core/ai-hosts.ts). Only for files loaded through fetchModelFile:
- * transformers.js (MODNet) fetches whole files, so its files are served whole and must fit the limit.
+ * browser joins (fetchModelFile, or partsFetch for transformers.js, in src/core/ai-hosts.ts). Files not
+ * marked are served whole and must fit the limit.
  */
 export const MODEL_PART = 16 * 1024 * 1024;
 

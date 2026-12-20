@@ -1,6 +1,6 @@
 ---
 import '@fontsource-variable/geist';
-import { MonitorDown, Moon, Sun } from 'lucide-react';
+import { MonitorDown, Moon, Sun, X } from 'lucide-react';
 import GithubIcon from '../components/GithubIcon';
 import { getDict, href, type Locale } from '../i18n';
 import { REPO_URL } from '../config';
@@ -64,6 +64,11 @@ const canonical = site + href(locale, path);
       </div>
     </header>
     <slot />
+    <div class="toast" id="toast" role="status" hidden data-ready={d.pwa.offlineReady} data-updated={d.pwa.updated}>
+      <span></span>
+      <button class="btn primary" type="button" hidden>{d.pwa.reload}</button>
+      <button class="iconbtn" type="button" aria-label={d.pwa.dismiss} title={d.pwa.dismiss}><X size={16} strokeWidth={2} /></button>
+    </div>
     <footer class="foot">
       <div class="wrap">
         <span>© {new Date().getFullYear()} {d.site.name} · {d.footer.oss}</span>
@@ -81,8 +86,35 @@ const canonical = site + href(locale, path);
       // Offline support and install (production builds only: the dev server has no sw.js).
       if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         const cacheAll = () => navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'cache-all' }));
+        const toast = document.getElementById('toast') as HTMLElement;
+        const [text, reload, close] = [toast.querySelector('span')!, toast.querySelector('.btn') as HTMLButtonElement, toast.querySelector('.iconbtn') as HTMLButtonElement];
+        const show = (msg: string, withReload: boolean) => { text.textContent = msg; reload.hidden = !withReload; toast.hidden = false; };
+        reload.addEventListener('click', () => location.reload());
+        close.addEventListener('click', () => { toast.hidden = true; });
+        // A service worker just took over: the first one (say once that the site now works offline), or
+        // a new build's (if this page is from an older build, its files may be gone: offer to reload).
+        navigator.serviceWorker.addEventListener('message', (e) => {
+          if (e.data?.type !== 'activated') return;
+          const shell = new Set<string>(e.data.shell);
+          const mine = [...document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src^="/_astro/"], link[rel=stylesheet][href^="/_astro/"]')]
+            .map((el) => new URL('src' in el ? el.src : el.href).pathname);
+          if (mine.some((p) => !shell.has(p))) show(toast.dataset.updated!, true);
+          else if (e.data.full && !localStorage.getItem('pt:offline-ready')) {
+            localStorage.setItem('pt:offline-ready', '1');
+            show(toast.dataset.ready!, false);
+            setTimeout(() => { toast.hidden = true; }, 8000);
+          }
+        });
         addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker not registered', e));
+          const reg = navigator.serviceWorker.register('/sw.js');
+          reg.catch((e) => console.warn('Service worker not registered', e));
+          // Tabs left open for days: look for a new build when the tab comes back, at most once an hour.
+          let checked = Date.now();
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible' || Date.now() - checked < 3_600_000) return;
+            checked = Date.now();
+            void reg.then((r) => r.update()).catch(() => undefined);
+          });
           // Running as an installed app: keep every codec too, so all tools work offline.
           if (matchMedia('(display-mode: standalone)').matches) void cacheAll();
         });

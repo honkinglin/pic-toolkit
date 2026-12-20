@@ -29,10 +29,10 @@
 - 📝 Real byte-level download progress for the big AVIF wasm
 - ✅ HEIC/HEIF input (iPhone photos) in every tool: native decoder on Safari, libheif (LGPL-3.0, lazy-loaded worker) elsewhere
 - 📝 GIF/APNG first-frame, TIFF input
-- 📝 Paste-from-clipboard, folder drop, persistent settings (localStorage)
+- ✅ Paste (Ctrl/⌘+V anywhere, or the paste button for phones and mouse users), folder drop (read recursively, natural order), remembered settings per tool (localStorage: converter, compressor, resizer, watermark, images → PDF, beautifier, ID photo)
 - 📝 Dark/light toggle, keyboard a11y audit, Lighthouse ≥ 95
 - ✅ Cross-origin isolation (COOP/COEP): multithreaded ONNX Runtime and AVIF, ~2–2.5× faster on CPU
-- ✅ PWA: installable (manifest per language, install button, maskable icons); service worker generated at build (`scripts/sw.js`) caches every page, the app shell and the codecs on the first visit (~6.5 MB compressed; pages only with Data Saver), network-first pages, cache-first hashed assets and AI runtimes, and answers the AI tools' host probes from cache so downloaded models load offline. 📝 "Ready offline" indicator, update toast
+- ✅ PWA: installable (manifest per language, install button, maskable icons); service worker generated at build (`scripts/sw.js`) caches every page, the app shell and the codecs on the first visit (~6.5 MB compressed; pages only with Data Saver), network-first pages, cache-first hashed assets and AI runtimes, and answers the AI tools' host probes from cache so downloaded models load offline. "Ready to work offline" notice (once), "new version, reload" notice for a page from an older build, update check when a tab comes back (hourly at most)
 - ✅ Playwright smoke tests: one per tool on the production build, external hosts blocked (tests the self-hosted AI fallback), in CI
 
 ## Phase 2 – Tool expansion / 工具扩展
@@ -70,7 +70,7 @@ Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 
 
 **P1 – make it dependable / 先把可靠性做扎实**
 - 📝 Real-device camera testing: iOS Safari, Android Chrome, WeChat / QQ in-app browsers (camera often unavailable there → detect and suggest "open in browser")
-- ✅ MODNet weights and the ONNX Runtime WASM are also served by the site (fallback when huggingface.co / cdn.jsdelivr.net are unreachable, as in mainland China). 📝 BiRefNet-lite (115 MB) is not self-hosted yet
+- ✅ Every model (MODNet, BiRefNet-lite in parts) and the ONNX Runtime WASM are also served by the site (fallback when huggingface.co / cdn.jsdelivr.net are unreachable, as in mainland China); hf-mirror.com dropped (unreadable from a page)
 - ✅ File-size limit for upload forms (min/max KB): highest JPEG quality in range at the exact pixel size (`fitJpegBytes`); never pads a file to reach a minimum, says so instead. Custom sizes in pixels
 - 📝 Compliance checklist from the landmarks: head height and eye line within the spec's range, head tilt (eye-line angle), face centred, background evenly lit; show ✅/⚠️ per item
 - 📝 Hair-edge quality: remove the old background's color fringe on semi-transparent hair (color decontamination)
