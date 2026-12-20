@@ -57,7 +57,7 @@ test('tool settings are remembered; a format page still preselects its own targe
   await openTool(page, 'convert');
   await upload(page, await img());
   await radio(page, 'WebP').click();
-  await page.goto('/heic-to-jpg');
+  await openTool(page, 'heic-to-jpg'); // a format page; waits until it is interactive
   await upload(page, await img());
   await expect(radio(page, 'JPG')).toHaveAttribute('aria-checked', 'true');
   await openTool(page, 'convert');
