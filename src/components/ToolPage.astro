@@ -27,14 +27,14 @@ import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
 import { ArrowRight } from 'lucide-react';
 import { getDict, href, TOOL_IDS, TOOL_META, type Locale, type ToolId } from '../i18n';
-import { formatLabel, PAIRS, POPULAR, pairUi } from '../i18n/pairs';
+import { formatLabel, PAIRS, POPULAR, pairUi, toolOf } from '../i18n/pairs';
 interface Props { locale: Locale; tool: ToolId }
 const { locale, tool } = Astro.props;
 const d = getDict(locale);
 const meta = d.tools[tool];
-// Format landing pages linked from the converter (all) and the vectorizer (to SVG), popular first.
+// Format landing pages linked from the tool they run (converter, vectorizer, video to GIF), popular first.
 const rank = (s: string) => (POPULAR.indexOf(s) + 1 || 99);
-const pairs = tool === 'convert' ? PAIRS.filter((p) => p.to !== 'svg') : tool === 'vectorize' ? PAIRS.filter((p) => p.to === 'svg') : [];
+const pairs = PAIRS.filter((p) => toolOf(p) === tool);
 pairs.sort((x, y) => rank(x.slug) - rank(y.slug));
 ---
 <Base locale={locale} title={meta.name} description={meta.desc} path={tool}>

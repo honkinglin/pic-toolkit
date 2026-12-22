@@ -5,27 +5,34 @@
  */
 import type { Locale } from './index';
 
-export type SrcFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'heic' | 'gif' | 'svg';
-export type DstFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'ico' | 'svg';
+export type VideoFormat = 'mp4' | 'mov' | 'webm';
+export type SrcFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'heic' | 'gif' | 'svg' | VideoFormat;
+export type DstFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'ico' | 'svg' | 'gif';
 /** The converter's own names for the targets. */
-export const OUTPUT_OF: Record<Exclude<DstFormat, 'svg'>, 'png' | 'jpeg' | 'webp' | 'avif' | 'ico'> = { png: 'png', jpg: 'jpeg', webp: 'webp', avif: 'avif', ico: 'ico' };
+export const OUTPUT_OF: Record<Exclude<DstFormat, 'svg' | 'gif'>, 'png' | 'jpeg' | 'webp' | 'avif' | 'ico'> = { png: 'png', jpg: 'jpeg', webp: 'webp', avif: 'avif', ico: 'ico' };
+const VIDEOS: VideoFormat[] = ['mp4', 'mov', 'webm'];
+export const isVideo = (f: SrcFormat): f is VideoFormat => (VIDEOS as SrcFormat[]).includes(f);
 
 export interface Pair { slug: string; from: SrcFormat; to: DstFormat }
 
 const SOURCES: SrcFormat[] = ['png', 'jpg', 'webp', 'avif', 'heic', 'gif', 'svg'];
-const TARGETS: Exclude<DstFormat, 'svg'>[] = ['jpg', 'png', 'webp', 'avif', 'ico'];
+const TARGETS: Exclude<DstFormat, 'svg' | 'gif'>[] = ['jpg', 'png', 'webp', 'avif', 'ico'];
 /** Raster to SVG goes through the vectorizer, which makes sense for these. */
 const TO_SVG: SrcFormat[] = ['png', 'jpg'];
 
 export const PAIRS: Pair[] = [
   ...SOURCES.flatMap((from) => TARGETS.filter((to) => to !== from).map((to) => ({ slug: `${from}-to-${to}`, from, to }))),
   ...TO_SVG.map((from) => ({ slug: `${from}-to-svg`, from, to: 'svg' as const })),
+  // Video clips to GIF, through the video tool.
+  ...VIDEOS.map((from) => ({ slug: `${from}-to-gif`, from, to: 'gif' as const })),
 ];
 export const PAIR_SLUGS = PAIRS.map((p) => p.slug);
 export const pairOf = (slug: string) => PAIRS.find((p) => p.slug === slug);
+/** The tool a pair's page runs. */
+export const toolOf = (p: Pair) => (isVideo(p.from) ? 'video-to-gif' : p.to === 'svg' ? 'vectorize' : 'convert') as 'video-to-gif' | 'vectorize' | 'convert';
 
 /** The pairs people look for most, shown first in link lists. */
-export const POPULAR = ['heic-to-jpg', 'png-to-jpg', 'jpg-to-png', 'webp-to-jpg', 'png-to-webp', 'jpg-to-webp', 'webp-to-png', 'png-to-ico', 'avif-to-jpg', 'svg-to-png', 'png-to-svg', 'gif-to-png'];
+export const POPULAR = ['heic-to-jpg', 'mp4-to-gif', 'png-to-jpg', 'jpg-to-png', 'webp-to-jpg', 'png-to-webp', 'jpg-to-webp', 'webp-to-png', 'png-to-ico', 'avif-to-jpg', 'svg-to-png', 'png-to-svg', 'gif-to-png'];
 
 type Fmt = SrcFormat | DstFormat;
 interface Facts {
@@ -91,6 +98,27 @@ const F: Record<Fmt, Facts> = {
     best: { en: 'logos, icons, illustrations', zh: 'Logo、图标、插画' },
     support: { en: 'all browsers and design tools; not most photo apps', zh: '所有浏览器和设计软件，大多数看图软件不支持' },
   },
+  mp4: {
+    label: 'MP4', transparency: false, animation: true, compression: 'lossy',
+    full: { en: 'MPEG-4 Part 14 video', zh: 'MPEG-4 视频' },
+    what: { en: 'MP4 is the most common video format (usually H.264 video with AAC sound): phones, cameras, screen recorders and most websites use it.', zh: 'MP4 是最常见的视频格式（通常是 H.264 画面 + AAC 声音），手机、相机、录屏软件和大多数网站都用它。' },
+    best: { en: 'video with sound, anything longer than a few seconds', zh: '带声音的视频、超过几秒的片段' },
+    support: { en: 'everywhere', zh: '所有设备和软件' },
+  },
+  mov: {
+    label: 'MOV', transparency: false, animation: true, compression: 'lossy',
+    full: { en: 'QuickTime movie', zh: 'QuickTime 影片' },
+    what: { en: 'MOV is Apple’s video format: iPhones record MOV, usually in HEVC (H.265), which keeps files small but which not every browser or PC can play.', zh: 'MOV 是苹果的视频格式：iPhone 录的视频就是 MOV，通常是 HEVC（H.265）编码，文件小，但不是所有浏览器和电脑都能播放。' },
+    best: { en: 'recording and editing on Apple devices', zh: '在苹果设备上录制和剪辑' },
+    support: { en: 'Apple devices; elsewhere depends on the codec (HEVC needs hardware support)', zh: '苹果设备；其他平台取决于编码（HEVC 需要硬件支持）' },
+  },
+  webm: {
+    label: 'WebM', transparency: true, animation: true, compression: 'lossy',
+    full: { en: 'WebM video (VP8/VP9/AV1)', zh: 'WebM 视频（VP8/VP9/AV1）' },
+    what: { en: 'WebM is an open web video format (VP8, VP9 or AV1): browser screen recorders, many web apps and some download tools save WebM.', zh: 'WebM 是开放的网页视频格式（VP8、VP9 或 AV1）：浏览器录屏、很多网页应用和下载工具保存的都是 WebM。' },
+    best: { en: 'video on the web, screen recordings', zh: '网页视频、录屏' },
+    support: { en: 'Chrome, Edge, Firefox, Safari 14.1+; few desktop players', zh: 'Chrome、Edge、Firefox、Safari 14.1 起；桌面播放器支持较少' },
+  },
   ico: {
     label: 'ICO', transparency: true, animation: false, compression: 'container',
     full: { en: 'Windows icon', zh: 'Windows 图标' },
@@ -108,7 +136,8 @@ const L = {
     h1: (a: string, b: string) => `${a} to ${b}`,
     yes: 'Yes', no: 'No',
     comp: { lossy: 'Lossy', lossless: 'Lossless', both: 'Lossy or lossless', vector: 'Vector (no pixels)', container: 'Holds several PNG/BMP sizes' },
-    rows: { full: 'Full name', transparency: 'Transparency', animation: 'Animation', compression: 'Compression', best: 'Best for', support: 'Opens in' },
+    rows: { full: 'Full name', transparency: 'Transparency', animation: 'Animation', compression: 'Compression', best: 'Best for', support: 'Opens in', sound: 'Sound', colors: 'Colours per frame' },
+    millions: 'Millions',
     how: (a: string, b: string) => `How to convert ${a} to ${b}`,
     vs: (a: string, b: string) => `${a} vs ${b}`,
     faq: 'Questions',
@@ -120,7 +149,8 @@ const L = {
     h1: (a: string, b: string) => `${a} 转 ${b}`,
     yes: '支持', no: '不支持',
     comp: { lossy: '有损', lossless: '无损', both: '有损或无损', vector: '矢量（没有像素）', container: '内含多个尺寸的图像' },
-    rows: { full: '全称', transparency: '透明背景', animation: '动图', compression: '压缩方式', best: '适合', support: '兼容性' },
+    rows: { full: '全称', transparency: '透明背景', animation: '动图', compression: '压缩方式', best: '适合', support: '兼容性', sound: '声音', colors: '每帧颜色数' },
+    millions: '数百万',
     how: (a: string, b: string) => `如何把 ${a} 转成 ${b}`,
     vs: (a: string, b: string) => `${a} 和 ${b} 的区别`,
     faq: '常见问题',
@@ -138,9 +168,60 @@ export interface PairCopy {
   faq: { q: string; a: string }[];
 }
 
+/** The words of a video → GIF page: steps, what to expect and questions differ from image pairs. */
+function videoCopy(p: Pair, l: Locale): Pick<PairCopy, 'steps' | 'notes' | 'faq' | 'lead' | 'desc'> {
+  const A = F[p.from].label, en = l === 'en';
+  const steps = en
+    ? [`Drop your ${A} into the box above, or click to choose it.`, 'Drag Start and End to the part you want, then pick the frame rate, size, speed and number of colours; the frame count and length are shown before you start.', 'Click Make GIF, check it, and download it.']
+    : [`把 ${A} 拖进上方方框，或点击选择。`, '拖动「开始」和「结束」选出想要的片段，再选帧率、尺寸、速度和颜色数；生成前就能看到帧数和时长。', '点「生成 GIF」，确认效果后下载。'];
+  const notes = [
+    en
+      ? 'GIFs have no sound and at most 256 colours per frame, so smooth gradients can look banded, and a GIF is often several times bigger than the video it came from. Short clips, 10 fps and 320–480 px keep it small enough to share.'
+      : 'GIF 没有声音，每帧最多 256 种颜色，平滑的渐变可能出现色带；同样的画面，GIF 往往比原视频大好几倍。片段短一点、10 fps、320–480 像素，就能小到方便分享。',
+    ...(p.from === 'mov' ? [en
+      ? 'iPhone videos are MOV in HEVC. Safari plays them, and so do Chrome and Edge on Macs and on Windows PCs with HEVC hardware support; if your browser can’t open one, try Safari, or set the iPhone to Settings → Camera → Formats → Most Compatible to record H.264 from now on.'
+      : 'iPhone 录的是 HEVC 编码的 MOV。Safari 能打开，Mac 上以及有 HEVC 硬件支持的 Windows 电脑上的 Chrome、Edge 也能打开；如果你的浏览器打不开，可以换 Safari，或在 iPhone「设置 → 相机 → 格式」里选「兼容性最佳」，以后录成 H.264。'] : []),
+    ...(p.from === 'webm' ? [en
+      ? 'Screen recordings made in the browser often don’t store their length; it is found automatically when the video is opened.'
+      : '浏览器录屏得到的 WebM 往往没有记录时长，打开时会自动识别出来。'] : []),
+  ];
+  const faq = en
+    ? [
+      { q: `Is my ${A} uploaded?`, a: 'No. The video is played and turned into a GIF in your browser, on your own device; nothing is sent anywhere.' },
+      { q: 'How long can the GIF be?', a: 'It depends on the size and frame rate: at 480 px and 10 fps, a 16:9 clip can be about 45 seconds. If a clip is too long for the settings, the tool says how many seconds fit. For sharing, a few seconds is usually best.' },
+      { q: 'Why is the GIF bigger than the video?', a: `GIF compresses each frame on its own, while ${A} only stores what changes between frames. Lower the frame rate, size or colours, or shorten the clip, to make the GIF smaller.` },
+      { q: 'Can I speed it up or slow it down?', a: 'Yes: 0.5×, 1×, 1.5× or 2×. A faster GIF also covers more of the video with the same number of frames.' },
+    ]
+    : [
+      { q: `我的 ${A} 会上传吗？`, a: '不会。视频在你的浏览器里、在你自己的设备上播放并做成 GIF，不会发送到任何地方。' },
+      { q: 'GIF 最长可以多长？', a: '取决于尺寸和帧率：480 像素、10 fps 时，16:9 的视频大约能做 45 秒。如果片段超出当前设置的上限，工具会提示最多能做多少秒。用来分享的话，几秒钟通常最合适。' },
+      { q: '为什么 GIF 比视频还大？', a: `GIF 每一帧单独压缩，而 ${A} 只记录帧与帧之间的变化。降低帧率、尺寸或颜色数，或者缩短片段，都能让 GIF 变小。` },
+      { q: '可以加速或放慢吗？', a: '可以：0.5×、1×、1.5×、2×。加速后，同样的帧数能覆盖更长的视频。' },
+    ];
+  const lead = en
+    ? `Turn ${A} into an animated GIF right in your browser: free, no sign-up, no upload. ${F[p.from].what.en}`
+    : `在浏览器里直接把 ${A} 做成 GIF 动图：免费、无需注册、不上传。${F[p.from].what.zh}`;
+  const desc = en
+    ? `Free ${A} to GIF converter that runs in your browser: no upload. Pick the part of the video, frame rate, size and speed.`
+    : `免费的 ${A} 转 GIF 工具，在浏览器里完成，不上传。可选视频片段、帧率、尺寸和速度。`;
+  return { steps, notes, faq, lead, desc };
+}
+
 /** All the words of one pair page. */
 export function pairCopy(p: Pair, l: Locale): PairCopy {
   const a = F[p.from], b = F[p.to], A = a.label, B = b.label, u = L[l], en = l === 'en';
+  if (isVideo(p.from)) {
+    const v = videoCopy(p, l), yn = (x: boolean) => (x ? u.yes : u.no);
+    const table = [
+      { label: u.rows.full, a: a.full[l], b: b.full[l] },
+      { label: u.rows.sound, a: u.yes, b: u.no },
+      { label: u.rows.colors, a: u.millions, b: '256' },
+      { label: u.rows.transparency, a: yn(a.transparency), b: yn(b.transparency) },
+      { label: u.rows.best, a: a.best[l], b: b.best[l] },
+      { label: u.rows.support, a: a.support[l], b: b.support[l] },
+    ];
+    return { title: u.title(A, B), h1: u.h1(A, B), ...v, table }; // v.notes already says what GIF can't do
+  }
   const vector = p.to === 'svg';
   const lossyTarget = b.compression === 'lossy' || b.compression === 'both';
   const notes: string[] = [];

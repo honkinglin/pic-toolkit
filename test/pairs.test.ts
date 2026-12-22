@@ -34,5 +34,16 @@ describe('format landing pages', () => {
     expect(t('heic-to-jpg')).toMatch(/not copied/);
     expect(t('png-to-ico')).toMatch(/16, 24, 32, 48, 64, 128 and 256/);
     expect(t('png-to-svg')).toMatch(/traces/);
+    // Video pages: no "batch" or "quality" talk; sound, colours and HEVC where they apply.
+    expect(t('mp4-to-gif')).toMatch(/no sound/);
+    expect(t('mp4-to-gif')).not.toMatch(/many files|quality slider|ZIP/);
+    expect(t('mov-to-gif')).toMatch(/HEVC/);
+    expect(t('webm-to-gif')).toMatch(/don’t store their length/);
+  });
+
+  it('send each pair to the tool that does it', async () => {
+    const { toolOf } = await import('../src/i18n/pairs');
+    const tool = (slug: string) => toolOf(PAIRS.find((p) => p.slug === slug)!);
+    expect([tool('heic-to-jpg'), tool('png-to-svg'), tool('mp4-to-gif'), tool('mov-to-gif'), tool('webm-to-gif')]).toEqual(['convert', 'vectorize', 'video-to-gif', 'video-to-gif', 'video-to-gif']);
   });
 });

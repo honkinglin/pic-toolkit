@@ -5,18 +5,19 @@ import { ArrowRight, ChevronLeft } from 'lucide-react';
 import Base from '../layouts/Base.astro';
 import ConvertTool from './ConvertTool';
 import VectorizeTool from './VectorizeTool';
+import VideoGifTool from './VideoGifTool';
 import ToolCard from './ToolCard.astro';
 import ToolIcon from './ToolIcon';
 import { getDict, href, type Locale } from '../i18n';
-import { formatLabel, OUTPUT_OF, pairCopy, pairUi, PAIRS, POPULAR, type Pair } from '../i18n/pairs';
+import { formatLabel, OUTPUT_OF, pairCopy, pairUi, PAIRS, POPULAR, toolOf, type Pair } from '../i18n/pairs';
 interface Props { locale: Locale; pair: Pair }
 const { locale, pair } = Astro.props;
 const d = getDict(locale);
 const u = pairUi(locale);
 const c = pairCopy(pair, locale);
-const vector = pair.to === 'svg';
+const tool = toolOf(pair);
+const vector = tool === 'vectorize', video = tool === 'video-to-gif';
 const A = formatLabel(pair.from), B = formatLabel(pair.to);
-const tool = vector ? 'vectorize' : 'convert';
 
 // Nearby pairs: same source, then same target, popular ones first.
 const rank = (s: string) => (POPULAR.indexOf(s) + 1 || 99);
@@ -41,13 +42,15 @@ const json = JSON.stringify(ld).replace(/</g, '\\u003c');
   <div class="wrap">
     <a class="back" href={href(locale, tool)}><ChevronLeft size={16} />{d.tools[tool].name}</a>
     <div class="head">
-      <span class="tile tint-blue"><ToolIcon id={tool} size={26} /></span>
+      <span class={`tile tint-${video ? 'rose' : 'blue'}`}><ToolIcon id={tool} size={26} /></span>
       <div>
         <h1>{c.h1}</h1>
         <p>{c.lead}</p>
       </div>
     </div>
-    {vector ? <VectorizeTool client:load ui={d.ui} /> : <ConvertTool client:load mode="convert" initial={OUTPUT_OF[pair.to as Exclude<typeof pair.to, 'svg'>]} ui={d.ui} />}
+    {video ? <VideoGifTool client:load ui={d.ui} />
+      : vector ? <VectorizeTool client:load ui={d.ui} />
+      : <ConvertTool client:load mode="convert" initial={OUTPUT_OF[pair.to as keyof typeof OUTPUT_OF]} ui={d.ui} />}
 
     <article class="seo">
       <section>
@@ -79,7 +82,7 @@ const json = JSON.stringify(ld).replace(/</g, '\\u003c');
     <section class="related">
       <h2>{d.ui.related}</h2>
       <div class="grid">
-        {(['compress', 'resize', vector ? 'convert' : 'vectorize', 'icons', 'upscale', 'bgremove'] as const).map((id) => <ToolCard locale={locale} id={id} />)}
+        {(video ? (['gif', 'compress', 'crop', 'beautify', 'merge', 'watermark'] as const) : (['compress', 'resize', vector ? 'convert' : 'vectorize', 'icons', 'upscale', 'bgremove'] as const)).map((id) => <ToolCard locale={locale} id={id} />)}
       </div>
     </section>
   </div>

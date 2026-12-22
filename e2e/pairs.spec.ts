@@ -1,4 +1,4 @@
-import { PAIRS } from '../src/i18n/pairs';
+import { PAIRS, toolOf } from '../src/i18n/pairs';
 import { button, download, expect, fixture, imageInfo, openTool, panelButton, radio, test, ui, upload } from './helpers';
 
 test('every format page serves its own title, canonical URL and valid structured data', async ({ request, baseURL }) => {
@@ -34,5 +34,18 @@ test('PNG to SVG uses the vectorizer; home and converter link the format pages',
   await page.locator('a.preset[href="/heic-to-jpg"]').click();
   await expect(page).toHaveURL(/\/heic-to-jpg$/);
   await openTool(page, 'convert');
-  await expect(page.locator('.pairs a.preset')).toHaveCount(PAIRS.filter((p) => p.to !== 'svg').length);
+  await expect(page.locator('.pairs a.preset')).toHaveCount(PAIRS.filter((p) => toolOf(p) === 'convert').length);
+});
+
+test('MP4 to GIF runs the video tool; the video tool links its format pages', async ({ page }) => {
+  await openTool(page, 'zh/mp4-to-gif');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('MP4 转 GIF');
+  await upload(page, fixture('clip.mp4', 'video/mp4'));
+  await page.getByRole('button', { name: '生成 GIF' }).click();
+  const f = await download(page, () => panelButton(page, '下载 GIF').click());
+  expect(f.name).toBe('clip.gif');
+  await openTool(page, 'video-to-gif');
+  await expect(page.locator('.pairs a.preset')).toHaveCount(3);
+  await page.locator('.pairs a.preset[href="/mov-to-gif"]').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('MOV to GIF');
 });
