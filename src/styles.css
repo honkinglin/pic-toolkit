@@ -552,3 +552,15 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .vg-trim { margin-top: 14px; }
 .vg-track { position: relative; height: 6px; margin: 4px 0 14px; border-radius: 999px; background: var(--surface-2); }
 .vg-track span { position: absolute; top: 0; bottom: 0; left: var(--a); right: calc(100% - var(--b)); border-radius: inherit; background: var(--accent); }
+/* SVG optimizer */
+.sv-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.sv-compare figure { margin: 0; display: grid; grid-template-rows: 1fr auto; place-items: center; min-height: 220px; padding: 16px 16px 10px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.sv-compare img { max-width: 100%; max-height: 260px; }
+.sv-compare figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.file.on { border-color: var(--accent); }
+.sv-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.sv-code { display: grid; gap: 8px; margin-top: 16px; }
+.sv-code label { font-size: 14px; font-weight: 600; }
+.sv-code textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.sv-code .btn { justify-self: start; }
+@media (max-width: 640px) { .sv-compare { grid-template-columns: 1fr; } }

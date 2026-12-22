@@ -51,6 +51,11 @@
       "short": "Exact size, any format",
       "desc": "Resize images to exact dimensions with high-quality scaling."
     },
+    "svg-optimizer": {
+      "name": "SVG Optimizer",
+      "short": "Make SVG files smaller (SVGO)",
+      "desc": "Shrink SVG files with SVGO: removes editor metadata and comments, shortens numbers and paths. Compare before and after, choose the precision, make it responsive, copy the code or download. Nothing is uploaded."
+    },
     "icons": {
       "name": "Favicon & App Icons",
       "short": "Favicon, PWA, iOS, Android",
@@ -520,6 +525,20 @@
     "vgTooLong": "Too long at these settings: up to {s} s of video. Shorten the clip, or lower the frame rate or size.",
     "vgView": "Show",
     "vgVideo": "Video",
+    "svgSize": "SVG size (longer side, px)",
+    "dropSvg": "Drop SVG files here",
+    "svPasteCode": "Or paste SVG code",
+    "svAddCode": "Optimize this code",
+    "svOriginal": "Original",
+    "svOptimized": "Optimized",
+    "svInvalid": "Not a valid SVG",
+    "svPrecision": "Decimal places",
+    "svPrecisionHint": "Fewer = smaller. Check the preview: at 1–2, small icons can lose detail.",
+    "svResponsive": "Responsive (remove width/height, keep viewBox)",
+    "svKeepIds": "Keep IDs (if CSS or scripts refer to them)",
+    "svPretty": "Readable formatting (indented)",
+    "svTotal": "{from} → {to}, {pct}% smaller",
+    "svCopyCode": "Copy code",
     "gfMode": "Mode",
     "gf_make": "Make GIF",
     "gf_split": "Split frames",

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clapperboard, ClipboardPaste, FileText, ImageUp, Loader2, Plus } from 'lucide-react';
+import { Clapperboard, ClipboardPaste, FileCode2, FileText, ImageUp, Loader2, Plus } from 'lucide-react';
 import { looksHeic, normalizeImageFiles } from '@core';
 import type { Dict } from '../i18n';
 import { dropFiles } from '../lib/dropFiles';
 
 interface Props {
-  onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf' | 'video';
+  onFiles: (files: File[]) => void; ui: Dict['ui']; multiple?: boolean; compact?: boolean; label?: string; kind?: 'image' | 'pdf' | 'video' | 'svg';
   /** Pass files through untouched (no HEIC → JPEG), e.g. to read their metadata. */
   raw?: boolean;
 }
@@ -22,11 +22,13 @@ async function clipboardImages(): Promise<File[]> {
 
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const isVideo = (f: File) => f.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|ogv)$/i.test(f.name);
+const isSvg = (f: File) => f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(svg|ico|avif|hei[cf])$/i.test(f.name);
 
 export default function Dropzone({ onFiles, ui, multiple = true, compact = false, label, kind = 'image', raw = false }: Props) {
   const pdf = kind === 'pdf';
   const video = kind === 'video';
+  const svgOnly = kind === 'svg';
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [reading, setReading] = useState(false);
@@ -36,11 +38,11 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
   useEffect(() => setEnv({ read: !!navigator.clipboard?.read, mac: /Mac|iP(hone|ad|od)/.test(navigator.platform) }), []);
 
   const take = async (list: FileList | File[] | null) => {
-    let files = Array.from(list ?? []).filter(pdf ? isPdf : video ? isVideo : isImage);
+    let files = Array.from(list ?? []).filter(pdf ? isPdf : video ? isVideo : svgOnly ? isSvg : isImage);
     if (!multiple) files = files.slice(0, 1);
     if (!files.length) return;
     setError('');
-    if (pdf || video || raw || !files.some((f) => looksHeic(f) || !f.type)) return onFiles(files);
+    if (pdf || video || svgOnly || raw || !files.some((f) => looksHeic(f) || !f.type)) return onFiles(files);
     // HEIC (iPhone) → JPEG once, here, so every tool can preview and process it.
     setReading(true);
     const ok: File[] = [];
@@ -90,16 +92,16 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
         <><Plus size={18} />{label ?? ui.addMore}</>
       ) : (
         <div>
-          <div className="up">{pdf ? <FileText size={28} strokeWidth={1.75} /> : video ? <Clapperboard size={28} strokeWidth={1.75} /> : <ImageUp size={28} strokeWidth={1.75} />}</div>
-          <strong>{pdf ? ui.dropPdf : video ? ui.dropVideo : ui.drop}</strong>
+          <div className="up">{pdf ? <FileText size={28} strokeWidth={1.75} /> : svgOnly ? <FileCode2 size={28} strokeWidth={1.75} /> : video ? <Clapperboard size={28} strokeWidth={1.75} /> : <ImageUp size={28} strokeWidth={1.75} />}</div>
+          <strong>{pdf ? ui.dropPdf : video ? ui.dropVideo : svgOnly ? ui.dropSvg : ui.drop}</strong>
           <div className="sub">{ui.dropSub}</div>
-          {env.read && !pdf && !video
+          {env.read && !pdf && !video && !svgOnly
             ? <button type="button" className="hint" onClick={paste} onKeyDown={(e) => e.stopPropagation()}><ClipboardPaste size={14} />{pasteLabel}</button>
             : <div className="hint"><ClipboardPaste size={14} />{pasteLabel}</div>}
-          <div className="fmts">{(pdf ? ['PDF'] : video ? ['MP4', 'WebM', 'MOV'] : ['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC', 'SVG', 'GIF']).map((f) => <span key={f}>{f}</span>)}</div>
+          <div className="fmts">{(pdf ? ['PDF'] : video ? ['MP4', 'WebM', 'MOV'] : svgOnly ? ['SVG'] : ['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC', 'SVG', 'GIF']).map((f) => <span key={f}>{f}</span>)}</div>
         </div>
       )}
-      <input ref={input} type="file" accept={pdf ? 'application/pdf,.pdf' : video ? 'video/*,.mp4,.m4v,.mov,.webm,.mkv' : 'image/*,.svg,.ico,.avif,.heic,.heif'} multiple={multiple} hidden
+      <input ref={input} type="file" accept={pdf ? 'application/pdf,.pdf' : video ? 'video/*,.mp4,.m4v,.mov,.webm,.mkv' : svgOnly ? 'image/svg+xml,.svg' : 'image/*,.svg,.ico,.avif,.heic,.heif'} multiple={multiple} hidden
         onChange={(e) => { void take(e.target.files); e.target.value = ''; }} />
       {error && <p className="drop-err" role="alert" onClick={(e) => e.stopPropagation()}>{error}</p>}
     </div>

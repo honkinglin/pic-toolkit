@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **SVG optimizer** (`/svg-optimizer`): make SVG files smaller with SVGO (removes editor metadata and comments, shortens numbers and paths). Original and optimized side by side, savings per file and in total, decimal places, responsive (no width/height), keep IDs, readable formatting; drop files or paste code, copy the result or download (ZIP for several).
+- **SVG to PNG/JPG/WebP at the size you need**: the converter draws SVGs at 512, 1024, 2048 or 4096 px on the longer side, and resizing an SVG draws it at the target size instead of enlarging a smaller picture.
 - **Video to GIF** (`/video-to-gif`): turn an MP4, WebM or MOV clip into an animated GIF. Pick the start and end, the frame rate (5–20 fps), size, speed (0.5–2×) and colors; see the frame count and length before making it; cancel any time. Works with screen recordings made in the browser too. Settings are remembered.
 - **MP4, MOV and WebM to GIF pages** (`/mp4-to-gif`, `/mov-to-gif`, `/webm-to-gif`, also in Chinese): the video tool with a how-to, MP4/MOV/WebM vs GIF, what to expect (no sound, 256 colours, bigger files, iPhone HEVC videos) and an FAQ with structured data. Linked from the video tool.
 - **Paste and folders**: a paste button in the drop zone reads an image from the clipboard (phones, mouse users); Ctrl/⌘+V still works anywhere, now once even where a page shows two drop zones. Drop a whole folder and every image in it (and its subfolders) is added, in name order.

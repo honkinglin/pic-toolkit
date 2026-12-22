@@ -17,6 +17,8 @@ export interface ConvertOptions {
   signal?: AbortSignal;
   /** Byte budget: pick the best quality under it (scaling down if needed). Ignores `quality`. Not for ico. */
   maxBytes?: number;
+  /** SVG input is drawn at this many pixels on its longer side (default 1024). */
+  svgSize?: number;
 }
 
 export interface ConvertResult {
@@ -30,7 +32,9 @@ const ICO_LADDER = [16, 24, 32, 48, 64, 128, 256];
 /** High-level, worker-backed conversion used by the web app. */
 export async function convertFile(file: File, opts: ConvertOptions): Promise<ConvertResult> {
   const pool = getPool();
-  const source = await prepareSource(file);
+  // Resizing an SVG: draw it at the target size, not at the default and then scale up (blurry).
+  const svgSize = opts.svgSize ?? (opts.width || opts.height ? Math.max(opts.width ?? 0, opts.height ?? 0) : undefined);
+  const source = await prepareSource(file, svgSize);
   const { signal } = opts;
   if (opts.format === 'ico') {
     const rendered = await Promise.all(

@@ -51,6 +51,11 @@
       "short": "精确尺寸，任意格式",
       "desc": "高质量缩放，把图片调整为精确的宽高。"
     },
+    "svg-optimizer": {
+      "name": "SVG 压缩优化",
+      "short": "用 SVGO 给 SVG 瘦身",
+      "desc": "用 SVGO 压缩 SVG：去掉编辑器残留信息和注释，精简数字和路径。可对比优化前后、调整精度、改成自适应尺寸，复制代码或下载。文件不会上传。"
+    },
     "icons": {
       "name": "Favicon 与应用图标",
       "short": "Favicon、PWA、iOS、Android",
@@ -520,6 +525,20 @@
     "vgTooLong": "按当前设置片段太长：最多 {s} 秒视频。请缩短片段，或降低帧率、尺寸。",
     "vgView": "显示",
     "vgVideo": "视频",
+    "svgSize": "SVG 输出尺寸（长边，像素）",
+    "dropSvg": "拖入 SVG 文件",
+    "svPasteCode": "或者粘贴 SVG 代码",
+    "svAddCode": "优化这段代码",
+    "svOriginal": "原文件",
+    "svOptimized": "优化后",
+    "svInvalid": "不是有效的 SVG",
+    "svPrecision": "小数位数",
+    "svPrecisionHint": "位数越少越小。请看预览确认：设为 1–2 时，小图标可能丢失细节。",
+    "svResponsive": "自适应尺寸（去掉 width/height，保留 viewBox）",
+    "svKeepIds": "保留 ID（CSS 或脚本引用了它们时）",
+    "svPretty": "保留缩进格式（便于阅读）",
+    "svTotal": "{from} → {to}，减小 {pct}%",
+    "svCopyCode": "复制代码",
     "gfMode": "模式",
     "gf_make": "制作 GIF",
     "gf_split": "拆成单帧",

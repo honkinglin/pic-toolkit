@@ -9,6 +9,7 @@ PicToolkit is MIT-licensed. It bundles these libraries under their own licenses:
 | [PDF.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`) with its CMaps, standard fonts and JBIG2/OpenJPEG/QCMS WASM | Apache-2.0 (bundled codecs: BSD/MIT-style, see `node_modules/pdfjs-dist/wasm/LICENSE_*`) | PDF to images |
 | [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) (`@mediapipe/tasks-vision`) and the [Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) model (`public/models/face_landmarker-v1.task`, float16 v1) | Apache-2.0 | ID photo: chin, eyes and face width; blur & redact: finding faces |
 | [pdf-lib](https://github.com/Hopding/pdf-lib) | MIT | images to PDF |
+| [SVGO](https://github.com/svg/svgo) (`svgo/browser`, bundling csso, css-tree, css-select/css-what/domutils, sax) | MIT (bundled: MIT, BSD-2-Clause, ISC, BlueOak-1.0.0, CC0) | SVG optimizer (loaded only on that page, in a worker) |
 | [imagetracerjs](https://github.com/jankovicsandras/imagetracerjs) | Unlicense | PNG to SVG |
 | [fflate](https://github.com/101arrowz/fflate) | MIT | ZIP downloads |
 | [gifenc](https://github.com/mattdesl/gifenc) | MIT | GIF encoding |

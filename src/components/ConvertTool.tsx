@@ -17,6 +17,9 @@ const FORMATS: Record<Mode, OutputFormat[]> = {
   compress: ['webp', 'avif', 'jpeg', 'png'],
   resize: ['png', 'jpeg', 'webp', 'avif'],
 };
+/** Longer side SVGs are drawn at, in the converter. */
+const SVG_SIZES = [512, 1024, 2048, 4096];
+const isSvg = (f: File) => f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
 const LABEL: Record<OutputFormat, string> = { png: 'PNG', jpeg: 'JPG', webp: 'WebP', avif: 'AVIF', ico: 'ICO' };
 
 let seq = 0;
@@ -29,6 +32,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const [quality, setQuality] = usePersisted(`${mode}.quality`, mode === 'compress' ? 75 : 85, numberIn(1, 100));
   const [width, setWidth] = usePersisted(mode === 'resize' ? 'resize.width' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
   const [height, setHeight] = usePersisted(mode === 'resize' ? 'resize.height' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
+  const [svgSize, setSvgSize] = usePersisted(mode === 'convert' ? 'convert.svgSize' : undefined, 1024, oneOf(SVG_SIZES));
   const [busy, setBusy] = useState(false);
   const [bySize, setBySize] = usePersisted(mode === 'compress' ? 'compress.bySize' : undefined, false, (v) => (typeof v === 'boolean' ? v : undefined));
   const [size, setSize] = usePersisted(mode === 'compress' ? 'compress.size' : undefined, '200', (v) => (typeof v === 'string' ? v : undefined));
@@ -46,7 +50,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   // Changing settings invalidates finished results.
   useEffect(() => {
     setItems((p) => p.map((i) => (i.status === 'done' || i.status === 'error' ? { id: i.id, file: i.file, thumb: i.thumb, status: 'idle' } : i)));
-  }, [format, quality, width, height, bySize, size, unit]);
+  }, [format, quality, width, height, bySize, size, unit, svgSize]);
 
   const add = (files: File[]) =>
     setItems((p) => [...p, ...files.map((file) => ({ id: ++seq, file, thumb: URL.createObjectURL(file), status: 'idle' as const }))]);
@@ -70,6 +74,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
           width: mode === 'resize' && width ? +width : undefined,
           height: mode === 'resize' && height ? +height : undefined,
           maxBytes,
+          svgSize: mode === 'convert' && format !== 'ico' ? svgSize : undefined,
           signal: ac.signal,
           onStart: () => patch(it.id, { status: 'busy' }),
         });
@@ -149,6 +154,15 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
           {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
           {engine === 'error' && <p className="engine bad"><AlertCircle size={14} />{ui.engineError}</p>}
         </div>
+        {mode === 'convert' && format !== 'ico' && items.some((i) => isSvg(i.file)) && (
+          // Vectors have no pixel size of their own: choose how big to draw them.
+          <div className="field">
+            <span className="lbl" id="svgz">{ui.svgSize}</span>
+            <div className="seg" role="radiogroup" aria-labelledby="svgz">
+              {SVG_SIZES.map((s) => <button key={s} type="button" role="radio" aria-checked={svgSize === s} onClick={() => setSvgSize(s)}>{s}</button>)}
+            </div>
+          </div>
+        )}
         {mode === 'compress' && (
           <div className="field">
             <span className="lbl" id="cby">{ui.compressBy}</span>

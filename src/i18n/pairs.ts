@@ -238,8 +238,8 @@ export function pairCopy(p: Pair, l: Locale): PairCopy {
     ? 'The photo is turned the right way up, and location, camera and date details are not copied into the new file.'
     : '照片会自动转正，拍摄地点、相机型号、拍摄时间等信息不会带到新文件里。');
   if (p.from === 'svg') notes.push(en
-    ? `The SVG is drawn at 1024 pixels on its longer side, so the ${B} is sharp even on large screens.`
-    : `SVG 会按长边 1024 像素绘制，转出的 ${B} 在大屏上也清晰。`);
+    ? `Choose how big the ${B} should be: the SVG is drawn at 512, 1024 (default), 2048 or 4096 pixels on its longer side, so it is sharp at any of them. To make the SVG file itself smaller instead, use the SVG optimizer.`
+    : `可以选择 ${B} 的尺寸：SVG 会按长边 512、1024（默认）、2048 或 4096 像素绘制，每种尺寸都清晰。如果想让 SVG 文件本身变小，请用 SVG 压缩优化工具。`);
   if (p.to === 'ico') notes.push(en
     ? 'The ICO contains 16, 24, 32, 48, 64, 128 and 256 pixel versions, so it looks sharp as a browser tab icon, on the desktop and in Windows. For a full favicon set (apple-touch-icon, Android, manifest), use the icon generator.'
     : 'ICO 文件内含 16、24、32、48、64、128、256 像素七个尺寸，在浏览器标签、桌面和 Windows 里都清晰。如果需要整套网站图标（apple-touch-icon、安卓、manifest），请用图标生成工具。');
