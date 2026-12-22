@@ -51,9 +51,12 @@ export class GifWorker {
     return this.run({ type: 'decode', id: ++this.seq, buf }, [buf]);
   }
 
-  /** GIF bytes. The frames' pixels are copied, so the caller keeps its frames. */
-  encode(job: GifEncodeJob, onProgress?: (done: number, total: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-    const frames = job.frames.map((f) => ({ rgba: f.rgba.slice(), delay: f.delay }));
+  /**
+   * GIF bytes. The frames' pixels are copied, so the caller keeps its frames; with `give`, they are
+   * handed over instead (no copy: half the memory for long clips) and unusable afterwards.
+   */
+  encode(job: GifEncodeJob, onProgress?: (done: number, total: number) => void, give = false): Promise<Uint8Array<ArrayBuffer>> {
+    const frames = give ? job.frames : job.frames.map((f) => ({ rgba: f.rgba.slice(), delay: f.delay }));
     return this.run({ type: 'encode', id: ++this.seq, ...job, frames }, frames.map((f) => f.rgba.buffer), onProgress);
   }
 

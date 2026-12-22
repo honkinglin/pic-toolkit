@@ -58,3 +58,33 @@ describe('gif', () => {
     expect(() => decodeGif(new Uint8Array([1, 2, 3, 4]).buffer)).toThrow();
   });
 });
+
+describe('video to GIF: frame times', () => {
+  it('spaces frames speed/fps apart in the video and keeps the GIF on time', async () => {
+    const { clipFrames } = await import('../src/core/video');
+    const a = clipFrames({ start: 1, end: 3, fps: 10, speed: 1 });
+    expect(a.times.length).toBe(20);
+    expect(a.times.slice(0, 3)).toEqual([1, 1.1, 1.2]);
+    expect(new Set(a.delays)).toEqual(new Set([100]));
+    // 15 fps: hundredths can't hold 66.7 ms, so delays alternate and add up exactly to 1 s per 15 frames.
+    const b = clipFrames({ start: 0, end: 1, fps: 15, speed: 1 });
+    expect(b.times.length).toBe(15);
+    expect(b.delays.reduce((s, d) => s + d, 0)).toBe(1000);
+    expect(new Set(b.delays)).toEqual(new Set([60, 70]));
+    // Twice as fast: half the frames for the same stretch of video, same delays.
+    const c = clipFrames({ start: 0, end: 2, fps: 10, speed: 2 });
+    expect(c.times.length).toBe(10);
+    expect(c.times[1]).toBe(0.2);
+    // Never an empty GIF, never a delay browsers would slow down.
+    expect(clipFrames({ start: 0, end: 0.01, fps: 5, speed: 1 }).times).toEqual([0]);
+    expect(Math.min(...clipFrames({ start: 0, end: 1, fps: 20, speed: 0.5 }).delays)).toBe(50);
+  });
+
+  it('limits the clip length by total pixels', async () => {
+    const { maxClipSeconds, VIDEO_MAX_PIXELS } = await import('../src/core/video');
+    const s = maxClipSeconds(480, 270, 10, 1);
+    expect(s * 10 * 480 * 270).toBeLessThanOrEqual(VIDEO_MAX_PIXELS);
+    expect((s + 1) * 10 * 480 * 270).toBeGreaterThan(VIDEO_MAX_PIXELS);
+    expect(maxClipSeconds(480, 270, 10, 2)).toBeGreaterThanOrEqual(2 * s); // faster: more video fits
+  });
+});

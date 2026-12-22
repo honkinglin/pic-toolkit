@@ -101,6 +101,11 @@
       "short": "制作、拆帧、压缩 GIF",
       "desc": "把多张图片做成 GIF 动图，把 GIF 拆成单帧 PNG，或缩小尺寸、减少颜色和帧数来压缩 GIF。全部在本机处理，不会上传。"
     },
+    "video-to-gif": {
+      "name": "视频转 GIF",
+      "short": "MP4、WebM、MOV 转动图",
+      "desc": "把一段视频做成 GIF 动图：选好要的片段，调整帧率、尺寸、速度和颜色数。支持 MP4、WebM、MOV，视频不会上传。"
+    },
     "color": {
       "name": "图片取色",
       "short": "取色器与主色调",
@@ -502,6 +507,19 @@
     "btAuto": "自动",
     "btCopy": "复制图片",
     "btCopyFailed": "复制失败，请改用下载",
+    "dropVideo": "拖入视频",
+    "vgPickVideo": "换一个视频",
+    "vgCantPlay": "此浏览器无法播放这个视频。请试试 MP4（H.264）或 WebM 文件，或换个浏览器。",
+    "vgStart": "开始",
+    "vgEnd": "结束",
+    "vgLength": "视频时长 {s} 秒。拖动「开始」和「结束」选出要做成 GIF 的片段。",
+    "vgFps": "帧率（fps）",
+    "vgSpeed": "速度",
+    "vgMake": "生成 GIF",
+    "vgReading": "正在读取画面…",
+    "vgTooLong": "按当前设置片段太长：最多 {s} 秒视频。请缩短片段，或降低帧率、尺寸。",
+    "vgView": "显示",
+    "vgVideo": "视频",
     "gfMode": "模式",
     "gf_make": "制作 GIF",
     "gf_split": "拆成单帧",

@@ -28,6 +28,7 @@ export * from './inpaint-client';
 export * from './beautify';
 export * from './gif';
 export * from './gif-client';
+export * from './video';
 export * from './palette';
 export * from './base64';
 export * from './upscale';

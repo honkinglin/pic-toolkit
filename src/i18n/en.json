@@ -101,6 +101,11 @@
       "short": "Make, split and compress GIFs",
       "desc": "Turn images into an animated GIF, split a GIF into PNG frames, or compress it by shrinking, reducing colors and dropping frames. Everything stays on your device."
     },
+    "video-to-gif": {
+      "name": "Video to GIF",
+      "short": "MP4, WebM or MOV to an animated GIF",
+      "desc": "Turn a video clip into an animated GIF: pick the part you want, then set the frame rate, size, speed and colors. MP4, WebM and MOV; nothing is uploaded."
+    },
     "color": {
       "name": "Color Picker & Palette",
       "short": "Pick colors, extract a palette",
@@ -502,6 +507,19 @@
     "btAuto": "Auto",
     "btCopy": "Copy image",
     "btCopyFailed": "Couldn't copy, use Download instead",
+    "dropVideo": "Drop a video here",
+    "vgPickVideo": "Choose another video",
+    "vgCantPlay": "This browser can't play this video. Try an MP4 (H.264) or WebM file, or another browser.",
+    "vgStart": "Start",
+    "vgEnd": "End",
+    "vgLength": "Video length {s} s. Drag Start and End to pick the part for the GIF.",
+    "vgFps": "Frame rate (fps)",
+    "vgSpeed": "Speed",
+    "vgMake": "Make GIF",
+    "vgReading": "Reading frames…",
+    "vgTooLong": "Too long at these settings: up to {s} s of video. Shorten the clip, or lower the frame rate or size.",
+    "vgView": "Show",
+    "vgVideo": "Video",
     "gfMode": "Mode",
     "gf_make": "Make GIF",
     "gf_split": "Split frames",
