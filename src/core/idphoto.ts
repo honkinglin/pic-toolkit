@@ -181,6 +181,12 @@ export function headFromFace(face: FacePoints, alpha: (x: number, y: number) => 
   };
 }
 
+/** `p` turned by `deg` (clockwise on screen) around `c`: from the picture to the straightened picture. */
+export function turnPoint<P extends { x: number; y: number }>(p: P, c: { x: number; y: number }, deg: number): { x: number; y: number } {
+  const a = (deg * Math.PI) / 180, dx = p.x - c.x, dy = p.y - c.y;
+  return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
 export interface CropRect { x: number; y: number; width: number; height: number }
 
 /** Crop rectangle (source pixels, may extend past the image) that frames `head` for `spec`. */

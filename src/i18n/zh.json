@@ -652,7 +652,7 @@
     "idck_centre": "脸部左右居中",
     "idfix_centre": "左右拖动照片，让脸部居中。",
     "idck_tilt": "头部端正",
-    "idfix_tilt": "头歪向一侧，请让双眼保持水平重新拍摄。",
+    "idfix_tilt": "头歪向一侧。可以在这里摆正，或让双眼保持水平重新拍摄。",
     "idck_pose": "正对镜头",
     "idfix_pose": "头部有转动、抬头或低头，请正视镜头重新拍摄。",
     "idck_eyesOpen": "双眼睁开",
@@ -664,7 +664,9 @@
     "idck_sharp": "清晰度足够",
     "idfix_sharp": "照片分辨率偏低，建议靠近一些或换一张更清晰的照片。",
     "idck_bg": "背景颜色",
-    "idfix_bg": "该证件要求白色背景。"
+    "idfix_bg": "该证件要求白色背景。",
+    "idTurn": "摆正角度",
+    "idStraighten": "一键摆正"
   },
   "footer": {
     "oss": "开源 · MIT"

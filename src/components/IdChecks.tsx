@@ -1,14 +1,16 @@
-import { Check, ClipboardCheck, RotateCcw, TriangleAlert } from 'lucide-react';
+import { Check, ClipboardCheck, RotateCcw, RotateCwSquare, TriangleAlert } from 'lucide-react';
 import type { IdCheck, IdSpec } from '@core';
 import type { Dict } from '../i18n';
 
 const FRAMING = ['head', 'top', 'eyes', 'centre'];
 
 /** The ID photo checklist: one line per check, with the measurement, the accepted range and what to do. */
-export default function IdChecks({ ui, checks, spec, percent, onReframe }: {
+export default function IdChecks({ ui, checks, spec, percent, onStraighten, onReframe }: {
   ui: Dict['ui']; checks: IdCheck[]; spec: IdSpec;
   /** Sizes in % of the height (photos for upload) instead of mm. */
   percent: boolean;
+  /** Turn the picture until the eyes are level. */
+  onStraighten: () => void;
   /** Back to the automatic framing; given when the user has moved or zoomed the photo. */
   onReframe?: () => void;
 }) {
@@ -31,6 +33,7 @@ export default function IdChecks({ ui, checks, spec, percent, onReframe }: {
                 <small>{n(c.value)}{unit} · {(c.official ? ui.idCheckRule : ui.idCheckTypical).replace('{range}', `${n(c.range[0])}–${n(c.range[1])}${unit}`)}</small>
               )}
               {!c.ok && <em>{t(`idfix_${c.id}`)}</em>}
+              {!c.ok && c.id === 'tilt' && <button type="button" className="btn sm" onClick={onStraighten}><RotateCwSquare size={14} />{ui.idStraighten}</button>}
             </span>
           </li>
         ))}

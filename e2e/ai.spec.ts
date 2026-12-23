@@ -154,4 +154,13 @@ test('ID photo check: passes a straight face, notices bad framing, background an
   await button(page, ui.changeImage).click();
   await upload(page, await drawnFace(page, 10));
   await expect(page.locator('.id-checks li[data-check=tilt][data-ok=false]')).toBeVisible(AI);
+
+  // One click turns it back; framing follows, and "Reset" undoes it.
+  await button(page, ui.idStraighten).click();
+  await expect(failed).toHaveCount(0);
+  const turned = Number(await page.locator('#idturn').inputValue());
+  expect(turned).toBeGreaterThan(-12);
+  expect(turned).toBeLessThan(-8);
+  await button(page, ui.reset).click();
+  await expect.poll(ids).toContain('tilt');
 });

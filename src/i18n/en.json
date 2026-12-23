@@ -652,7 +652,7 @@
     "idck_centre": "Face centered",
     "idfix_centre": "Drag the photo sideways until the face is in the middle.",
     "idck_tilt": "Head upright",
-    "idfix_tilt": "The head is tilted to one side. Retake the photo with the eyes level.",
+    "idfix_tilt": "The head is tilted to one side. Straighten the photo here, or retake it with the eyes level.",
     "idck_pose": "Facing the camera",
     "idfix_pose": "The head is turned, raised or lowered. Retake it looking straight at the camera.",
     "idck_eyesOpen": "Eyes open",
@@ -664,7 +664,9 @@
     "idck_sharp": "Sharp enough",
     "idfix_sharp": "Low resolution. Move closer to the camera or use a larger picture.",
     "idck_bg": "Background color",
-    "idfix_bg": "This document requires a white background."
+    "idfix_bg": "This document requires a white background.",
+    "idTurn": "Straighten",
+    "idStraighten": "Straighten"
   },
   "footer": {
     "oss": "Open source · MIT"

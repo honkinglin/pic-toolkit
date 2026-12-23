@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { checkIdPhoto, frameHead, ID_SPECS, poseFromMatrix, type HeadBox, type IdCheckInput, type IdSpecId } from '../src/core';
+import { checkIdPhoto, frameHead, ID_SPECS, poseFromMatrix, turnPoint, type HeadBox, type IdCheckInput, type IdSpecId } from '../src/core';
 
 // A person in the middle of a 1000×1400 picture, framed automatically.
 const head: HeadBox = { top: 300, chin: 700, cx: 500, width: 280, confident: true, eyes: 490 };
+/** The body runs out of the picture along its bottom edge. */
+const bottom = (y: number) => Array.from({ length: 61 }, (_, i) => ({ x: 200 + i * 10, y }));
 const input = (id: IdSpecId, over: Partial<IdCheckInput> = {}): IdCheckInput => {
   const spec = ID_SPECS.find((s) => s.id === id)!;
   return {
-    spec, head, rect: frameHead(head, spec), source: { width: 1000, height: 1400 }, edges: { left: Infinity, right: Infinity }, outHeight: 400, bg: '#ffffff',
+    spec, head, rect: frameHead(head, spec), cuts: bottom(1400), outHeight: 400, bg: '#ffffff',
     face: { roll: 0, mouth: 0, look: { yaw: 0, pitch: 0, blink: 0.1, smile: 0 } }, ...over,
   };
 };
@@ -47,17 +49,31 @@ describe('ID photo checks', () => {
   });
 
   it('notice a picture that ends inside the photo, low resolution and the wrong background', () => {
-    expect(failed(input('cn-1in', { source: { width: 1000, height: 800 } }))).toEqual(['whole']);
-    expect(failed(input('cn-1in', { head: { ...head, top: 0 } }))).toContain('whole');
+    expect(failed(input('cn-1in', { cuts: bottom(800) }))).toEqual(['whole']);
+    expect(failed(input('cn-1in', { cuts: [{ x: 500, y: 300 }] }))).toContain('whole');
     // Cut off at the left side of the picture, and that side shows.
     const near = { ...head, cx: 150 };
-    expect(failed(input('cn-1in', { head: near, rect: frameHead(near, ID_SPECS[0]!), edges: { left: 800, right: Infinity } }))).toEqual(['whole']);
+    expect(failed(input('cn-1in', { head: near, rect: frameHead(near, ID_SPECS[0]!), cuts: [{ x: 0, y: 800 }] }))).toEqual(['whole']);
     expect(failed(input('cn-1in', { outHeight: 1200 }))).toEqual(['sharp']);
     expect(failed(input('cn-passport', { bg: '#438EDB' }))).toEqual(['bg']);
   });
 
+  it('notice an empty corner after straightening', () => {
+    const cuts = (y: number) => bottom(y).map((p) => turnPoint(p, { x: 500, y: 700 }, 15));
+    expect(failed(input('cn-1in', { cuts: cuts(1400) }))).toEqual([]);
+    expect(failed(input('cn-1in', { cuts: cuts(920) }))).toEqual(['whole']);
+  });
+
   it('leave out what needs a face when there is none', () => {
     expect(checkIdPhoto(input('cn-1in', { face: undefined })).map((c) => c.id)).toEqual(['head', 'top', 'centre', 'whole', 'sharp']);
+  });
+});
+
+describe('straightening', () => {
+  it('turns points clockwise, y pointing down', () => {
+    const p = turnPoint({ x: 10, y: 0 }, { x: 0, y: 0 }, 90);
+    expect(p.x).toBeCloseTo(0);
+    expect(p.y).toBeCloseTo(10);
   });
 });
 

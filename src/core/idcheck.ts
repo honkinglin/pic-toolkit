@@ -18,13 +18,6 @@ export interface IdCheck {
   official?: boolean;
 }
 
-/** Where the person is cut by the edge of the source picture (source px), if at all. */
-export interface PersonEdges {
-  /** Height at which the person starts touching the left/right edge; Infinity if they don't. */
-  left: number;
-  right: number;
-}
-
 /**
  * Tolerances. ISO/IEC 19794-5 asks for ±5° of turn and nod and ±8° of tilt, but a turn or nod can't be
  * measured that finely from one picture (nearly frontal studio portraits read 5–9° and up to 10°), so only
@@ -39,14 +32,14 @@ export interface IdCheckInput {
   head: HeadBox;
   /** Missing when no face was found: the checks that need one are left out. */
   face?: FaceState;
-  source: { width: number; height: number };
-  edges: PersonEdges;
+  /** Points where the person is cut off by the edge of the source picture, in the coordinates of `rect`. */
+  cuts: { x: number; y: number }[];
   /** Height of the finished photo, px. */
   outHeight: number;
   bg: string;
 }
 
-export function checkIdPhoto({ spec, rect, head, face, source, edges, outHeight, bg }: IdCheckInput): IdCheck[] {
+export function checkIdPhoto({ spec, rect, head, face, cuts, outHeight, bg }: IdCheckInput): IdCheck[] {
   const out: IdCheck[] = [];
   const within = (id: IdCheckId, value: number, range: [number, number], official: boolean) => {
     const eps = 0.002; // about 0.1 mm: don't fail on rounding
@@ -70,10 +63,11 @@ export function checkIdPhoto({ spec, rect, head, face, source, edges, outHeight,
     }
   }
 
-  // The person must fill the photo down to its bottom edge, not end in mid-air where the source picture did.
-  const slack = rect.height * 0.01, bottom = rect.y + rect.height;
-  const cutSide = (rect.x < -slack && edges.left < bottom - slack) || (rect.x + rect.width > source.width + slack && edges.right < bottom - slack);
-  out.push({ id: 'whole', ok: head.top > source.height * 0.004 && bottom <= source.height + slack && !cutSide });
+  // The person must run out of the photo, not end inside it where the source picture did (missing top of
+  // the head, a body ending in mid-air, an empty corner after straightening).
+  const m = rect.height * 0.01;
+  const inside = (p: { x: number; y: number }) => p.x > rect.x + m && p.x < rect.x + rect.width - m && p.y > rect.y + m && p.y < rect.y + rect.height - m;
+  out.push({ id: 'whole', ok: !cuts.some(inside) });
   out.push({ id: 'sharp', ok: rect.height >= outHeight * 0.75 });
   if (spec.bg) out.push({ id: 'bg', ok: bg.toLowerCase() === spec.bg, official: true });
   return out;

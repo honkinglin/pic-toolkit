@@ -73,7 +73,7 @@ Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 
 - 📝 Real-device camera testing: iOS Safari, Android Chrome, WeChat / QQ in-app browsers (camera often unavailable there → detect and suggest "open in browser")
 - ✅ Every model (MODNet, BiRefNet-lite in parts) and the ONNX Runtime WASM are also served by the site (fallback when huggingface.co / cdn.jsdelivr.net are unreachable, as in mainland China); hf-mirror.com dropped (unreadable from a page)
 - ✅ File-size limit for upload forms (min/max KB): highest JPEG quality in range at the exact pixel size (`fitJpegBytes`); never pads a file to reach a minimum, says so instead. Custom sizes in pixels
-- ✅ Compliance checklist (`src/core/idcheck.ts`): head height, space above, eye line (US), centering, tilt, pose, eyes open, expression, person complete, resolution, background, with ✅/⚠️ per item. Thresholds set on six studio portraits; closed eyes not yet tried on a real photo. 📝 Even lighting and shadows, glasses, a straighten control for tilted heads
+- ✅ Compliance checklist (`src/core/idcheck.ts`): head height, space above, eye line (US), centering, tilt, pose, eyes open, expression, person complete, resolution, background, with ✅/⚠️ per item. Thresholds set on six studio portraits; closed eyes not yet tried on a real photo. ✅ Straighten a tilted head (one click or slider). 📝 Even lighting and shadows, glasses
 - 📝 Hair-edge quality: remove the old background's color fringe on semi-transparent hair (color decontamination)
 
 **P2 – more coverage / 覆盖更多场景**
