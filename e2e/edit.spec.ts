@@ -32,6 +32,27 @@ test('vectorize: PNG to SVG', async ({ page }) => {
   expect(f.buffer.toString()).toMatch(/^<svg[\s\S]*<path/);
 });
 
+test('vectorize: the SVG is compared with the original', async ({ page }) => {
+  await openTool(page, 'vectorize');
+  await upload(page, await makeImage(page, { w: 800, h: 600, name: 'one.png' }));
+  const after = page.locator('.cmp-b');
+  await expect(after).toHaveAttribute('alt', `${ui.svgResult}: one.svg`);
+  await expect(page.locator('.stagebar .dim')).toContainText(ui.paths);
+  await radio(page, ui.cmpDiff).click();
+  const status = page.locator('.cmp-diff [role=status]');
+  await expect(status).toContainText('%');
+  // New settings: the view stays as chosen and measures the new result.
+  const was = await status.textContent();
+  await page.getByLabel(ui.colors).fill('2');
+  await expect(status).not.toHaveText(was!);
+  await expect(status).toContainText('%');
+
+  // Another picture: the old SVG is not compared with it.
+  await upload(page, await makeImage(page, { w: 400, h: 300, hue: 200, name: 'two.png' }));
+  await expect(after).toHaveAttribute('alt', `${ui.svgResult}: two.svg`);
+  await expect(page.locator('.cmp-a')).toHaveAttribute('alt', `${ui.original}: two.png`);
+});
+
 test('merge: two images stacked vertically', async ({ page }) => {
   await openTool(page, 'merge');
   await upload(page, [await makeImage(page, { w: 400, h: 300, name: 'a.png' }), await makeImage(page, { w: 400, h: 200, hue: 200, name: 'b.png' })]);

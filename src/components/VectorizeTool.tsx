@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, Loader2, ShieldCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { formatBytes, replaceExtension, traceFile, type TraceFileResult } from '@core';
+import CompareView from './CompareView';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
@@ -44,7 +45,9 @@ export default function VectorizeTool({ ui }: { ui: Dict['ui'] }) {
   const reset = () => { setFile(null); setRes(null); if (thumb) URL.revokeObjectURL(thumb); if (svgUrl) URL.revokeObjectURL(svgUrl); setThumb(''); setSvgUrl(''); };
   const pick = (files: File[]) => {
     if (thumb) URL.revokeObjectURL(thumb);
-    setFile(files[0]!); setThumb(URL.createObjectURL(files[0]!)); setRes(null);
+    if (svgUrl) URL.revokeObjectURL(svgUrl);
+    // The old result goes too: it must not be compared with the new picture.
+    setFile(files[0]!); setThumb(URL.createObjectURL(files[0]!)); setRes(null); setSvgUrl(''); setError(false);
   };
 
   if (!file) return <Dropzone onFiles={pick} ui={ui} multiple={false} />;
@@ -52,22 +55,24 @@ export default function VectorizeTool({ ui }: { ui: Dict['ui'] }) {
   const name = replaceExtension(file.name, 'svg');
   const modes: ['color' | 'bw', string][] = [['color', ui.traceColor], ['bw', ui.traceBw]];
 
+  const info = error ? <span className="bad">{ui.failed}</span>
+    : res ? <>{formatBytes(file.size)} → {formatBytes(res.blob.size)} · {res.paths} {ui.paths}</> : ui.tracing;
+  const spinner = busy && <Loader2 className="spin pvspin" size={28} aria-label={ui.tracing} />;
+
   return (
-    <div className="work">
+    <div className="work img-first">
       <div className="col">
-        <div className="compare">
-          <figure className="pv checker">
-            <img src={thumb} alt="" />
-            <figcaption>{ui.original} · {formatBytes(file.size)}</figcaption>
-          </figure>
-          <figure className="pv checker" aria-busy={busy}>
-            {svgUrl && <img src={svgUrl} alt="" style={{ opacity: busy ? 0.4 : 1 }} />}
-            {busy && <Loader2 className="spin pvspin" size={28} aria-label={ui.tracing} />}
-            <figcaption>
-              {error ? <span className="bad">{ui.failed}</span> : res ? <>{ui.svgResult} · {formatBytes(res.blob.size)} · {res.paths} {ui.paths}</> : ui.tracing}
-            </figcaption>
-          </figure>
-        </div>
+        {svgUrl ? (
+          <CompareView diff ui={ui} before={{ src: thumb, name: file.name }} after={{ src: svgUrl, name }} labels={[ui.original, ui.svgResult]} info={info} overlay={spinner} />
+        ) : (
+          <>
+            <div className="stagebar"><span className="sp" /><span className="dim">{info}</span></div>
+            <div className="stagewrap checker cmp-wrap cmp-wait" aria-busy={busy}>
+              <img className="cmp-only" src={thumb} alt={file.name} />
+              {spinner}
+            </div>
+          </>
+        )}
         <Dropzone onFiles={pick} ui={ui} multiple={false} compact label={ui.changeImage} />
       </div>
 
