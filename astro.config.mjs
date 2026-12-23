@@ -46,6 +46,11 @@ const ORT_VERSION = JSON.parse(readFileSync(join(ORT_DIR, '..', 'package.json'),
 // The OCR worker imports onnxruntime-web directly: it must be the same build as the copy served here.
 const ortDirect = JSON.parse(readFileSync(join(pkgDir('onnxruntime-web', 'onnxruntime-web'), 'package.json'), 'utf8')).version;
 if (ortDirect !== ORT_VERSION) throw new Error(`onnxruntime-web ${ortDirect} (package.json) must match ${ORT_VERSION} (@huggingface/transformers): pin the same version`);
+// transformers.js imports onnxruntime-common without declaring it, so which copy it got depended on how the
+// packages were installed. package.json declares it (pnpm.packageExtensions): keep it on onnxruntime-web's version.
+const common = (from) => JSON.parse(readFileSync(join(pkgDir('onnxruntime-common', 'onnxruntime-common', from), 'package.json'), 'utf8')).version;
+const [commonAi, commonWeb] = [common(fromTransformers), common(createRequire(join(ORT_DIR, '..', 'package.json')))];
+if (commonAi !== commonWeb) throw new Error(`onnxruntime-common ${commonAi} (@huggingface/transformers) must match ${commonWeb} (onnxruntime-web): set that version in package.json, pnpm.packageExtensions`);
 const ORT_BASE = `/ort/${ORT_VERSION}/`;
 const ORT_MJS = 'ort-wasm-simd-threaded.asyncify.mjs';
 const ORT_WASM = 'ort-wasm-simd-threaded.asyncify.wasm';

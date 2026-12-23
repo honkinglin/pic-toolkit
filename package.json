@@ -66,6 +66,13 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "sharp"
-    ]
+    ],
+    "packageExtensions": {
+      "@huggingface/transformers": {
+        "dependencies": {
+          "onnxruntime-common": "1.31.0-dev.20260911-2a43ec07e"
+        }
+      }
+    }
   }
 }
