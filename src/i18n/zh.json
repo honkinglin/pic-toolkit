@@ -611,9 +611,6 @@
     "upDone": "{w}×{h} → {ow}×{oh} · 用时 {s} 秒",
     "upBefore": "普通放大",
     "upAfter": "AI ×{f}",
-    "upCompareHint": "在图上左右拖动对比普通放大和 AI 放大；点左上角按钮可以按 100% 查看细节。",
-    "upActual": "按 100% 查看",
-    "upFit": "适应窗口",
     "upDownload": "下载 ×{f} 图片",
     "specGroupWeb": "网上报名（电子版）",
     "spec.web-295x413-200k": "考试报名（如教师资格证）",
@@ -637,7 +634,6 @@
     "cropKeys": "选中区域。方向键移动，Shift 加方向键调整大小。",
     "rdAdd": "添加一个框",
     "rdBoxKeys": "第 {i} 个框。方向键移动，Shift 加方向键调整大小，Delete 删除。",
-    "upCompare": "对比放大前后",
     "clKeys": "图片。方向键移动取色位置，按住 Shift 移动更快，回车记录颜色。",
     "idChecks": "合规检查",
     "idCheckAll": "全部通过",
@@ -684,7 +680,9 @@
     "cmpAdd": "添加第二张图片",
     "cmpReplace": "更换第二张图片",
     "cmpSwap": "左右互换",
-    "cmpBad": "有一张图片无法打开。"
+    "cmpBad": "有一张图片无法打开。",
+    "cmpOriginal": "原图",
+    "cmpCutout": "抠图结果"
   },
   "footer": {
     "oss": "开源 · MIT"

@@ -123,7 +123,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   return (
     <div className="work">
       <div className="col">
-        {cmp && outUrl && <CompareView ui={ui} before={{ url: cmp.thumb, name: cmp.file.name }} after={{ url: outUrl.url, name: cmp.outName! }} />}
+        {cmp && outUrl && <CompareView ui={ui} before={{ src: cmp.thumb, name: cmp.file.name }} after={{ src: outUrl.url, name: cmp.outName! }} />}
         <ul className="files">
           {items.map((it) => {
             const before = sourceSize(it.file);

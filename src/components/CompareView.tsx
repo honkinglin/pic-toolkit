@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AlertCircle, ChevronsLeftRight, Loader2 } from 'lucide-react';
 import { compareBox, type PicSize } from '@core';
 import type { Dict } from '../i18n';
@@ -6,11 +6,26 @@ import type { Dict } from '../i18n';
 const ZOOMS = [0, 1, 2, 4] as const; // 0: fit to the window
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
 
-export interface Side { url: string; name: string }
+/** A picture: an image URL, or a canvas (shown as it is: no copy, no encoding). */
+export type PicSource = string | HTMLCanvasElement;
+export interface Side { src: PicSource; name: string }
 
-async function measure(url: string): Promise<PicSize> {
+/** Width that fits a picture into the column and the window, never enlarged. */
+export const fitWidth = (w: number, h: number) => `min(100%, ${w}px, ${(62 * w) / h}vh)`;
+
+/** Shows either kind of source. */
+export function Picture({ src, alt, className, style }: { src: PicSource; alt: string; className?: string; style?: CSSProperties }) {
+  const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (typeof src !== 'string') host.current?.replaceChildren(src); }, [src]);
+  return typeof src === 'string'
+    ? <img className={className} style={style} src={src} alt={alt} draggable={false} />
+    : <div ref={host} className={className} style={style} role="img" aria-label={alt} />;
+}
+
+async function measure(src: PicSource): Promise<PicSize> {
+  if (typeof src !== 'string') return { width: src.width, height: src.height };
   const img = new Image();
-  img.src = url;
+  img.src = src;
   await img.decode();
   return { width: img.naturalWidth, height: img.naturalHeight };
 }
@@ -20,8 +35,19 @@ async function measure(url: string): Promise<PicSize> {
  * to the picture, so it stays in reach when zoomed in: there, dragging the picture moves it around and the
  * divider has its own handle.
  */
-export default function CompareView({ before, after, ui }: { before: Side; after: Side; ui: Dict['ui'] }) {
-  const [split, setSplit] = useState(50);
+export default function CompareView({ before, after, ui, labels = [ui.cmpBefore, ui.cmpAfter], start = 50, background, info, overlay }: {
+  before: Side; after: Side; ui: Dict['ui'];
+  labels?: [string, string];
+  /** Where the divider starts, in % from the left. */
+  start?: number;
+  /** Color behind the second picture, where it is transparent. */
+  background?: string;
+  /** Shown above the picture instead of the sizes. */
+  info?: ReactNode;
+  /** Laid over the picture, e.g. progress while a new result is made. */
+  overlay?: ReactNode;
+}) {
+  const [split, setSplit] = useState(start);
   const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(0);
   const [sizes, setSizes] = useState<[PicSize, PicSize] | 'bad' | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -32,10 +58,10 @@ export default function CompareView({ before, after, ui }: { before: Side; after
 
   useEffect(() => {
     let live = true;
-    setSizes(null);
-    Promise.all([measure(before.url), measure(after.url)]).then((s) => live && setSizes(s), () => live && setSizes('bad'));
+    // The old size stays until the new one is known, so a new result doesn't flash.
+    Promise.all([measure(before.src), measure(after.src)]).then((s) => live && setSizes(s), () => live && setSizes('bad'));
     return () => { live = false; };
-  }, [before.url, after.url]);
+  }, [before.src, after.src]);
 
   const box = sizes && sizes !== 'bad' ? compareBox(...sizes) : null;
 
@@ -105,21 +131,22 @@ export default function CompareView({ before, after, ui }: { before: Side; after
           {ZOOMS.map((z) => <button key={z} type="button" role="radio" aria-checked={zoom === z} onClick={() => setZoom(z)}>{z ? `${z * 100}%` : ui.cmpFit}</button>)}
         </div>
         <span className="sp" />
-        <span className="dim">{dim(sizes[0])}{dim(sizes[1]) && dim(sizes[0]) !== dim(sizes[1]) ? ` → ${dim(sizes[1])}` : ''}</span>
+        <span className="dim">{info ?? <>{dim(sizes[0])}{dim(sizes[1]) && dim(sizes[0]) !== dim(sizes[1]) ? ` → ${dim(sizes[1])}` : ''}</>}</span>
       </div>
       <div className="stagewrap checker cmp-wrap">
-        <div className="cmp-view" style={{ width: zoom ? `min(100%, ${zoomed}px)` : `min(100%, ${box.width}px, ${(62 * box.width) / box.height}vh)` }}>
+        <div className="cmp-view" style={{ width: zoom ? `min(100%, ${zoomed}px)` : fitWidth(box.width, box.height) }}>
           <div ref={scroller} className={`cmp-scroll${zoom ? ' zoom' : ''}`} onScroll={onScroll} onPointerDown={viewDrag} onPointerMove={viewDrag}>
             <div ref={stage} className={`cmp-stage${zoom > 1 ? ' px' : ''}`} style={{ width: zoom ? zoomed : '100%', aspectRatio: `${box.width} / ${box.height}` }}>
-              <img className="cmp-a" src={before.url} alt={`${ui.cmpBefore}: ${before.name}`} draggable={false} />
-              <img className="cmp-b" src={after.url} alt={`${ui.cmpAfter}: ${after.name}`} draggable={false} />
+              <Picture className="cmp-a" src={before.src} alt={`${labels[0]}: ${before.name}`} />
+              <Picture className="cmp-b" src={after.src} alt={`${labels[1]}: ${after.name}`} style={background ? { background } : undefined} />
             </div>
           </div>
-          <span className="up-tag" style={{ left: 8, opacity: split < 12 ? 0 : 1 }}>{ui.cmpBefore}</span>
-          <span className="up-tag" style={{ right: 8, opacity: split > 88 ? 0 : 1 }}>{ui.cmpAfter}</span>
+          <span className="cmp-tag" style={{ left: 8, opacity: split < 12 ? 0 : 1 }}>{labels[0]}</span>
+          <span className="cmp-tag" style={{ right: 8, opacity: split > 88 ? 0 : 1 }}>{labels[1]}</span>
           <div className="cmp-line" style={{ left: `${split}%` }} tabIndex={0} role="slider" aria-label={ui.cmpSlider} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(split)}
             onKeyDown={keys} onPointerDown={lineDrag} onPointerMove={lineDrag}><i><ChevronsLeftRight size={18} /></i></div>
         </div>
+        {overlay}
       </div>
       <p className="hint">{zoom ? ui.cmpHintZoom : ui.cmpHint}{!box.sameShape && ` ${ui.cmpShape}`}</p>
     </div>

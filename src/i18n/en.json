@@ -611,9 +611,6 @@
     "upDone": "{w}×{h} → {ow}×{oh} · {s} s",
     "upBefore": "Plain resize",
     "upAfter": "AI ×{f}",
-    "upCompareHint": "Drag across the image to compare a plain resize with the AI result; use the top-left button to see it at 100%.",
-    "upActual": "View at 100%",
-    "upFit": "Fit to window",
     "upDownload": "Download ×{f} image",
     "specGroupWeb": "Online sign-up (digital)",
     "spec.web-295x413-200k": "Exam sign-up (e.g. teacher certification)",
@@ -637,7 +634,6 @@
     "cropKeys": "Selected area. Arrow keys move it, Shift + arrow keys resize it.",
     "rdAdd": "Add a box",
     "rdBoxKeys": "Box {i}. Arrow keys move it, Shift + arrow keys resize it, Delete removes it.",
-    "upCompare": "Compare before and after",
     "clKeys": "Image. Arrow keys move the color picker, Shift moves it further, Enter keeps the color.",
     "idChecks": "Photo check",
     "idCheckAll": "All passed",
@@ -684,7 +680,9 @@
     "cmpAdd": "Add the second image",
     "cmpReplace": "Replace the second image",
     "cmpSwap": "Swap sides",
-    "cmpBad": "One of the pictures could not be opened."
+    "cmpBad": "One of the pictures could not be opened.",
+    "cmpOriginal": "Original",
+    "cmpCutout": "Cut-out"
   },
   "footer": {
     "oss": "Open source · MIT"

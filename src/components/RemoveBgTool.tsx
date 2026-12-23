@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Trash2, CloudDownload } from 'lucide-react';
 import { convertFile, hasWebGpu, MATTING_MODELS, Matter, replaceExtension, type MattingModelId, type OutputFormat } from '@core';
+import CompareView from './CompareView';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
@@ -68,6 +69,7 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
   const pick = (files: File[]) => {
     const f = files[0]!;
     if (thumb) URL.revokeObjectURL(thumb);
+    if (cutUrl) { URL.revokeObjectURL(cutUrl); setCutUrl(''); } // the last picture's result
     setFile(f); setThumb(URL.createObjectURL(f));
     void process(f, model);
   };
@@ -116,32 +118,38 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
   const swatches: [string, string, string?][] = [['', ui.transparent], ['#ffffff', ui.white, '#ffffff'], ['#000000', ui.black, '#000000']];
   const custom = bg && !['#ffffff', '#000000'].includes(bg);
   const models: MattingModelId[] = ['portrait', 'general'];
+  const overlay = (
+    <>
+      {phase === 'loading' && (
+        <div className="dl">
+          <CloudDownload size={26} />
+          <strong>{ui.downloadingModel}</strong>
+          <div className="bar-progress big"><i style={{ width: `${pct}%` }} /></div>
+          <span>{prog.total ? `${mb(prog.loaded)} / ${mb(prog.total)} ${ui.mb}` : '…'}</span>
+          <small>{ui.modelOnce}</small>
+        </div>
+      )}
+      {phase === 'working' && <div className="dl"><Loader2 className="spin" size={28} /><strong>{ui.removing}</strong></div>}
+      {phase === 'error' && (
+        <div className="dl" role="alert">
+          <AlertCircle size={26} color="var(--bad)" /><strong>{cut ? ui.cutoutFailed : ui.modelFailed}</strong>
+          <button className="btn" onClick={() => process(file, model)}><RefreshCw size={16} />{ui.retry}</button>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="work">
       <div className="col">
-        <div className="compare">
-          <figure className="pv checker"><img src={thumb} alt="" /></figure>
-          <figure className={`pv${bg ? '' : ' checker'}`} style={bg ? { background: bg } : undefined} aria-busy={busy}>
-            {cutUrl && <img src={cutUrl} alt="" style={{ opacity: phase === 'working' ? 0.35 : 1 }} />}
-            {phase === 'loading' && (
-              <div className="dl">
-                <CloudDownload size={26} />
-                <strong>{ui.downloadingModel}</strong>
-                <div className="bar-progress big"><i style={{ width: `${pct}%` }} /></div>
-                <span>{prog.total ? `${mb(prog.loaded)} / ${mb(prog.total)} ${ui.mb}` : '…'}</span>
-                <small>{ui.modelOnce}</small>
-              </div>
-            )}
-            {phase === 'working' && <div className="dl"><Loader2 className="spin" size={28} /><strong>{ui.removing}</strong></div>}
-            {phase === 'error' && (
-              <div className="dl" role="alert">
-                <AlertCircle size={26} color="var(--bad)" /><strong>{cut ? ui.cutoutFailed : ui.modelFailed}</strong>
-                <button className="btn" onClick={() => process(file, model)}><RefreshCw size={16} />{ui.retry}</button>
-              </div>
-            )}
-          </figure>
-        </div>
+        {cutUrl ? (
+          <CompareView ui={ui} before={{ src: thumb, name: file.name }} after={{ src: cutUrl, name: file.name }} labels={[ui.cmpOriginal, ui.cmpCutout]} start={25} background={bg || undefined} overlay={overlay} />
+        ) : (
+          <div className="stagewrap checker cmp-wrap cmp-wait" aria-busy={busy}>
+            <img className="cmp-only" src={thumb} alt={file.name} />
+            {overlay}
+          </div>
+        )}
         <Dropzone onFiles={pick} ui={ui} multiple={false} compact label={ui.changeImage} />
       </div>
 

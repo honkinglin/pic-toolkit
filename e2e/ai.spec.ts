@@ -11,6 +11,11 @@ test('background removal: cut-out PNG with transparency', async ({ page }) => {
   await openTool(page, 'bgremove');
   await upload(page, await makeImage(page, { w: 480, h: 360, type: 'image/jpeg' }));
   await expect(panelButton(page, ui.download)).toBeEnabled(AI);
+  // The result over the original, on the chosen background.
+  await expect(page.getByRole('slider', { name: ui.cmpSlider })).toHaveAttribute('aria-valuenow', '25');
+  await radio(page, ui.black).click();
+  await expect(page.locator('.cmp-b')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await radio(page, ui.transparent).click();
   const f = await download(page, () => panelButton(page, ui.download).click());
   const info = await imageInfo(page, f.buffer);
   expect([info.type, info.width, info.height]).toEqual(['png', 480, 360]);
@@ -60,9 +65,9 @@ test('upscaler: ×2, and ×4 only with WebGPU', async ({ page }) => {
     await expect(page.getByText(ui.upNoGpu)).toBeVisible();
   }
   await button(page, fill(ui.upStart, { f: 2 })).click();
-  await expect(page.locator('.up-after')).toBeVisible(AI);
+  await expect(page.locator('.cmp-b canvas')).toBeVisible(AI);
   // The before/after comparison works from the keyboard too.
-  const compare = page.getByRole('slider', { name: ui.upCompare });
+  const compare = page.getByRole('slider', { name: ui.cmpSlider });
   await compare.press('ArrowLeft');
   await expect(compare).toHaveAttribute('aria-valuenow', '45');
   const f = await download(page, () => panelButton(page, fill(ui.upDownload, { f: 2 })).click());

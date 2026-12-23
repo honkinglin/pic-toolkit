@@ -44,11 +44,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ### Changed
+- Background removal and the upscaler show their result with the new compare slider: zoom to 400%, and on phones the divider can be moved while zoomed in.
 - hf-mirror.com is no longer used as a model host: browsers outside mainland China can't read it (redirect without CORS), and every model is on the site.
 - **AI tools and AVIF encoding are 2–2.5× faster without a GPU**: pages are now cross-origin isolated (COOP/COEP headers), so ONNX Runtime and the AVIF encoder use several threads.
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- Background removal: after choosing another picture, the previous cut-out was shown until the new one was ready.
 - ID photos: the automatic framing put the eyes too low for the US rule (1⅛–1⅜ in from the bottom) for about half of the people tested; the head now sits higher in US sizes. The EU/UK/Schengen size aims for a 33 mm head, inside both the UK (29–34 mm) and the usual Schengen (32–36 mm) range.
 - Background removal and ID photos failed where Hugging Face is unreachable: since the object eraser, the site's own copy of MODNet was published only in parts, which transformers.js can't read. Only models loaded through our own downloader are split now, the build fails if any other file is over the host limit, and model URLs moved to `/models/hf/r2/` so no cached 404 is reused.
 - The camera was blocked on the live site by the `Permissions-Policy` header; it now allows the site itself (`camera=(self)`).

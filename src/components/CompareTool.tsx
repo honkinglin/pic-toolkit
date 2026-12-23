@@ -29,7 +29,7 @@ export default function CompareTool({ ui }: { ui: Dict['ui'] }) {
   const delta = b ? Math.round((sizeB / sizeA - 1) * 100) : 0;
   return (
     <div className="col">
-      {a && b && <CompareView ui={ui} before={{ url: a.url, name: a.file.name }} after={{ url: b.url, name: b.file.name }} />}
+      {a && b && <CompareView ui={ui} before={{ src: a.url, name: a.file.name }} after={{ src: b.url, name: b.file.name }} />}
       <ul className="files">
         {pics.map((p, i) => (
           <li key={p.url} className="file">
