@@ -40,7 +40,7 @@ describe('targetSize', () => {
   });
 });
 
-import { traceImageData } from '../src/core/trace';
+import { dropSmallAreas, traceImageData } from '../src/core/trace';
 describe('traceImageData', () => {
   const square = (n: number) => {
     const data = new Uint8ClampedArray(n * n * 4).fill(255);
@@ -57,6 +57,44 @@ describe('traceImageData', () => {
   it('scales output size', () => {
     const svg = traceImageData(square(64), { mode: 'color', colors: 4, scale: 2 });
     expect(svg).toContain('width="128" height="128"');
+  });
+
+  /** Paint rectangles [x, y, w, h, r, g, b, a] on an empty picture. */
+  const paint = (n: number, rects: number[][]) => {
+    const data = new Uint8ClampedArray(n * n * 4);
+    for (const [x0, y0, w, h, ...c] of rects)
+      for (let y = y0!; y < y0! + h!; y++) for (let x = x0!; x < x0! + w!; x++) data.set(c, (y * n + x) * 4);
+    return { width: n, height: n, data };
+  };
+  const rings = (path: string) => path.match(/M/g)!.length;
+  const pathsOf = (svg: string) => svg.match(/<path [^>]*>/g)!;
+
+  it('paints shapes over each other instead of cutting holes, so no seam can show', () => {
+    const [back, front, ...rest] = pathsOf(traceImageData(paint(64, [[0, 0, 64, 64, 255, 255, 255, 255], [16, 16, 32, 32, 200, 0, 0, 255]]), { mode: 'color', colors: 4 }));
+    expect(rest).toEqual([]);
+    expect(back).toContain('#ffffff');
+    expect(rings(back!)).toBe(1);
+    expect(front).toContain('#c80000');
+  });
+  it('puts a backdrop behind neighbors that fill the picture', () => {
+    const [first, ...rest] = pathsOf(traceImageData(paint(64, [[0, 0, 40, 64, 0, 0, 200, 255], [40, 0, 24, 64, 200, 0, 0, 255]]), { mode: 'color', colors: 4 }));
+    expect(first).toBe('<path fill="#0000c8" d="M0 0H64V64H0Z"/>');
+    expect(rest).toHaveLength(2);
+    expect(rest[0]).toContain('stroke="#0000c8"'); // painted first: reaches under its neighbor
+    expect(rest[1]).not.toContain('stroke');
+  });
+  it('keeps transparent parts transparent', () => {
+    const paths = pathsOf(traceImageData(paint(64, [[8, 8, 48, 48, 0, 0, 200, 255], [24, 24, 16, 16, 0, 0, 0, 0]]), { mode: 'color', colors: 4 }));
+    expect(paths).toHaveLength(1);
+    expect(rings(paths[0]!)).toBe(2); // the hole is really cut out
+    expect(paths[0]).not.toContain('stroke'); // and its edge stays where it was
+  });
+  it('fills the place of shapes that are too small with the closest color around', () => {
+    const img = paint(8, [[0, 0, 4, 8, 0, 0, 0, 255], [4, 0, 4, 8, 255, 255, 255, 255], [3, 3, 1, 2, 90, 90, 90, 255], [4, 3, 1, 2, 170, 170, 170, 255]]);
+    const palette = [0, 255, 90, 170].map((v) => ({ r: v, g: v, b: v, a: 255 }));
+    const grid = Int16Array.from({ length: 64 }, (_, i) => palette.findIndex((c) => c.r === img.data[i * 4]));
+    dropSmallAreas(grid, img, palette, 10);
+    expect([...grid.slice(24, 32)]).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
   });
 });
 

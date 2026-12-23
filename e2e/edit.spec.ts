@@ -32,6 +32,21 @@ test('vectorize: PNG to SVG', async ({ page }) => {
   expect(f.buffer.toString()).toMatch(/^<svg[\s\S]*<path/);
 });
 
+test('vectorize: a picture without transparency gives an SVG without gaps', async ({ page }) => {
+  await openTool(page, 'vectorize');
+  await upload(page, await makeImage(page, { w: 800, h: 600 }));
+  const f = await download(page, () => panelButton(page, ui.downloadSvg).click());
+  const gaps = await page.evaluate(async (svg) => {
+    const im = new Image();
+    im.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    await im.decode();
+    const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+    const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+    return g.getImageData(0, 0, 800, 600).data.filter((v, i) => i % 4 === 3 && v < 250).length;
+  }, f.buffer.toString());
+  expect(gaps).toBe(0);
+});
+
 test('vectorize: the SVG is compared with the original', async ({ page }) => {
   await openTool(page, 'vectorize');
   await upload(page, await makeImage(page, { w: 800, h: 600, name: 'one.png' }));

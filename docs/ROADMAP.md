@@ -38,7 +38,7 @@
 ## Phase 2 – Tool expansion / 工具扩展
 | Tool | Notes |
 |---|---|
-| ✅ PNG/JPG → **SVG** (vectorize) | ImageTracer.js in a worker; color & B/W modes, palette size, detail slider. 📝 Upgrade to VTracer WASM for cleaner curves & stacked/cutout modes |
+| ✅ PNG/JPG → **SVG** (vectorize) | ImageTracer.js in a worker; color & B/W modes, palette size, detail slider. Own painting order (`trace.ts`): small areas absorbed by their neighbors, shapes stacked instead of cut out, seams covered, so no see-through gaps. 📝 Upgrade to VTracer WASM for cleaner curves |
 | ✅ SVG → PNG/JPG/WebP, SVG optimizer (`/svg-optimizer`) | Converter draws SVGs at 512/1024/2048/4096 px on the longer side (and at the target size when resizing, never scaled up). Optimizer: SVGO preset-default in a worker, multipass; precision 1–5, responsive (removeDimensions), keep IDs, pretty print; side-by-side preview, per-file and total savings, paste code, copy, ZIP. 📝 Code view/diff, gzip size, SVG sprite |
 | ✅ Crop / rotate / flip | draggable crop box, aspect presets, circle crop, 90° rotate, flip, platform size presets (Xiaohongshu, Douyin, WeChat cover, Bilibili, Instagram, Story, YouTube, X, LinkedIn) exported at exact pixels. 📝 Straighten (free-angle) rotation, keyboard nudging |
 | ✅ Image compare (`/compare`) | `CompareView`: divider fixed to the visible area, zoom 100–400%, both pictures clipped (transparency safe); also used for finished files in the converter, compressor and resizer, and for the results of background removal, the upscaler and the vectorizer. Differences view: per-pixel largest channel difference (`pixelDelta`), adjustable level, share of pixels; compared at up to 16 MP. |

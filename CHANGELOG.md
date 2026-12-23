@@ -52,6 +52,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- PNG to SVG: photos and shaded pictures came out with see-through specks and hairlines (up to 16% of the pixels in portraits). Pictures without transparency now have none, transparent ones very few; colors are closer to the original and files usually smaller.
 - Background removal: after choosing another picture, the previous cut-out was shown until the new one was ready.
 - ID photos: the automatic framing put the eyes too low for the US rule (1⅛–1⅜ in from the bottom) for about half of the people tested; the head now sits higher in US sizes. The EU/UK/Schengen size aims for a 33 mm head, inside both the UK (29–34 mm) and the usual Schengen (32–36 mm) range.
 - Background removal and ID photos failed where Hugging Face is unreachable: since the object eraser, the site's own copy of MODNet was published only in parts, which transformers.js can't read. Only models loaded through our own downloader are split now, the build fails if any other file is over the host limit, and model URLs moved to `/models/hf/r2/` so no cached 404 is reused.
