@@ -27,6 +27,7 @@ pic-toolkit/
 2. Add strings to `en.json` and `zh.json` (`tools.<id>` + any `ui.*`).
 3. Add the id to `TOOL_IDS` in `src/i18n/index.ts`.
 4. Create `src/components/<Tool>.tsx` and map it in `ToolPage.astro`.
+5. Run `pnpm og` and commit its link preview images (`public/og`; what they say is in `src/lib/og.ts`).
 
 ## Processing pipeline
 ```

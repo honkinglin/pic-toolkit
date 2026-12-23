@@ -3,6 +3,7 @@ import '@fontsource-variable/geist';
 import { MonitorDown, Moon, Sun, X } from 'lucide-react';
 import GithubIcon from '../components/GithubIcon';
 import { getDict, href, type Locale } from '../i18n';
+import { ogAlt, ogCard, ogPath, OG_SIZE } from '../lib/og.ts';
 import { REPO_URL } from '../config';
 import '../styles.css';
 interface Props { locale: Locale; title?: string; description?: string; path?: string; /** Use `title` as is, without the site name. */ fullTitle?: boolean }
@@ -13,6 +14,7 @@ const desc = description ?? d.site.desc;
 const site = Astro.site?.origin ?? '';
 const GITHUB = REPO_URL;
 const canonical = site + href(locale, path);
+const card = ogCard(locale, path);
 ---
 <!doctype html>
 <html lang={locale === 'zh' ? 'zh-CN' : 'en'}>
@@ -34,7 +36,12 @@ const canonical = site + href(locale, path);
     <meta property="og:locale" content={locale === 'zh' ? 'zh_CN' : 'en_US'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={desc} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={site + ogPath(card)} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(OG_SIZE.width)} />
+    <meta property="og:image:height" content={String(OG_SIZE.height)} />
+    <meta property="og:image:alt" content={ogAlt(card)} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#3b5bff" />
     <script is:inline>
       (function () {

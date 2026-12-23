@@ -1,5 +1,6 @@
-import en from './en.json';
-import zh from './zh.json';
+// Import attributes so plain Node can load this file too (scripts/og.mjs).
+import en from './en.json' with { type: 'json' };
+import zh from './zh.json' with { type: 'json' };
 
 export type Locale = 'en' | 'zh';
 export type Dict = typeof en;

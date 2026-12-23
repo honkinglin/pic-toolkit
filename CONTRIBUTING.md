@@ -18,6 +18,7 @@ tool offline; a new file type the tools load at run time may need a rule in `scr
 ## Ways to contribute
 - **Translate** – copy `src/i18n/en.json` to `<locale>.json`, register it in `i18n/index.ts` and add a `pages/<locale>/` folder.
 - **Add a tool** – see "Adding a tool" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Pure logic goes to `src/core` with tests in `test/`.
+- **Changed a tool's name or short text, or added a page?** Run `pnpm og` (Node 22.18+, Google Chrome, on a Mac for the Chinese font) and commit the new link preview images in `public/og`; `pnpm test` fails until you do.
 - **Fix bugs / improve docs.**
 
 ## Rules

@@ -1,6 +1,8 @@
 import { readMetadata } from '../src/core/metadata';
 import en from '../src/i18n/en.json' with { type: 'json' };
 import vercel from '../vercel.json' with { type: 'json' };
+import { TOOL_IDS } from '../src/i18n/index';
+import { PAIRS } from '../src/i18n/pairs';
 import { button, download, panelButton, expect, fill, fixture, imageInfo, makeImage, openTool, radio, test, ui, upload, zipNames } from './helpers';
 
 test('home links every tool, and every tool page opens', async ({ page }) => {
@@ -92,4 +94,20 @@ test('base64: image to data URI and back', async ({ page }) => {
   await expect(page.locator('.panel .engine')).toContainText('PNG · 64×48');
   const f = await download(page, () => panelButton(page, ui.download).click());
   expect(f.buffer.equals(src.buffer)).toBe(true);
+});
+
+test('every page has its own link preview image', async ({ request }) => {
+  const pages = ['', ...TOOL_IDS, ...PAIRS.map((p) => p.slug)].flatMap((p) => [`/${p}`, p ? `/zh/${p}` : '/zh']);
+  const seen = new Set<string>();
+  for (const path of pages) {
+    const html = await (await request.get(path)).text();
+    const image = new URL(html.match(/property="og:image" content="([^"]+)"/)![1]!); // absolute, as networks require
+    expect(image.pathname, path).toMatch(path.startsWith('/zh') ? /^\/og\/zh\// : /^\/og\/en\//);
+    expect(html, path).toContain('name="twitter:card" content="summary_large_image"');
+    const res = await request.get(image.pathname);
+    expect(res.status(), image.pathname).toBe(200);
+    expect(res.headers()['content-type'], image.pathname).toBe('image/png');
+    seen.add(image.pathname);
+  }
+  expect(seen.size).toBe(pages.length);
 });

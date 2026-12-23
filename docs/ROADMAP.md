@@ -93,7 +93,7 @@ Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 
 - 💡 Public npm package `@pic-toolkit/core` + docs/examples
 
 ## Phase 5 – Growth & monetization / 增长与变现
-- ✅ SEO "A to B" pages generated from a format matrix (`src/i18n/pairs.ts`): 33 pairs in both languages, copy built from per-format facts and what the converter really does, FAQPage + WebApplication JSON-LD, internal links. 📝 Per-tool FAQ copy, Open Graph images, more pairs (BMP, TIFF inputs)
+- ✅ SEO "A to B" pages generated from a format matrix (`src/i18n/pairs.ts`): 33 pairs in both languages, copy built from per-format facts and what the converter really does, FAQPage + WebApplication JSON-LD, internal links. ✅ Open Graph images for every page (`pnpm og`). 📝 Per-tool FAQ copy, more pairs (BMP, TIFF inputs)
 - 📝 More locales (ja, es, pt, de, ko…) – contributions welcome
 - 📝 Privacy-friendly analytics (Plausible/Umami), cookie-less
 - 📝 Ads: keep a single `<AdSlot>` component; **ads never overlap tools**, lazy-loaded, disabled by env flag. Add GitHub Sponsors / Buy-me-a-coffee as an alternative
