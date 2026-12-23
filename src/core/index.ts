@@ -16,6 +16,7 @@ export * from './target';
 export * from './heic';
 export * from './pdf-render';
 export * from './idphoto';
+export * from './idcheck';
 export * from './face';
 export * from './metadata';
 export * from './redact';

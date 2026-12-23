@@ -46,20 +46,81 @@ export function loadFaceLandmarker(wasmBase: string, modelUrl: string): Promise<
       baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
       runningMode: 'IMAGE',
       numFaces: MAX_FACES,
+      outputFaceBlendshapes: true,
+      outputFacialTransformationMatrixes: true,
     });
   })();
   landmarker.catch(() => { landmarker = undefined; }); // allow a retry after a failed download
   return landmarker;
 }
 
+/** How the head is held and what the face does, for the ID photo checks. */
+export interface FaceState {
+  /** Head tilted towards a shoulder, in degrees (line between the eyes). */
+  roll: number;
+  /** Gap between the lips as a share of the face height. */
+  mouth: number;
+  look?: {
+    /** Head turned left/right and up/down, in degrees; 0 faces the camera. */
+    yaw: number;
+    pitch: number;
+    /** 0 open … 1 closed, for the more closed eye. */
+    blink: number;
+    /** 0 neutral … 1 broad smile. */
+    smile: number;
+  };
+}
+
+/**
+ * Head pose from MediaPipe's facial transformation matrix (4×4, column-major): where the face's
+ * forward axis points.
+ */
+export function poseFromMatrix(m: ArrayLike<number>): { yaw: number; pitch: number } {
+  const deg = 180 / Math.PI, [x, y, z] = [m[8]!, m[9]!, m[10]!];
+  return { yaw: Math.atan2(x, z) * deg, pitch: Math.atan2(y, Math.hypot(x, z)) * deg };
+}
+
+/** Tilt and mouth opening from normalised landmarks (inner lip centres: 13, 14). */
+export function faceState(lm: ArrayLike<Pt>, w: number, h: number): FaceState {
+  const f = faceFromLandmarks(lm, w, h);
+  const dist = (a: Pt, b: Pt) => Math.hypot((a.x - b.x) * w, (a.y - b.y) * h);
+  return {
+    roll: (Math.atan2(f.eyeR.y - f.eyeL.y, f.eyeR.x - f.eyeL.x) * 180) / Math.PI,
+    mouth: dist(lm[13]!, lm[14]!) / Math.max(1e-6, dist(lm[IDX.forehead]!, lm[IDX.chin]!)),
+  };
+}
+
 /** Detect faces; returns the largest one (by face width) in pixels of `image`, or null. */
-export async function detectFace(image: ImageBitmap | HTMLCanvasElement, wasmBase: string, modelUrl: string): Promise<{ face: FacePoints; count: number } | null> {
+export async function detectFace(image: ImageBitmap | HTMLCanvasElement, wasmBase: string, modelUrl: string): Promise<{ face: FacePoints; state: FaceState; count: number } | null> {
   const fl = await loadFaceLandmarker(wasmBase, modelUrl);
-  const res = fl.detect(image);
-  const faces = res.faceLandmarks.map((lm) => faceFromLandmarks(lm, image.width, image.height));
+  const faces = fl.detect(image).faceLandmarks.map((lm) => faceFromLandmarks(lm, image.width, image.height));
   if (!faces.length) return null;
   faces.sort((a, b) => (b.right.x - b.left.x) - (a.right.x - a.left.x));
-  return { face: faces[0]!, count: faces.length };
+  const face = faces[0]!;
+
+  // Look again at the face alone, centred: the pose is worked out for a camera pointing at the middle of
+  // the picture, so a face near the top of a portrait would read as nodding.
+  const S = 512, k = S / (2.5 * Math.max(1, Math.hypot(face.chin.x - face.forehead.x, face.chin.y - face.forehead.y)));
+  const c = new OffscreenCanvas(S, S), g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.setTransform(k, 0, 0, k, S / 2 - (k * (face.left.x + face.right.x)) / 2, S / 2 - (k * (face.forehead.y + face.chin.y)) / 2);
+  g.drawImage(image, 0, 0);
+  const near = fl.detect(g.getImageData(0, 0, S, S));
+  // The face in the middle, should a neighbour be in the picture.
+  const off = (lm: ArrayLike<Pt>) => Math.hypot(lm[1]!.x - 0.5, lm[1]!.y - 0.5);
+  const i = near.faceLandmarks.reduce((best, lm, n, all) => (best < 0 || off(lm) < off(all[best]!) ? n : best), -1);
+  if (i < 0) return { face, count: faces.length, state: { roll: (Math.atan2(face.eyeR.y - face.eyeL.y, face.eyeR.x - face.eyeL.x) * 180) / Math.PI, mouth: 0 } };
+  const state = faceState(near.faceLandmarks[i]!, S, S);
+  const matrix = near.facialTransformationMatrixes?.[i], shapes = near.faceBlendshapes?.[i]?.categories;
+  if (matrix && shapes) {
+    const shape = (name: string) => shapes.find((x) => x.categoryName === name)?.score ?? 0;
+    state.look = {
+      ...poseFromMatrix(matrix.data),
+      blink: Math.max(shape('eyeBlinkLeft'), shape('eyeBlinkRight')),
+      smile: (shape('mouthSmileLeft') + shape('mouthSmileRight')) / 2,
+    };
+  }
+  return { face, state, count: faces.length };
 }
 
 // ---- Every face in a photo (auto redact) ----

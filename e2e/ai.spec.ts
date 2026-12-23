@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 // AI tools. The test page cannot reach Hugging Face or jsDelivr (see helpers.ts), so these also check
 // that ONNX Runtime and every model load from the site's own copies. Without WebGPU (headless, CI) the
 // models run on the CPU: slower, hence the longer timeouts.
@@ -103,4 +104,54 @@ test('ID photo: from an uploaded photo', async ({ page }) => {
   await page.getByRole('spinbutton', { name: ui.idKbMax }).fill('');
   const px = await download(page, () => panelButton(page, ui.downloadPhoto).click());
   expect(await imageInfo(page, px.buffer)).toMatchObject({ width: 144, height: 192 });
+});
+
+/** A drawn face, good enough for the face detector, so no real person's photo is needed. */
+async function drawnFace(page: Page, tilt = 0) {
+  const b64 = await page.evaluate((tilt) => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d')!;
+    const e = (x: number, y: number, rx: number, ry: number, f: string | CanvasGradient) => { g.fillStyle = f; g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+    g.fillStyle = '#b9c4d0'; g.fillRect(0, 0, 900, 1200);
+    e(450, 1180, 360, 330, '#26324d'); g.fillStyle = '#c98f70'; g.fillRect(375, 700, 150, 190);
+    // The head, tilted around the neck.
+    g.translate(450, 760); g.rotate((tilt * Math.PI) / 180); g.translate(-450, -760);
+    e(450, 455, 205, 260, '#2a1c14');
+    const s = g.createRadialGradient(450, 520, 40, 450, 540, 260); s.addColorStop(0, '#f0c3a4'); s.addColorStop(1, '#d69c7b'); e(450, 540, 175, 235, s);
+    for (const x of [375, 525]) { e(x, 505, 34, 15, '#fff'); e(x, 505, 14, 14, '#4a3020'); e(x, 505, 6, 6, '#000'); g.strokeStyle = '#2a1c14'; g.lineWidth = 11; g.beginPath(); g.moveTo(x - 42, 463); g.quadraticCurveTo(x, 445, x + 42, 463); g.stroke(); g.lineWidth = 4; g.beginPath();
+      g.ellipse(x, 505, 36, 17, 0, Math.PI, 0); g.stroke(); }
+    g.strokeStyle = '#a86b4e'; g.lineWidth = 6; g.beginPath(); g.moveTo(440, 515); g.quadraticCurveTo(425, 590, 420, 605); g.quadraticCurveTo(450, 628, 480, 605); g.stroke();
+    e(450, 672, 58, 15, '#b5564e'); g.strokeStyle = '#7a302c'; g.lineWidth = 4; g.beginPath(); g.moveTo(392, 672); g.lineTo(508, 672); g.stroke();
+    return c.toDataURL('image/png').split(',')[1]!;
+  }, tilt);
+  return { name: 'face.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
+}
+
+test('ID photo check: passes a straight face, notices bad framing, background and a tilted head', async ({ page }) => {
+  await openTool(page, 'id-photo');
+  await upload(page, await drawnFace(page));
+  const failed = page.locator('.id-checks li[data-ok=false]');
+  const ids = () => failed.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.check));
+  await expect(page.locator('.id-checks')).toContainText(ui.idCheckAll, AI);
+
+  // The Chinese passport size has published limits; it also sets the white background it needs.
+  await page.locator('#idspec').selectOption('cn-passport');
+  await expect(page.locator('.id-checks')).toContainText('required 28–33 mm');
+  await expect(failed).toHaveCount(0);
+  await radio(page, ui.bgRed).click();
+  await expect.poll(ids).toEqual(['bg']);
+  await radio(page, ui.white).click();
+  await page.locator('.id-photo canvas').focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
+  await expect.poll(ids).toEqual(['centre']);
+  await button(page, ui.idReframe).click();
+  await expect(failed).toHaveCount(0);
+
+  // US rules include the eye line.
+  await page.locator('#idspec').selectOption('us-2x2');
+  await expect(page.locator('.id-checks li[data-check=eyes][data-ok=true]')).toBeVisible();
+
+  await button(page, ui.changeImage).click();
+  await upload(page, await drawnFace(page, 10));
+  await expect(page.locator('.id-checks li[data-check=tilt][data-ok=false]')).toBeVisible(AI);
 });

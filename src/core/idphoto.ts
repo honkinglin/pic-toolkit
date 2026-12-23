@@ -19,6 +19,17 @@ export interface IdSpec {
   head: number;
   /** Space above the crown as a fraction of the photo height. */
   top: number;
+  /** Published limits in mm, where there are any (checked in idcheck.ts). */
+  rules?: {
+    /** Chin to top of the head. */
+    headMm?: [number, number];
+    /** Top of the head to the upper edge. */
+    topMm?: [number, number];
+    /** Eye line to the lower edge. */
+    eyesMm?: [number, number];
+    /** `headMm` combines several countries' figures: advice, not one authority's rule. */
+    typical?: boolean;
+  };
   /** Background the issuing authority expects, if it is strict about it. */
   bg?: string;
   /** File size the upload form accepts, in KB (1 KB = 1024 bytes, as those forms count). */
@@ -27,6 +38,8 @@ export interface IdSpec {
 
 export const ID_DPI = 300;
 
+const US_RULES: IdSpec['rules'] = { headMm: [25.4, 34.9], eyesMm: [28.6, 34.9] };
+
 export const ID_SPECS: IdSpec[] = [
   { id: 'cn-1in', group: 'cn', widthMm: 25, heightMm: 35, head: 0.6, top: 0.1 },
   { id: 'cn-1in-small', group: 'cn', widthMm: 22, heightMm: 32, head: 0.6, top: 0.1 },
@@ -34,14 +47,18 @@ export const ID_SPECS: IdSpec[] = [
   { id: 'cn-2in', group: 'cn', widthMm: 35, heightMm: 49, head: 0.58, top: 0.1 },
   { id: 'cn-2in-small', group: 'cn', widthMm: 35, heightMm: 45, head: 0.6, top: 0.1 },
   // Chinese passport / travel permits: 33×48 mm, head 28–33 mm, 3–5 mm above the crown, white background.
-  { id: 'cn-passport', group: 'cn', widthMm: 33, heightMm: 48, head: 0.635, top: 0.083, bg: '#ffffff' },
-  // ICAO 9303 (EU/UK/Schengen passports and visas): chin to crown 32–36 mm of 45 mm.
-  { id: 'icao-35x45', group: 'intl', widthMm: 35, heightMm: 45, head: 0.755, top: 0.07 },
-  // US passport/visa: 2×2 in, head 1–1⅜ in, white background.
-  { id: 'us-2x2', group: 'intl', widthMm: 50.8, heightMm: 50.8, head: 0.59, top: 0.12, bg: '#ffffff' },
-  // Canada passport: 50×70 mm, chin to crown 31–36 mm.
-  { id: 'ca-50x70', group: 'intl', widthMm: 50, heightMm: 70, head: 0.48, top: 0.16 },
-  // Japan visa: 30×40 mm (head ≈ 70% of height).
+  // https://us.china-embassy.gov.cn/lsfw/zj/hzlxz/201903/t20190309_5098803.htm
+  { id: 'cn-passport', group: 'cn', widthMm: 33, heightMm: 48, head: 0.635, top: 0.083, rules: { headMm: [28, 33], topMm: [3, 5] }, bg: '#ffffff' },
+  // EU/UK/Schengen passports and visas: chin to crown 29–34 mm in the UK (gov.uk/photos-for-passports),
+  // usually given as 32–36 mm for Schengen, so 32–34 mm suits both.
+  { id: 'icao-35x45', group: 'intl', widthMm: 35, heightMm: 45, head: 0.733, top: 0.08, rules: { headMm: [32, 34], typical: true } },
+  // US passport/visa: 2×2 in, head 1–1⅜ in, eyes 1⅛–1⅜ in from the bottom, white background.
+  // The eyes sit 42–49% of the way down the head, so little space above it keeps them high enough.
+  // https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/photo-composition-template.html
+  { id: 'us-2x2', group: 'intl', widthMm: 50.8, heightMm: 50.8, head: 0.59, top: 0.085, rules: US_RULES, bg: '#ffffff' },
+  // Canada passport: 50×70 mm, chin to crown 31–36 mm. https://www.canada.ca/passport-photos
+  { id: 'ca-50x70', group: 'intl', widthMm: 50, heightMm: 70, head: 0.48, top: 0.16, rules: { headMm: [31, 36] } },
+  // Japan visa: 30×40 mm (head ≈ 70% of height; no official head size found).
   { id: 'jp-30x40', group: 'intl', widthMm: 30, heightMm: 40, head: 0.7, top: 0.08 },
   // Online sign-ups. Rules differ by exam, province and year, so these are the common combinations
   // (the UI says to check the notice): 295×413 px (1 inch at 300 dpi) up to 200 KB, e.g. most teacher
@@ -49,7 +66,7 @@ export const ID_SPECS: IdSpec[] = [
   { id: 'web-295x413-200k', group: 'web', widthMm: 25, heightMm: 35, head: 0.6, top: 0.1, kb: { max: 200 } },
   { id: 'web-295x413-100k', group: 'web', widthMm: 25, heightMm: 35, head: 0.6, top: 0.1, kb: { min: 20, max: 100 } },
   // US visa (DS-160): square JPEG, 600–1200 px, at most 240 kB, white background.
-  { id: 'web-us-visa', group: 'web', widthMm: 50.8, heightMm: 50.8, head: 0.59, top: 0.12, bg: '#ffffff', kb: { max: 240 } },
+  { id: 'web-us-visa', group: 'web', widthMm: 50.8, heightMm: 50.8, head: 0.59, top: 0.085, rules: US_RULES, bg: '#ffffff', kb: { max: 240 } },
 ];
 
 export const mmToPx = (mm: number, dpi = ID_DPI) => Math.round((mm / 25.4) * dpi);

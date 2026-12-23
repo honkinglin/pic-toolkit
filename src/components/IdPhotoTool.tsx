@@ -3,11 +3,12 @@ import {
   AlertCircle, Camera as CameraIcon, CloudDownload, Download, Grid3x3, Lightbulb, Loader2, Minus, Plus, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal,
 } from 'lucide-react';
 import {
-  adjustCrop, detectFace, encodeBitmap, findHead, fitJpegBytes, pxToMm, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
-  type CropRect, type HeadBox, type IdSpec, type IdSpecId, type SheetId,
+  adjustCrop, checkIdPhoto, detectFace, encodeBitmap, findHead, fitJpegBytes, pxToMm, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels,
+  type CropRect, type FaceState, type HeadBox, type IdSpec, type IdSpecId, type PersonEdges, type SheetId,
 } from '@core';
 import Camera from './Camera';
 import Dropzone from './Dropzone';
+import IdChecks from './IdChecks';
 import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import { merged, oneOf, usePersisted } from '../lib/usePersisted';
@@ -55,14 +56,19 @@ async function findFace(src: Blob): Promise<{ face: FaceResult | 'failed'; srcW:
   finally { bmp.close(); }
 }
 
+/** What the matte says about where the person is: the head box, and where they run into the sides of the picture. */
+interface Person { head: HeadBox | null; edges: PersonEdges }
+
 /** Head box in cut-out pixels: chin/eyes from the face when found, crown (and fallback) from the matte. */
-function locateHead(cut: ImageBitmap, face: FaceResult | 'failed', srcW: number): HeadBox | null {
+function locateHead(cut: ImageBitmap, face: FaceResult | 'failed', srcW: number): Person {
   const k = MASK_W / cut.width, mh = Math.max(1, Math.round(cut.height * k));
   const c = new OffscreenCanvas(MASK_W, mh);
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(cut, 0, 0, MASK_W, mh);
   const a = ctx.getImageData(0, 0, MASK_W, mh).data;
   const alpha = (x: number, y: number) => a[(y * MASK_W + x) * 4 + 3]!;
+  const touch = (x: number) => { for (let y = 0; y < mh; y++) if (alpha(x, y) >= 128) return y / k; return Infinity; };
+  const edges = { left: touch(1), right: touch(MASK_W - 2) };
   let h: HeadBox | null;
   if (face && face !== 'failed') {
     const f = MASK_W / srcW; // face points are in source-photo pixels
@@ -72,7 +78,8 @@ function locateHead(cut: ImageBitmap, face: FaceResult | 'failed', srcW: number)
   } else {
     h = findHead(alpha, MASK_W, mh);
   }
-  return h && { ...h, top: h.top / k, chin: h.chin / k, cx: h.cx / k, width: h.width / k, eyes: h.eyes === undefined ? undefined : h.eyes / k };
+  const head = h && { ...h, top: h.top / k, chin: h.chin / k, cx: h.cx / k, width: h.width / k, eyes: h.eyes === undefined ? undefined : h.eyes / k };
+  return { head, edges };
 }
 
 export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
@@ -83,6 +90,8 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [prog, setProg] = useState({ loaded: 0, total: 0 });
   const [cut, setCut] = useState<ImageBitmap | null>(null);
   const [head, setHead] = useState<HeadBox | null>(null);
+  const [edges, setEdges] = useState<PersonEdges>({ left: Infinity, right: Infinity });
+  const [face, setFace] = useState<FaceState>();
   const [faceInfo, setFaceInfo] = useState<'ok' | 'none' | 'many' | 'failed'>('ok');
   // The size, background, limits and print sheet are remembered (the photo is not).
   const [specId, setSpecId] = usePersisted<IdSpecId | typeof CUSTOM>('idphoto.spec', 'cn-1in', oneOf<IdSpecId | typeof CUSTOM>([...ID_SPECS.map((s) => s.id), CUSTOM]));
@@ -125,7 +134,6 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
     return { x: (cut.width - width) / 2, y: (cut.height - height) / 2, width, height };
   }, [cut, head, spec.widthMm, spec.heightMm, spec.head, spec.top]); // eslint-disable-line
   const rect = base && adjustCrop(base, adj.zoom, adj.dx, adj.dy);
-  const lowRes = !!rect && rect.height < px.height * 0.75;
   const sheet = useMemo(() => {
     const s = SHEETS[sheetId];
     return layoutSheet(px, { width: mmToPx(s.widthMm), height: mmToPx(s.heightMm) }, mmToPx(2), mmToPx(3));
@@ -147,10 +155,10 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
       // Matting runs in its worker while the face landmarks run here.
       const [png, { face, srcW }] = await Promise.all([matter.current.remove(src), findFace(src)]);
       const bmp = await createImageBitmap(png);
-      const h = locateHead(bmp, face, srcW);
+      const person = locateHead(bmp, face, srcW);
       if (t !== token.current) { bmp.close(); return; }
       setFaceInfo(face === 'failed' ? 'failed' : !face ? 'none' : face.count > 1 ? 'many' : 'ok');
-      replaceCut(bmp); setHead(h); setPhase('done');
+      replaceCut(bmp); setHead(person.head); setEdges(person.edges); setFace(face && face !== 'failed' ? face.state : undefined); setPhase('done');
     } catch (e) {
       console.error(e);
       if (t === token.current) setPhase('error');
@@ -213,6 +221,11 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const byPx = spec.group === 'web' || (specId === CUSTOM && customUnit === 'px');
   const sizeText = byPx ? `${px.width}x${px.height}px` : spec.widthMm === 50.8 && spec.heightMm === 50.8 ? '2x2in' : `${spec.widthMm}x${spec.heightMm}mm`;
   const name = `id-photo-${sizeText}`;
+  const moved = adj.zoom !== 1 || adj.dx !== 0 || adj.dy !== 0;
+  // Without a face, the chin is a guess from the silhouette: too rough to judge the photo by.
+  const checks = cut && rect && head && face
+    ? checkIdPhoto({ spec, rect, head, face, source: cut, edges, outHeight: px.height, bg })
+    : null;
   const downloadPhoto = async () => {
     if (!cut || !rect) return;
     setBusy('photo');
@@ -319,7 +332,8 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
             {head && faceInfo === 'many' && <p className="engine"><AlertCircle size={14} />{ui.idManyFaces}</p>}
             {head && faceInfo === 'failed' && <p className="engine bad"><AlertCircle size={14} />{ui.idFaceFailed}</p>}
             {head && faceInfo !== 'none' && !head.confident && <p className="engine bad"><AlertCircle size={14} />{ui.idCheckFraming}</p>}
-            {lowRes && <p className="engine bad"><AlertCircle size={14} />{ui.idLowRes}</p>}
+            {checks ? <IdChecks ui={ui} checks={checks} spec={spec} percent={byPx} onReframe={moved ? () => setAdj({ zoom: 1, dx: 0, dy: 0 }) : undefined} />
+              : rect && rect.height < px.height * 0.75 && <p className="engine bad"><AlertCircle size={14} />{ui.idfix_sharp}</p>}
             <figure className="id-sheet">
               <canvas ref={sheetPreview} aria-label={ui.printSheet} />
               <figcaption>{ui.sheetCount.replace('{n}', String(sheet.slots.length))}</figcaption>

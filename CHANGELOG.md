@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **ID photo check**: a checklist under the photo, updated as you move it: head size, space above the head, eye height (US), face centered, head upright, facing the camera, eyes open, neutral face with the mouth closed, head and shoulders complete, resolution, background. Shows the measurement and the accepted range (published rules for Chinese, US and Canadian documents, common practice elsewhere) and what to do about each problem. An estimate made on your device, not an official decision.
 - **Keyboard and screen readers**: crop, grid and redaction boxes move with the arrow keys and resize with Shift + arrows (new "Add a box" button in Blur & redact); the color picker's magnifier, the upscaler's before/after comparison and the scanner's page list work from the keyboard; arrow keys switch options in every option group; Escape closes the camera. Screen readers hear when work starts, finishes or fails. Skip link, main landmark, heading order, contrast and button size fixed.
 - **Link preview images**: sharing any page now shows a picture with the tool's name and icon (or the two formats of a format page), in the page's language, on networks that read Open Graph tags. 124 images, drawn by `pnpm og` and committed; a test fails when a page's text changes and its image wasn't redrawn.
 - **SVG optimizer** (`/svg-optimizer`): make SVG files smaller with SVGO (removes editor metadata and comments, shortens numbers and paths). Original and optimized side by side, savings per file and in total, decimal places, responsive (no width/height), keep IDs, readable formatting; drop files or paste code, copy the result or download (ZIP for several).
@@ -46,6 +47,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- ID photos: the automatic framing put the eyes too low for the US rule (1⅛–1⅜ in from the bottom) for about half of the people tested; the head now sits higher in US sizes. The EU/UK/Schengen size aims for a 33 mm head, inside both the UK (29–34 mm) and the usual Schengen (32–36 mm) range.
 - Background removal and ID photos failed where Hugging Face is unreachable: since the object eraser, the site's own copy of MODNet was published only in parts, which transformers.js can't read. Only models loaded through our own downloader are split now, the build fails if any other file is over the host limit, and model URLs moved to `/models/hf/r2/` so no cached 404 is reused.
 - The camera was blocked on the live site by the `Permissions-Policy` header; it now allows the site itself (`camera=(self)`).
 
