@@ -51,6 +51,7 @@ const card = ogCard(locale, path);
     </script>
   </head>
   <body>
+    <a class="skip" href="#main">{d.nav.skip}</a>
     <header class="top">
       <div class="wrap">
         <a class="brand" href={href(locale)} aria-label={d.site.name}>
@@ -70,7 +71,8 @@ const card = ogCard(locale, path);
         </div>
       </div>
     </header>
-    <slot />
+    <main id="main" tabindex="-1"><slot /></main>
+    <div class="sr" id="live" role="status"></div>
     <div class="toast" id="toast" role="status" hidden data-ready={d.pwa.offlineReady} data-updated={d.pwa.updated}>
       <span></span>
       <button class="btn primary" type="button" hidden>{d.pwa.reload}</button>
@@ -87,6 +89,18 @@ const card = ogCard(locale, path);
         var n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = n;
         localStorage.setItem('theme', n);
+      });
+      // Arrow keys in every option group (role="radiogroup"), as with native radio buttons.
+      document.addEventListener('keydown', function (e) {
+        var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        var radio = e.target.closest && e.target.closest('[role="radio"]');
+        var group = radio && radio.closest('[role="radiogroup"]');
+        if (!step || !group || e.altKey || e.ctrlKey || e.metaKey) return;
+        var all = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]:not(:disabled)'));
+        var next = all[(all.indexOf(radio) + step + all.length) % all.length];
+        e.preventDefault();
+        next.focus();
+        next.click();
       });
     </script>
     <script>

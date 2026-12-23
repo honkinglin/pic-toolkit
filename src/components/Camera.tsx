@@ -26,7 +26,10 @@ export default function Camera({ ui, aspect, head, top, onCapture, onClose }: Pr
   const countdown = useRef<number>(0);
   const root = useRef<HTMLDivElement>(null);
   // Bring the whole camera (preview + shutter) on screen; the page header pushes it down on phones.
-  useEffect(() => { root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
+  useEffect(() => {
+    root.current?.focus({ preventScroll: true });
+    root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, []);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -79,7 +82,7 @@ export default function Camera({ ui, aspect, head, top, onCapture, onClose }: Pr
   const msg = error && { denied: ui.camDenied, none: ui.camNone, insecure: ui.camInsecure, other: ui.camOther }[error];
 
   return (
-    <div className="cam" ref={root} role="dialog" aria-label={ui.idTakePhoto}>
+    <div className="cam" ref={root} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }} role="dialog" aria-label={ui.idTakePhoto}>
       <div className="cam-view">
         <video ref={video} playsInline muted autoPlay className={facing === 'user' ? 'mirror' : ''} />
         {ready && (

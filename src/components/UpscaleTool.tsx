@@ -5,6 +5,7 @@ import {
   type LoadedImage, type OutputFormat, type UpscaleBackend, type UpscaleFactor,
 } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';
 import type { Dict } from '../i18n';
@@ -25,6 +26,7 @@ export default function UpscaleTool({ ui }: { ui: Dict['ui'] }) {
   const [format, setFormat] = useState<Fmt>('png');
   const [quality, setQuality] = useState(92);
   const [phase, setPhase] = useState<Phase>('idle');
+  useAnnounce(phase === 'loading' || phase === 'working', ui.processing, ''); // the status line above the picture reports the result
   const [dl, setDl] = useState({ loaded: 0, total: 0 });
   const [tiles, setTiles] = useState({ done: 0, total: 0, eta: 0 });
   const [result, setResult] = useState<{ canvas: HTMLCanvasElement; ms: number; backend: UpscaleBackend; factor: UpscaleFactor } | null>(null);
@@ -126,6 +128,13 @@ export default function UpscaleTool({ ui }: { ui: Dict['ui'] }) {
     setSplit(Math.min(100, Math.max(0, ((e.clientX - b.left) / b.width) * 100)));
   };
 
+  const slide = (e: React.KeyboardEvent) => {
+    const to = { ArrowLeft: split - 5, ArrowDown: split - 5, ArrowRight: split + 5, ArrowUp: split + 5, Home: 0, End: 100 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setSplit(Math.min(100, Math.max(0, to)));
+  };
+
   if (!file || !img) return <Dropzone onFiles={pick} ui={ui} multiple={false} />;
 
   const working = phase === 'loading' || phase === 'working';
@@ -145,7 +154,7 @@ export default function UpscaleTool({ ui }: { ui: Dict['ui'] }) {
           </span>
         </div>
         <div className={`stagewrap checker up-wrap${zoom ? ' zoom' : ''}`} aria-busy={working}>
-          <div className="up-stage" onPointerDown={drag} onPointerMove={drag} style={{ cursor: result ? 'ew-resize' : undefined }}>
+          <div className="up-stage" {...(result ? { tabIndex: 0, role: 'slider', 'aria-label': ui.upCompare, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(split), onKeyDown: slide } : {})} onPointerDown={drag} onPointerMove={drag} style={{ cursor: result ? 'ew-resize' : undefined }}>
             <canvas ref={beforeRef} className="up-canvas" aria-label={file.name} style={zoom ? { width: outW / devicePixelRatio } : undefined} />
             {result && <canvas ref={afterRef} className="up-canvas up-after" aria-hidden="true" style={{ clipPath: `inset(0 0 0 ${split}%)` }} />}
             {result && (
@@ -170,7 +179,7 @@ export default function UpscaleTool({ ui }: { ui: Dict['ui'] }) {
             </div>
           )}
           {phase === 'error' && (
-            <div className="dl">
+            <div className="dl" role="alert">
               <AlertCircle size={26} color="var(--bad)" /><strong>{ui.upFailed}</strong>
               <button className="btn" onClick={() => void start()}><RefreshCw size={16} />{ui.retry}</button>
             </div>

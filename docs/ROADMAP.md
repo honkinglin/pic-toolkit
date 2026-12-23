@@ -30,7 +30,7 @@
 - ✅ HEIC/HEIF input (iPhone photos) in every tool: native decoder on Safari, libheif (LGPL-3.0, lazy-loaded worker) elsewhere
 - 📝 GIF/APNG first-frame, TIFF input
 - ✅ Paste (Ctrl/⌘+V anywhere, or the paste button for phones and mouse users), folder drop (read recursively, natural order), remembered settings per tool (localStorage: converter, compressor, resizer, watermark, images → PDF, beautifier, ID photo)
-- 📝 Dark/light toggle, keyboard a11y audit, Lighthouse ≥ 95
+- ✅ Dark/light toggle, keyboard and screen reader support (2026-12 audit: axe clean on every tool, empty and with a file, light and dark), Lighthouse 100 on the pages measured. 📝 Painting in the object eraser from the keyboard
 - ✅ Cross-origin isolation (COOP/COEP): multithreaded ONNX Runtime and AVIF, ~2–2.5× faster on CPU
 - ✅ PWA: installable (manifest per language, install button, maskable icons); service worker generated at build (`scripts/sw.js`) caches every page, the app shell and the codecs on the first visit (~6.5 MB compressed; pages only with Data Saver), network-first pages, cache-first hashed assets and AI runtimes, and answers the AI tools' host probes from cache so downloaded models load offline. "Ready to work offline" notice (once), "new version, reload" notice for a page from an older build, update check when a tab comes back (hourly at most)
 - ✅ Playwright smoke tests: one per tool on the production build, external hosts blocked (tests the self-hosted AI fallback), in CI

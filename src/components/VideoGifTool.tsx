@@ -5,6 +5,7 @@ import {
   VIDEO_FPS, VIDEO_SPEEDS,
 } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import { numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
@@ -36,6 +37,7 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
   const [result, setResult] = useState<Result | null>(null);
   const [show, setShow] = useState<'video' | 'gif'>('video');
   const [error, setError] = useState('');
+  useAnnounce(!!work, ui.processing, result ? ui.srDone : '');
   const preview = useRef<HTMLVideoElement>(null);
   const grabber = useRef<HTMLVideoElement | null>(null);
   const worker = useRef<GifWorker | null>(null);

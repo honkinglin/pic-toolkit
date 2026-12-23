@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Download, FlipHorizontal2, FlipVertical2, Loader2, RotateCcw, RotateCw, ShieldCheck, SlidersHorizontal, Undo2 } from 'lucide-react';
 import {
-  convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, orientToCanvas, orientedSize, replaceExtension, rotate, SOCIAL_SIZES,
+  convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, nudgeRect, orientToCanvas, orientedSize, replaceExtension, rotate, SOCIAL_SIZES,
   type Handle, type LoadedImage, type Orientation, type OutputFormat, type Rect, type SocialId,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -78,6 +78,12 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
     setRect(dragRect(d.start, d.handle, (e.clientX - d.x) * d.scale, (e.clientY - d.y) * d.scale, W, H, aspect));
   };
   const onUp = () => { drag.current = null; };
+  const onKey = (e: React.KeyboardEvent) => {
+    const next = rect && nudgeRect(rect, e.key, e.shiftKey, W, H, aspect);
+    if (!next) return;
+    e.preventDefault();
+    setRect(next);
+  };
 
   const setSize = (dim: 'w' | 'h', value: number) => {
     if (!rect || !value) return;
@@ -143,7 +149,7 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
             <div ref={host} />
             {rect && (
               <div className="shade">
-                <div className={`cropbox${!preset && ratio === 'circle' ? ' round' : ''}`} onPointerDown={onDown('move')} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+                <div className={`cropbox${!preset && ratio === 'circle' ? ' round' : ''}`} tabIndex={0} role="application" aria-label={ui.cropKeys} onKeyDown={onKey} onPointerDown={onDown('move')} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
                   style={{ left: pct(rect.x, W), top: pct(rect.y, H), width: pct(rect.w, W), height: pct(rect.h, H) }}>
                   <i className="g1" /><i className="g2" /><i className="g3" /><i className="g4" />
                   {HANDLES.map((h) => (

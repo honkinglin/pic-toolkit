@@ -60,7 +60,7 @@ describe('traceImageData', () => {
   });
 });
 
-import { dragRect, fitAspectRect, normalizeRect, orientedSize, rotate } from '../src/core/transform';
+import { dragRect, fitAspectRect, normalizeRect, nudgeRect, orientedSize, rotate } from '../src/core/transform';
 describe('transform', () => {
   it('swaps size for quarter turns', () => {
     expect(orientedSize(400, 200, 90)).toEqual([200, 400]);
@@ -569,5 +569,20 @@ describe('ID photo file size', () => {
   it('turns exact pixel sizes into the same pixels', () => {
     for (const px of [144, 192, 295, 358, 390, 413, 441, 567, 600]) expect(mmToPx(pxToMm(px))).toBe(px);
     expect(specPixels(ID_SPECS.find((s) => s.id === 'web-us-visa')!)).toEqual({ width: 600, height: 600 });
+  });
+});
+
+describe('arrow keys on a box', () => {
+  const r = { x: 50, y: 50, w: 100, h: 50 };
+  it('moves and resizes by 1% of the image, inside it', () => {
+    expect(nudgeRect(r, 'ArrowRight', false, 400, 300)).toEqual({ ...r, x: 54 });
+    expect(nudgeRect({ ...r, y: 1 }, 'ArrowUp', false, 400, 300)).toEqual({ ...r, y: 0 });
+    expect(nudgeRect(r, 'ArrowDown', true, 400, 300)).toEqual({ ...r, h: 54 });
+    expect(nudgeRect(r, 'a', false, 400, 300)).toBeNull();
+  });
+  it('keeps a fixed ratio both ways', () => {
+    for (const [key, w] of [['ArrowRight', 104], ['ArrowLeft', 96], ['ArrowDown', 104], ['ArrowUp', 96]] as const) {
+      expect(nudgeRect(r, key, true, 400, 300, 2)).toEqual({ ...r, w, h: w / 2 });
+    }
   });
 });

@@ -66,10 +66,8 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
 
   const common = {
     'aria-busy': reading,
-    role: 'button' as const,
-    tabIndex: 0,
+    // The whole area is clickable for the mouse; the keyboard and screen readers get the button inside.
     onClick: () => input.current?.click(),
-    onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), input.current?.click()),
     onDragOver: (e: React.DragEvent) => { e.preventDefault(); setOver(true); },
     onDragLeave: () => setOver(false),
     onDrop: (e: React.DragEvent) => { e.preventDefault(); setOver(false); void dropFiles(e.dataTransfer).then(take, () => take(e.dataTransfer.files)); },
@@ -89,14 +87,16 @@ export default function Dropzone({ onFiles, ui, multiple = true, compact = false
       {reading ? (
         <span className="reading"><Loader2 className="spin" size={18} />{ui.readingHeic}</span>
       ) : compact ? (
-        <><Plus size={18} />{label ?? ui.addMore}</>
+        <button type="button" className="drop-btn"><Plus size={18} />{label ?? ui.addMore}</button>
       ) : (
         <div>
           <div className="up">{pdf ? <FileText size={28} strokeWidth={1.75} /> : svgOnly ? <FileCode2 size={28} strokeWidth={1.75} /> : video ? <Clapperboard size={28} strokeWidth={1.75} /> : <ImageUp size={28} strokeWidth={1.75} />}</div>
-          <strong>{pdf ? ui.dropPdf : video ? ui.dropVideo : svgOnly ? ui.dropSvg : ui.drop}</strong>
-          <div className="sub">{ui.dropSub}</div>
+          <button type="button" className="drop-btn">
+            <strong>{pdf ? ui.dropPdf : video ? ui.dropVideo : svgOnly ? ui.dropSvg : ui.drop}</strong>
+            <span className="sub">{ui.dropSub}</span>
+          </button>
           {env.read && !pdf && !video && !svgOnly
-            ? <button type="button" className="hint" onClick={paste} onKeyDown={(e) => e.stopPropagation()}><ClipboardPaste size={14} />{pasteLabel}</button>
+            ? <button type="button" className="hint" onClick={paste}><ClipboardPaste size={14} />{pasteLabel}</button>
             : <div className="hint"><ClipboardPaste size={14} />{pasteLabel}</div>}
           <div className="fmts">{(pdf ? ['PDF'] : video ? ['MP4', 'WebM', 'MOV'] : svgOnly ? ['SVG'] : ['PNG', 'JPG', 'WebP', 'AVIF', 'HEIC', 'SVG', 'GIF']).map((f) => <span key={f}>{f}</span>)}</div>
         </div>

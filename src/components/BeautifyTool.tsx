@@ -113,8 +113,8 @@ export default function BeautifyTool({ ui }: { ui: Dict['ui'] }) {
                 aria-checked={o.background.kind === 'solid' && o.background.colors[0] === c}
                 style={{ '--sw': c } as React.CSSProperties} onClick={() => set('background', { kind: 'solid', colors: [c, c] })} />
             ))}
-            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio"
-              aria-checked={o.background.kind === 'solid' && !SOLIDS.includes(o.background.colors[0])}
+            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom}
+              data-on={o.background.kind === 'solid' && !SOLIDS.includes(o.background.colors[0])}
               value={o.background.kind === 'solid' ? o.background.colors[0] : '#2563eb'}
               onChange={(e) => set('background', { kind: 'solid', colors: [e.target.value, e.target.value] })} />
             <button type="button" role="radio" className="sw sw-none" title={ui.transparent} aria-label={ui.transparent} aria-checked={noBg}

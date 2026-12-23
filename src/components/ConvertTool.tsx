@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, Trash2, X, ShieldCheck } from 'lucide-react';
 import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { useEngine } from '../lib/useEngine';
 import { numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import { saveBlob } from '../lib/download';
@@ -39,6 +40,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const [unit, setUnit] = usePersisted<Unit>(mode === 'compress' ? 'compress.unit' : undefined, 'KB', oneOf<Unit>(['KB', 'MB']));
   const abort = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState({ total: 0, finished: 0 });
+  useAnnounce(busy, ui.processing, items.some((i) => i.status === 'error') ? ui.srErrors : items.some((i) => i.out) ? ui.srDone : '');
   const engine = useEngine(format);
 
   // Preset from /convert?to=webp
@@ -212,7 +214,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
             <Play size={16} fill="currentColor" />{runLabel}
           </button>
         )}
-        {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.finished}><i style={{ width: `${(progress.finished / Math.max(1, progress.total)) * 100}%` }} /></div>}
+        {busy && <div className="bar-progress" role="progressbar" aria-label={ui.processing} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.finished}><i style={{ width: `${(progress.finished / Math.max(1, progress.total)) * 100}%` }} /></div>}
         {done.length > 1 && <button className="btn wide" onClick={downloadAll}><Download size={17} />{ui.downloadAll}</button>}
         {done.length === 1 && <button className="btn wide" onClick={() => saveBlob(done[0]!.out!, done[0]!.outName!)}><Download size={17} />{ui.download}</button>}
         <button className="btn ghost" onClick={clear}><Trash2 size={16} />{ui.clear}</button>

@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Keyboard and screen readers**: crop, grid and redaction boxes move with the arrow keys and resize with Shift + arrows (new "Add a box" button in Blur & redact); the color picker's magnifier, the upscaler's before/after comparison and the scanner's page list work from the keyboard; arrow keys switch options in every option group; Escape closes the camera. Screen readers hear when work starts, finishes or fails. Skip link, main landmark, heading order, contrast and button size fixed.
 - **Link preview images**: sharing any page now shows a picture with the tool's name and icon (or the two formats of a format page), in the page's language, on networks that read Open Graph tags. 124 images, drawn by `pnpm og` and committed; a test fails when a page's text changes and its image wasn't redrawn.
 - **SVG optimizer** (`/svg-optimizer`): make SVG files smaller with SVGO (removes editor metadata and comments, shortens numbers and paths). Original and optimized side by side, savings per file and in total, decimal places, responsive (no width/height), keep IDs, readable formatting; drop files or paste code, copy the result or download (ZIP for several).
 - **SVG to PNG/JPG/WebP at the size you need**: the converter draws SVGs at 512, 1024, 2048 or 4096 px on the longer side, and resizing an SVG draws it at the target size instead of enlarging a smaller picture.

@@ -5,6 +5,7 @@ import {
   type OpenedPdf, type PdfPageSize,
 } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
@@ -56,6 +57,7 @@ export default function PdfToImageTool({ ui }: { ui: Dict['ui'] }) {
   const [dpi, setDpi] = useState(150);
   const [quality, setQuality] = useState(90);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  useAnnounce(!!progress, ui.rendering, ''); // ends in a download, which the browser reports
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => pdf?.destroy(), [pdf]);
@@ -215,7 +217,7 @@ export default function PdfToImageTool({ ui }: { ui: Dict['ui'] }) {
             <Download size={17} />{selected.size ? ui.downloadPages.replace('{k}', String(selected.size)) : ui.pickPages}
           </button>
         )}
-        {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
+        {busy && <div className="bar-progress" role="progressbar" aria-label={ui.processing} aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn ghost" onClick={reset}><RefreshCw size={15} />{ui.changePdf}</button>
         <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>

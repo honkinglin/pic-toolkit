@@ -8,6 +8,7 @@ import {
 } from '@core';
 import Camera from './Camera';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import { merged, oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
@@ -78,6 +79,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [camera, setCamera] = useState(false);
   const [source, setSource] = useState<File | null>(null);
   const [phase, setPhase] = useState<Phase>('working');
+  useAnnounce(!!source && (phase === 'loading' || phase === 'working'), ui.processing, source && phase === 'done' ? ui.srDone : '');
   const [prog, setProg] = useState({ loaded: 0, total: 0 });
   const [cut, setCut] = useState<ImageBitmap | null>(null);
   const [head, setHead] = useState<HeadBox | null>(null);
@@ -303,7 +305,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
           ) : phase === 'working' ? (
             <div className="dl"><Loader2 className="spin" size={28} /><strong>{ui.idWorking}</strong></div>
           ) : (
-            <div className="dl">
+            <div className="dl" role="alert">
               <AlertCircle size={26} color="var(--bad)" /><strong>{modelReady.current ? ui.cutoutFailed : ui.modelFailed}</strong>
               <button className="btn" onClick={() => process(source)}><RefreshCw size={16} />{ui.retry}</button>
             </div>
@@ -355,7 +357,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
             {BGS.map(([val, key]) => (
               <button key={val} type="button" role="radio" aria-checked={bg === val} aria-label={ui[key]} title={ui[key]} className="sw" style={{ '--sw': val } as React.CSSProperties} onClick={() => setBg(val)} />
             ))}
-            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio" aria-checked={custombg} value={custombg ? bg : '#7f8fa6'} onChange={(e) => setBg(e.target.value)} />
+            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} data-on={custombg} value={custombg ? bg : '#7f8fa6'} onChange={(e) => setBg(e.target.value)} />
           </div>
           {spec.bg && bg.toLowerCase() !== spec.bg && <p className="hint">{ui.idBgRequired}</p>}
         </div>

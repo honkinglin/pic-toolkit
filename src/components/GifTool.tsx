@@ -5,6 +5,7 @@ import {
   type DecodedGif, type GifFrame,
 } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
@@ -58,6 +59,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
   const [result, setResult] = useState<Result | null>(null);
   const [prog, setProg] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState('');
+  useAnnounce(!!prog, ui.processing, result ? ui.srDone : '');
   const [busy, setBusy] = useState(false);
   const worker = useRef<GifWorker | null>(null);
   const token = useRef(0);

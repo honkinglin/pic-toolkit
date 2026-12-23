@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, CloudDownload, Copy, Download, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { joinParagraph, linesToText, Ocr, OCR_MODEL_MB, prepareSource, replaceExtension, type OcrLine } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { copyText } from '../lib/copy';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
@@ -16,6 +17,7 @@ export default function OcrTool({ ui }: { ui: Dict['ui'] }) {
   const [url, setUrl] = useState('');
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [phase, setPhase] = useState<Phase>('loading');
+  useAnnounce(!!file && (phase === 'loading' || phase === 'working'), ui.processing, file && phase === 'done' ? ui.srDone : '');
   const [prog, setProg] = useState({ loaded: 0, total: 0 });
   const [step, setStep] = useState({ done: 0, total: 0 });
   const [lines, setLines] = useState<OcrLine[]>([]);
@@ -119,7 +121,7 @@ export default function OcrTool({ ui }: { ui: Dict['ui'] }) {
               </div>
             )}
             {phase === 'error' && (
-              <div className="dl">
+              <div className="dl" role="alert">
                 <AlertCircle size={26} color="var(--bad)" /><strong>{ready.current ? ui.ocrFailed : ui.modelFailed}</strong>
                 <button className="btn" onClick={() => run(file)}><RefreshCw size={16} />{ui.retry}</button>
               </div>

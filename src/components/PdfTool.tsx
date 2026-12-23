@@ -5,6 +5,7 @@ import {
   type PageOrientation, type PageSize, type PdfOptions, type PdfPage,
 } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import { numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import { useReorder } from '../lib/useReorder';
@@ -24,6 +25,7 @@ export default function PdfTool({ ui }: { ui: Dict['ui'] }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ bytes: number } | null>(null);
   const [error, setError] = useState('');
+  useAnnounce(!!progress, ui.processing, result ? ui.srDone : '');
   const abort = useRef<AbortController | null>(null);
   const opts: PdfOptions = useMemo(() => ({ size, orientation, marginMm }), [size, orientation, marginMm]);
 
@@ -144,7 +146,7 @@ export default function PdfTool({ ui }: { ui: Dict['ui'] }) {
         ) : (
           <button className="btn primary wide" onClick={download}><Download size={17} />{ui.downloadPdf}</button>
         )}
-        {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
+        {busy && <div className="bar-progress" role="progressbar" aria-label={ui.processing} aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
         {result && <p className="engine out">PDF · <b>{formatBytes(result.bytes)}</b></p>}
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn ghost" onClick={clear}><Trash2 size={16} />{ui.clear}</button>

@@ -5,6 +5,7 @@
     "desc": "Convert, compress and resize images, and generate favicons and app icons. Free, open source, and your files never leave your device."
   },
   "nav": {
+    "skip": "Skip to content",
     "github": "GitHub",
     "theme": "Toggle theme",
     "language": "Language",
@@ -626,7 +627,14 @@
     "idWebNote": "Every exam, region and year has its own rules: check the pixel size, file size and background in the official notice and adjust them here.",
     "idSaved": "Saved {px} px, {kb} KB (quality {q}%).",
     "idTooSmall": "That is still under the {kb} KB minimum at the best quality: choose a larger size in pixels.",
-    "idTooBig": "Can’t get under {kb} KB without making the photo look bad. Choose a smaller size in pixels or a larger limit."
+    "idTooBig": "Can’t get under {kb} KB without making the photo look bad. Choose a smaller size in pixels or a larger limit.",
+    "srDone": "Done.",
+    "srErrors": "Finished. Some files failed.",
+    "cropKeys": "Selected area. Arrow keys move it, Shift + arrow keys resize it.",
+    "rdAdd": "Add a box",
+    "rdBoxKeys": "Box {i}. Arrow keys move it, Shift + arrow keys resize it, Delete removes it.",
+    "upCompare": "Compare before and after",
+    "clKeys": "Image. Arrow keys move the color picker, Shift moves it further, Enter keeps the color."
   },
   "footer": {
     "oss": "Open source · MIT"

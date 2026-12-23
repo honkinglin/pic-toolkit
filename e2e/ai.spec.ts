@@ -60,6 +60,10 @@ test('upscaler: ×2, and ×4 only with WebGPU', async ({ page }) => {
   }
   await button(page, fill(ui.upStart, { f: 2 })).click();
   await expect(page.locator('.up-after')).toBeVisible(AI);
+  // The before/after comparison works from the keyboard too.
+  const compare = page.getByRole('slider', { name: ui.upCompare });
+  await compare.press('ArrowLeft');
+  await expect(compare).toHaveAttribute('aria-valuenow', '45');
   const f = await download(page, () => panelButton(page, fill(ui.upDownload, { f: 2 })).click());
   const info = await imageInfo(page, f.buffer);
   expect([info.width, info.height]).toEqual([192, 128]);

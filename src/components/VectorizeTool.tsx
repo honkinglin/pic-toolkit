@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, Loader2, ShieldCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { formatBytes, replaceExtension, traceFile, type TraceFileResult } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
@@ -15,6 +16,7 @@ export default function VectorizeTool({ ui }: { ui: Dict['ui'] }) {
   const [svgUrl, setSvgUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  useAnnounce(busy, ui.tracing, error ? '' : ui.srDone);
   const [copied, setCopied] = useState(false);
   const run = useRef(0);
 

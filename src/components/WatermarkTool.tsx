@@ -5,6 +5,7 @@ import {
   type Anchor, type LoadedImage, type OutputFormat, type WatermarkSpec,
 } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import { merged, numberIn, oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
@@ -27,6 +28,7 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
   const [fmt, setFmt] = usePersisted<Fmt>('watermark.format', 'original', oneOf<Fmt>(['original', 'png', 'jpeg', 'webp']));
   const [quality, setQuality] = usePersisted('watermark.quality', 90, numberIn(1, 100));
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  useAnnounce(!!progress, ui.exporting, ''); // ends in a download, which the browser reports
   const host = useRef<HTMLDivElement>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -198,7 +200,7 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
             <Download size={17} />{items.length > 1 ? ui.downloadAll : ui.download}
           </button>
         )}
-        {busy && <div className="bar-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
+        {busy && <div className="bar-progress" role="progressbar" aria-label={ui.processing} aria-valuemin={0} aria-valuemax={progress!.total} aria-valuenow={progress!.done}><i style={{ width: `${(progress!.done / progress!.total) * 100}%` }} /></div>}
         <button className="btn ghost" onClick={clear}><Trash2 size={16} />{ui.clear}</button>
         <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>
       </aside>

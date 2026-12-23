@@ -146,7 +146,7 @@ export default function MergeTool({ ui }: { ui: Dict['ui'] }) {
               <button key={label} type="button" role="radio" aria-checked={bg === val} aria-label={label} title={label}
                 className={`sw${val ? '' : ' checker'}`} style={color ? ({ '--sw': color } as React.CSSProperties) : undefined} onClick={() => setBg(val)} />
             ))}
-            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio" aria-checked={!!custom} value={custom ? bg : '#3b5bff'} onChange={(e) => setBg(e.target.value)} />
+            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} data-on={!!custom} value={custom ? bg : '#3b5bff'} onChange={(e) => setBg(e.target.value)} />
           </div>
         </div>
         <div className="field">

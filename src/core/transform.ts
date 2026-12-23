@@ -41,6 +41,20 @@ export function normalizeRect(r: Rect, W: number, H: number, min = 1): Rect {
 }
 
 /**
+ * Arrow keys on a box: move it, or with Shift resize it from the bottom-right corner, by 1% of the image.
+ * Returns null for other keys. Same limits as dragging.
+ */
+export function nudgeRect(r: Rect, key: string, resize: boolean, W: number, H: number, aspect: number | null = null, min = 8): Rect | null {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+  if (!dir) return null;
+  const step = Math.max(1, Math.round(Math.max(W, H) / 100));
+  const dx = dir[0]! * step, dy = dir[1]! * step;
+  if (!resize) return dragRect(r, 'move', dx, dy, W, H, aspect, min);
+  // With a fixed ratio both sides change together, whichever arrow is pressed.
+  return aspect ? dragRect(r, 'se', dx + dy, (dx + dy) / aspect, W, H, aspect, min) : dragRect(r, 'se', dx, dy, W, H, null, min);
+}
+
+/**
  * Apply a drag of (dx, dy) image pixels to `start` for the given handle.
  * `aspect` (w/h) locks the ratio; the rect is always kept inside W×H.
  */

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Loader2, Scissors, Share2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import {
-  cropToCanvas, dragRect, encodeBitmap, fitAspectRect, fullRect, gridCells, IDENTITY, loadImage, makeZip, orientToCanvas, pageCells, replaceExtension,
+  cropToCanvas, dragRect, encodeBitmap, fitAspectRect, fullRect, gridCells, IDENTITY, loadImage, makeZip, nudgeRect, orientToCanvas, pageCells, replaceExtension,
   type Handle, type LoadedImage, type OutputFormat, type Rect,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -93,6 +93,12 @@ export default function GridTool({ ui }: { ui: Dict['ui'] }) {
     if (d) setArea(dragRect(d.start, d.handle, (e.clientX - d.x) * d.scale, (e.clientY - d.y) * d.scale, W, H, aspect, 16));
   };
   const onUp = () => { drag.current = null; };
+  const onKey = (e: React.KeyboardEvent) => {
+    const next = area && aspect && nudgeRect(area, e.key, e.shiftKey, W, H, aspect, 16);
+    if (!next) return;
+    e.preventDefault();
+    setArea(next);
+  };
 
   const cut = async () => {
     if (!base || !file || !cells.length) return;
@@ -134,7 +140,7 @@ export default function GridTool({ ui }: { ui: Dict['ui'] }) {
             <div ref={host} />
             {a && (
               <div className={aspect ? 'shade' : 'gd-lines'}>
-                <div className={aspect ? 'cropbox gd-box' : 'gd-box'} onPointerDown={aspect ? onDown('move') : undefined} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+                <div className={aspect ? 'cropbox gd-box' : 'gd-box'} {...(aspect ? { tabIndex: 0, role: 'application', 'aria-label': ui.cropKeys, onKeyDown: onKey } : {})} onPointerDown={aspect ? onDown('move') : undefined} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
                   style={{ left: pct(a.x, W), top: pct(a.y, H), width: pct(a.w, W), height: pct(a.h, H) }}>
                   {cells.map((c, i) => (
                     <span key={i} className="gd-cell" style={{ left: pct(c.x - a.x, a.w), top: pct(c.y - a.y, a.h), width: pct(c.w, a.w), height: pct(c.h, a.h) }}><em>{i + 1}</em></span>

@@ -230,7 +230,8 @@ export default function ScanTool({ ui }: { ui: Dict['ui'] }) {
         <ul className="tiles sc-tiles" aria-label={ui.dragHint}>
           {pages.map((p, i) => (
             <li key={p.id} {...tileProps(i)} className={`thumbtile${tileClass(i)}${i === sel ? ' sel' : ''}`} title={p.file.name} onClick={() => setSel(i)}>
-              <div className="tt-img">{p.thumb && <img src={p.thumb} alt="" draggable={false} />}</div>
+              <div className="tt-img" role="button" tabIndex={0} aria-label={ui.scPage.replace('{i}', String(i + 1)).replace('{n}', String(pages.length))} aria-current={i === sel}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(i); } }}>{p.thumb && <img src={p.thumb} alt="" draggable={false} />}</div>
               <span className="tt-n">{i + 1}</span>
               <div className="tt-act">
                 <button type="button" className="iconbtn" aria-label={ui.moveEarlier} title={ui.moveEarlier} disabled={i === 0} onClick={(e) => { e.stopPropagation(); move(i, i - 1); }}><ChevronLeft size={15} /></button>

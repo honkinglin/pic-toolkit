@@ -5,6 +5,7 @@ import {
   type ColorFormat, type LoadedImage, type RGB,
 } from '@core';
 import Dropzone from './Dropzone';
+import { announce } from '../lib/announce';
 import { copyText } from '../lib/copy';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
@@ -68,11 +69,11 @@ export default function ColorTool({ ui }: { ui: Dict['ui'] }) {
   const addPick = (rgb: RGB) => setPicks((p) => [rgb, ...p.filter((q) => rgbToHex(q) !== rgbToHex(rgb))].slice(0, MAX_PICKS));
 
   /** Image pixel under the pointer (full resolution), and draw the loupe around it. */
-  const sample = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const sampleAt = (el: HTMLCanvasElement, clientX: number, clientY: number) => {
     if (!src || !srcCtx) return null;
-    const b = e.currentTarget.getBoundingClientRect();
-    const x = Math.min(src.width - 1, Math.max(0, Math.floor(((e.clientX - b.left) / b.width) * src.width)));
-    const y = Math.min(src.height - 1, Math.max(0, Math.floor(((e.clientY - b.top) / b.height) * src.height)));
+    const b = el.getBoundingClientRect();
+    const x = Math.min(src.width - 1, Math.max(0, Math.floor(((clientX - b.left) / b.width) * src.width)));
+    const y = Math.min(src.height - 1, Math.max(0, Math.floor(((clientY - b.top) / b.height) * src.height)));
     const d = srcCtx.getImageData(x, y, 1, 1).data;
     const l = loupe.current;
     if (l) {
@@ -83,7 +84,25 @@ export default function ColorTool({ ui }: { ui: Dict['ui'] }) {
       g.strokeStyle = textOn([d[0]!, d[1]!, d[2]!]); g.lineWidth = 2;
       g.strokeRect(half * LOUPE_ZOOM, half * LOUPE_ZOOM, LOUPE_ZOOM, LOUPE_ZOOM);
     }
-    return { rgb: [d[0]!, d[1]!, d[2]!] as RGB, x, y, left: e.clientX - b.left, top: e.clientY - b.top };
+    return { rgb: [d[0]!, d[1]!, d[2]!] as RGB, x, y, left: clientX - b.left, top: clientY - b.top };
+  };
+  const sample = (e: React.PointerEvent<HTMLCanvasElement>) => sampleAt(e.currentTarget, e.clientX, e.clientY);
+
+  /** Arrow keys move the magnifier (Shift: further), Enter or Space keeps the color. */
+  const onKey = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    const el = e.currentTarget, b = el.getBoundingClientRect();
+    const at = hover ?? { left: b.width / 2, top: b.height / 2 };
+    const step = e.shiftKey ? 20 : 2;
+    const dir = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    const keep = e.key === 'Enter' || e.key === ' ';
+    if (!dir && !keep) return;
+    e.preventDefault();
+    const x = Math.min(b.width - 1, Math.max(0, at.left + (dir?.[0] ?? 0))), y = Math.min(b.height - 1, Math.max(0, at.top + (dir?.[1] ?? 0)));
+    const s = sampleAt(el, b.left + x, b.top + y);
+    if (!s) return;
+    setHover(s);
+    if (keep) addPick(s.rgb);
+    announce(formatColor(s.rgb, format));
   };
 
   const useDropper = async () => {
@@ -121,7 +140,7 @@ export default function ColorTool({ ui }: { ui: Dict['ui'] }) {
       <div className="col">
         <div className="stagewrap checker cl-wrap">
           <div className="cl-stage">
-            <canvas ref={view} className="cl-canvas" aria-label={file.name}
+            <canvas ref={view} className="cl-canvas" tabIndex={0} role="application" aria-label={ui.clKeys} onKeyDown={onKey} onBlur={() => setHover(null)}
               onPointerMove={(e) => setHover(sample(e))} onPointerLeave={() => setHover(null)}
               onPointerDown={(e) => { const s = sample(e); if (s) { setHover(s); addPick(s.rgb); } }} />
             {hover && (

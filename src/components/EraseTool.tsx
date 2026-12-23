@@ -226,7 +226,7 @@ export default function EraseTool({ ui }: { ui: Dict['ui'] }) {
           </div>
           {phase === 'working' && <div className="er-busy"><Loader2 className="spin" size={26} /></div>}
           {(phase === 'error' || model.failed) && (
-            <div className="dl">
+            <div className="dl" role="alert">
               <AlertCircle size={26} color="var(--bad)" /><strong>{model.failed ? ui.modelFailed : ui.erFailed}</strong>
               <button className="btn" onClick={() => { setPhase('idle'); if (model.failed) void loadModel().catch(() => undefined); else void erase(); }}>
                 <RefreshCw size={16} />{ui.retry}

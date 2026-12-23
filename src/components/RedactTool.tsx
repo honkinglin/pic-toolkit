@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Loader2, ScanFace, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
+import { Download, Loader2, ScanFace, ShieldCheck, SlidersHorizontal, SquarePlus, Trash2, Undo2, X } from 'lucide-react';
 import {
-  applyRedactions, detectFaces, dragRect, overlap, encodeBitmap, IDENTITY, loadImage, normalizeRect, orientToCanvas, replaceExtension,
+  applyRedactions, detectFaces, dragRect, overlap, encodeBitmap, IDENTITY, loadImage, nudgeRect, normalizeRect, orientToCanvas, replaceExtension,
   type Handle, type LoadedImage, type OutputFormat, type Rect, type RedactStyle,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -35,6 +35,8 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
   /** Face search: running (with progress), or its outcome for the last image. */
   const [faces, setFaces] = useState<{ state: 'idle' | 'running' | 'done' | 'failed'; found: number; done: number; total: number }>({ state: 'idle', found: 0, done: 0, total: 0 });
   const preview = useRef<HTMLCanvasElement>(null);
+  const boxes = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ mode: 'new' | Handle; i: number; start: Rect; x: number; y: number; scale: number; ox: number; oy: number; before: Rect[] } | null>(null);
   useEngine(format);
 
@@ -122,6 +124,26 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
     if (r && (r.x !== d.start.x || r.y !== d.start.y || r.w !== d.start.w || r.h !== d.start.h || d.mode === 'new')) commit(regions, d.before);
   };
 
+  /** A box in the middle, for keyboards: move and size it with the arrow keys. */
+  const addBox = () => {
+    const w = Math.round(W / 4), h = Math.round(H / 4), i = regions.length;
+    commit([...regions, { x: Math.round((W - w) / 2), y: Math.round((H - h) / 2), w, h }], regions);
+    setSel(i);
+    requestAnimationFrame(() => boxes.current?.querySelectorAll<HTMLElement>('.rd-box')[i]?.focus());
+  };
+  const onBoxKey = (i: number) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault(); e.stopPropagation(); // the window's handler would delete the selected box as well
+      del(i);
+      addButton.current?.focus();
+      return;
+    }
+    const next = nudgeRect(regions[i]!, e.key, e.shiftKey, W, H, null, 4);
+    if (!next) return;
+    e.preventDefault();
+    commit(regions.map((r, k) => (k === i ? next : r)), regions);
+  };
+
   /** Add a box over every face not already covered by one. */
   const findFaces = async () => {
     if (!base || faces.state === 'running') return;
@@ -161,14 +183,15 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
         <div className="stagebar">
           <button type="button" className="iconbtn" title={ui.undo} aria-label={ui.undo} disabled={!history.length} onClick={undo}><Undo2 size={18} /></button>
           <button type="button" className="iconbtn" title={ui.rdClearAll} aria-label={ui.rdClearAll} disabled={!regions.length} onClick={() => { commit([], regions); setSel(null); }}><Trash2 size={18} /></button>
+          <button ref={addButton} type="button" className="iconbtn" title={ui.rdAdd} aria-label={ui.rdAdd} onClick={addBox}><SquarePlus size={18} /></button>
           <span className="sp" />
-          <span className="dim">{regions.length ? ui.rdCount.replace('{n}', String(regions.length)) : ui.rdHint}</span>
+          <span className="dim" role="status">{regions.length ? ui.rdCount.replace('{n}', String(regions.length)) : ui.rdHint}</span>
         </div>
         <div className="stagewrap checker">
-          <div className="stage rd-stage" onPointerDown={onStageDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <div ref={boxes} className="stage rd-stage" onPointerDown={onStageDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
             <canvas ref={preview} className="rd-canvas" aria-label={file.name} />
             {regions.map((r, i) => (
-              <div key={i} className={`rd-box${sel === i ? ' on' : ''}`} style={{ left: pct(r.x, W), top: pct(r.y, H), width: pct(r.w, W), height: pct(r.h, H) }}
+              <div key={i} className={`rd-box${sel === i ? ' on' : ''}`} tabIndex={0} role="application" aria-label={ui.rdBoxKeys.replace('{i}', String(i + 1))} onFocus={() => setSel(i)} onKeyDown={onBoxKey(i)} style={{ left: pct(r.x, W), top: pct(r.y, H), width: pct(r.w, W), height: pct(r.h, H) }}
                 onPointerDown={onBoxDown(i, 'move')}>
                 {sel === i && <>
                   {HANDLES.map((h) => <b key={h} className={`hd hd-${h}`} onPointerDown={onBoxDown(i, h)} />)}
@@ -200,7 +223,7 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
             <span className="lbl">{ui.color}</span>
             <div className="swatches" role="radiogroup" aria-label={ui.color}>
               {COLORS.map((c) => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} title={c} className="sw" style={{ '--sw': c } as React.CSSProperties} onClick={() => setColor(c)} />)}
-              <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio" aria-checked={!COLORS.includes(color)} value={COLORS.includes(color) ? '#2563eb' : color} onChange={(e) => setColor(e.target.value)} />
+              <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} data-on={!COLORS.includes(color)} value={COLORS.includes(color) ? '#2563eb' : color} onChange={(e) => setColor(e.target.value)} />
             </div>
           </div>
         ) : (

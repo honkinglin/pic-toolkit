@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Trash2, CloudDownload } from 'lucide-react';
 import { convertFile, hasWebGpu, MATTING_MODELS, Matter, replaceExtension, type MattingModelId, type OutputFormat } from '@core';
 import Dropzone from './Dropzone';
+import { useAnnounce } from '../lib/announce';
 import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
@@ -14,6 +15,7 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
   const [thumb, setThumb] = useState('');
   const [model, setModel] = useState<MattingModelId>('portrait');
   const [phase, setPhase] = useState<Phase>('idle');
+  useAnnounce(phase === 'loading' || phase === 'working', ui.processing, phase === 'done' ? ui.srDone : '');
   const [prog, setProg] = useState({ loaded: 0, total: 0 });
   const [cut, setCut] = useState<Blob | null>(null);
   const [cutUrl, setCutUrl] = useState('');
@@ -133,7 +135,7 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
             )}
             {phase === 'working' && <div className="dl"><Loader2 className="spin" size={28} /><strong>{ui.removing}</strong></div>}
             {phase === 'error' && (
-              <div className="dl">
+              <div className="dl" role="alert">
                 <AlertCircle size={26} color="var(--bad)" /><strong>{cut ? ui.cutoutFailed : ui.modelFailed}</strong>
                 <button className="btn" onClick={() => process(file, model)}><RefreshCw size={16} />{ui.retry}</button>
               </div>
@@ -168,7 +170,7 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
               <button key={label} type="button" role="radio" aria-checked={bg === val} aria-label={label} title={label}
                 className={`sw${val ? '' : ' checker'}`} style={color ? ({ '--sw': color } as React.CSSProperties) : undefined} onClick={() => setBg(val)} />
             ))}
-            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} role="radio" aria-checked={!!custom} value={custom ? bg : '#3b5bff'} onChange={(e) => setBg(e.target.value)} />
+            <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} data-on={!!custom} value={custom ? bg : '#3b5bff'} onChange={(e) => setBg(e.target.value)} />
           </div>
         </div>
         <div className="field">
