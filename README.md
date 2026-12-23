@@ -23,6 +23,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | AI upscaler: 2× (faithful) or 4× (enhance) with Swin2SR, WebGPU-accelerated, drag to compare | ✅ |
 | Object eraser: paint over people, clutter or watermarks, AI fills the background (MI-GAN in the browser, full resolution) | ✅ |
 | ID photo maker: camera or upload, passport/visa/1-inch sizes, online sign-up sizes in pixels with a KB limit, background color, auto framing, print layout | ✅ |
+| Image compare: before/after slider, zoom to 400%, file size change; also in the converter, compressor and resizer | ✅ |
 | Merge images (long image, row, grid) | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Color picker & palette: pixel colors with a magnifier, dominant colors, HEX/RGB/HSL, CSS variables | ✅ |

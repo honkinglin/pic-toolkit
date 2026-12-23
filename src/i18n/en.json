@@ -87,6 +87,11 @@
       "short": "Upscale images 2× or 4×",
       "desc": "Upscale small or blurry images 2× or 4× with AI for sharper detail: old photos, web images, screenshots. Runs in your browser; your images are never uploaded."
     },
+    "compare": {
+      "name": "Image Compare",
+      "short": "Two images, one slider",
+      "desc": "Compare two images with a before and after slider: drag the divider, zoom to 400% to check compression, retouching or upscaling, and see the difference in file size. Nothing is uploaded."
+    },
     "merge": {
       "name": "Merge Images",
       "short": "Long image, row or grid",
@@ -666,7 +671,20 @@
     "idck_bg": "Background color",
     "idfix_bg": "This document requires a white background.",
     "idTurn": "Straighten",
-    "idStraighten": "Straighten"
+    "idStraighten": "Straighten",
+    "cmpBefore": "Before",
+    "cmpAfter": "After",
+    "cmpSlider": "Compare before and after",
+    "cmpZoom": "Zoom",
+    "cmpFit": "Fit",
+    "cmpHint": "Drag across the picture to compare. Zoom in to see fine detail.",
+    "cmpHintZoom": "Drag the handle to compare, drag the picture to look around.",
+    "cmpShape": "The two pictures have different proportions, so the second is fitted into the first.",
+    "cmpStart": "Choose two images: the first is shown on the left, the second on the right.",
+    "cmpAdd": "Add the second image",
+    "cmpReplace": "Replace the second image",
+    "cmpSwap": "Swap sides",
+    "cmpBad": "One of the pictures could not be opened."
   },
   "footer": {
     "oss": "Open source · MIT"

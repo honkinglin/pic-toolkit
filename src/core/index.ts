@@ -22,6 +22,7 @@ export * from './metadata';
 export * from './redact';
 export * from './grid';
 export * from './scan';
+export * from './compare';
 export * from './ocr';
 export * from './ocr-client';
 export * from './inpaint';

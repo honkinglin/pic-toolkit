@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, Trash2, X, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, SquareSplitHorizontal, Trash2, X, ShieldCheck } from 'lucide-react';
 import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
+import CompareView from './CompareView';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
 import { useEngine } from '../lib/useEngine';
@@ -42,6 +43,16 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const [progress, setProgress] = useState({ total: 0, finished: 0 });
   useAnnounce(busy, ui.processing, items.some((i) => i.status === 'error') ? ui.srErrors : items.some((i) => i.out) ? ui.srDone : '');
   const engine = useEngine(format);
+  /** The finished file shown against its original. */
+  const [comparing, setComparing] = useState<number | null>(null);
+  const shown = items.find((i) => i.id === comparing)?.out;
+  const [outUrl, setOutUrl] = useState<{ blob: Blob; url: string } | null>(null);
+  useEffect(() => {
+    if (!shown) return setOutUrl(null);
+    const url = URL.createObjectURL(shown);
+    setOutUrl({ blob: shown, url });
+    return () => URL.revokeObjectURL(url);
+  }, [shown]);
 
   // Preset from /convert?to=webp
   useEffect(() => {
@@ -105,12 +116,14 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   if (!items.length) return <Dropzone onFiles={add} ui={ui} />;
 
   const done = items.filter((i) => i.out);
+  const cmp = items.find((i) => i.id === comparing && i.out && i.out === outUrl?.blob);
   const lossy = format === 'jpeg' || format === 'webp' || format === 'avif';
   const runLabel = mode === 'convert' ? ui.runConvert : mode === 'compress' ? ui.runCompress : ui.runResize;
 
   return (
     <div className="work">
       <div className="col">
+        {cmp && outUrl && <CompareView ui={ui} before={{ url: cmp.thumb, name: cmp.file.name }} after={{ url: outUrl.url, name: cmp.outName! }} />}
         <ul className="files">
           {items.map((it) => {
             const before = sourceSize(it.file);
@@ -134,6 +147,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
                 {it.status === 'error' && <AlertCircle className="bad" size={20} />}
                 {it.out && <>
                   <Check size={18} color="var(--ok)" aria-hidden />
+                  <button className={`iconbtn${cmp === it ? ' on' : ''}`} title={ui.cmpSlider} aria-label={ui.cmpSlider} aria-pressed={cmp === it} onClick={() => setComparing(cmp === it ? null : it.id)}><SquareSplitHorizontal size={18} /></button>
                   <button className="iconbtn" title={ui.download} aria-label={ui.download} onClick={() => saveBlob(it.out!, it.outName!)}><Download size={18} /></button>
                 </>}
                 {it.status !== 'busy' && it.status !== 'queued' && <button className="iconbtn" title={ui.remove} aria-label={ui.remove} onClick={() => remove(it.id)}><X size={18} /></button>}
