@@ -451,6 +451,9 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .cmp-wrap { position: relative; justify-items: center; grid-template-columns: minmax(0, 1fr); padding: 12px; }
 .cmp-view { position: relative; user-select: none; -webkit-user-select: none; }
 .cmp-scroll { overflow: hidden; cursor: ew-resize; touch-action: pan-y; }
+.cmp-scroll.still { cursor: default; }
+.cmp-diff { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; font-size: 14px; } .cmp-diff p { margin: 0; font-weight: 600; }
+.cmp-diff label { display: flex; flex: 0 1 380px; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; } .cmp-diff input { flex: 1; min-width: 80px; } .cmp-diff output { min-width: 2ch; color: var(--ink); font-weight: 600; }
 .cmp-scroll.zoom { overflow: auto; max-height: min(70vh, 760px); cursor: grab; touch-action: pan-x pan-y; } .cmp-scroll.zoom:active { cursor: grabbing; }
 .cmp-stage { position: relative; }
 .cmp-stage > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }

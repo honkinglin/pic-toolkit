@@ -90,7 +90,7 @@
     "compare": {
       "name": "Image Compare",
       "short": "Two images, one slider",
-      "desc": "Compare two images with a before and after slider: drag the divider, zoom to 400% to check compression, retouching or upscaling, and see the difference in file size. Nothing is uploaded."
+      "desc": "Compare two images with a before and after slider: drag the divider, zoom to 400% to check compression, retouching or upscaling, mark every pixel that changed, and see the difference in file size. Nothing is uploaded."
     },
     "merge": {
       "name": "Merge Images",
@@ -682,7 +682,15 @@
     "cmpSwap": "Swap sides",
     "cmpBad": "One of the pictures could not be opened.",
     "cmpOriginal": "Original",
-    "cmpCutout": "Cut-out"
+    "cmpCutout": "Cut-out",
+    "cmpView": "View",
+    "cmpSlide": "Slider",
+    "cmpDiff": "Differences",
+    "cmpShare": "{p}% of the pixels differ",
+    "cmpSame": "The two pictures are identical",
+    "cmpBelow": "No difference above this level",
+    "cmpIgnore": "Ignore small differences",
+    "cmpHintDiff": "Differences are red, stronger where they are larger. Lower the slider to see the faintest ones."
   },
   "footer": {
     "oss": "Open source · MIT"

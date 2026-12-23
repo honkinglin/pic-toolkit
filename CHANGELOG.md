@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Differences view** in the comparison (compare tool, converter, compressor, resizer): marks the pixels that changed in red, stronger where they changed more, with their share of the picture and a slider to ignore small differences.
 - **Image compare** (`/compare`): two images on top of each other with a divider to drag; zoom to 100, 200 or 400% with the divider always in reach, swap sides, see the change in file size. Pictures of different sizes are lined up. The converter, compressor and resizer have a compare button on every finished file.
 - **ID photo straightening**: when the check finds a tilted head, one click levels the eyes; a slider turns the photo by up to 30° either way. Framing and the checks follow, including a warning when turning leaves an empty corner.
 - **ID photo check**: a checklist under the photo, updated as you move it: head size, space above the head, eye height (US), face centered, head upright, facing the camera, eyes open, neutral face with the mouth closed, head and shoulders complete, resolution, background. Shows the measurement and the accepted range (published rules for Chinese, US and Canadian documents, common practice elsewhere) and what to do about each problem. An estimate made on your device, not an official decision.

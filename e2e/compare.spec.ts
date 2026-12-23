@@ -1,4 +1,4 @@
-import { button, expect, makeImage, openTool, radio, test, ui, upload } from './helpers';
+import { button, expect, fill, makeImage, openTool, radio, test, ui, upload } from './helpers';
 
 test('compare: drag, keys, zoom and swap', async ({ page }) => {
   await openTool(page, 'compare');
@@ -66,4 +66,36 @@ test('compressor: the result can be compared with the original', async ({ page }
   await expect(page.locator('.cmp-b')).toHaveAttribute('alt', /photo\.webp$/);
   await toggle.click();
   await expect(page.locator('.cmp')).toHaveCount(0);
+});
+
+test('compare: differences are marked and measured', async ({ page }) => {
+  await openTool(page, 'compare');
+  const one = await makeImage(page, { w: 800, h: 600, name: 'one.png' });
+  await upload(page, [one, { ...one, name: 'copy.png' }]);
+  await radio(page, ui.cmpDiff).click();
+  const status = page.locator('.cmp-diff [role=status]');
+  await expect(status).toHaveText(ui.cmpSame);
+  await expect(page.getByRole('slider', { name: ui.cmpSlider })).toHaveCount(0);
+
+  // An 80×60 patch, slightly darker: 1% of the picture.
+  const b64 = await page.evaluate(async (src) => {
+    const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${src}`)).blob());
+    const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+    const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+    const d = g.getImageData(200, 200, 80, 60); // in the white circle
+    for (let i = 0; i < d.data.length; i += 4) d.data[i] = 255 - 20;
+    g.putImageData(d, 200, 200);
+    return c.toDataURL('image/png').split(',')[1]!;
+  }, one.buffer.toString('base64'));
+  await upload(page, { name: 'edited.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') });
+  await expect(status).toHaveText(fill(ui.cmpShare, { p: 1 }));
+  const px = (x: number, y: number) => page.locator('.cmp-stage canvas').evaluate((c, [x, y]) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(x!, y!, 1, 1).data], [x, y]);
+  const [r, g] = await px(240, 230);
+  expect(r! - g!).toBeGreaterThan(80);
+  const [r2, g2] = await px(100, 100);
+  expect(r2).toBe(g2);
+  await page.getByLabel(ui.cmpIgnore).fill('30');
+  await expect(status).toHaveText(ui.cmpBelow);
+  await radio(page, ui.cmpSlide).click();
+  await expect(page.getByRole('slider', { name: ui.cmpSlider })).toBeVisible();
 });

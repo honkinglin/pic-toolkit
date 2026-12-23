@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AlertCircle, ChevronsLeftRight, Loader2 } from 'lucide-react';
 import { compareBox, type PicSize } from '@core';
+import DiffLayer, { type DiffResult } from './DiffLayer';
 import type { Dict } from '../i18n';
 
 const ZOOMS = [0, 1, 2, 4] as const; // 0: fit to the window
+/** Two decimals for small shares, and never "0%" when something was marked. */
+const percent = (v: number) => (v < 0.0001 ? '<0.01' : String(+(v * 100).toFixed(v < 0.1 ? 2 : 1)));
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
 
 /** A picture: an image URL, or a canvas (shown as it is: no copy, no encoding). */
@@ -35,7 +38,7 @@ async function measure(src: PicSource): Promise<PicSize> {
  * to the picture, so it stays in reach when zoomed in: there, dragging the picture moves it around and the
  * divider has its own handle.
  */
-export default function CompareView({ before, after, ui, labels = [ui.cmpBefore, ui.cmpAfter], start = 50, background, info, overlay }: {
+export default function CompareView({ before, after, ui, labels = [ui.cmpBefore, ui.cmpAfter], start = 50, background, info, overlay, diff = false }: {
   before: Side; after: Side; ui: Dict['ui'];
   labels?: [string, string];
   /** Where the divider starts, in % from the left. */
@@ -46,8 +49,14 @@ export default function CompareView({ before, after, ui, labels = [ui.cmpBefore,
   info?: ReactNode;
   /** Laid over the picture, e.g. progress while a new result is made. */
   overlay?: ReactNode;
+  /** Offer the view that marks the differences. */
+  diff?: boolean;
 }) {
   const [split, setSplit] = useState(start);
+  const [marking, setMarking] = useState(false);
+  /** Differences up to this size (of 255) are not marked: compression changes nearly every pixel a little. */
+  const [ignore, setIgnore] = useState(8);
+  const [found, setFound] = useState<DiffResult | 'bad' | null>(null);
   const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(0);
   const [sizes, setSizes] = useState<[PicSize, PicSize] | 'bad' | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -105,9 +114,9 @@ export default function CompareView({ before, after, ui, labels = [ui.cmpBefore,
       if (e.button || (zoom && e.pointerType === 'touch')) return; // zoomed: the browser scrolls for fingers
       e.currentTarget.setPointerCapture(e.pointerId);
       if (zoom) pan.current = { x: e.clientX, y: e.clientY, left: s.scrollLeft, top: s.scrollTop };
-      else moveTo(e.clientX);
+      else if (!marking) moveTo(e.clientX);
     } else if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      if (!zoom) moveTo(e.clientX);
+      if (!zoom) { if (!marking) moveTo(e.clientX); }
       else if (pan.current) s.scrollTo(pan.current.left - (e.clientX - pan.current.x), pan.current.top - (e.clientY - pan.current.y));
     }
   };
@@ -127,6 +136,11 @@ export default function CompareView({ before, after, ui, labels = [ui.cmpBefore,
   return (
     <div className="cmp">
       <div className="stagebar">
+        {diff && (
+          <div className="seg cmp-zoom" role="radiogroup" aria-label={ui.cmpView}>
+            {[false, true].map((m) => <button key={String(m)} type="button" role="radio" aria-checked={marking === m} onClick={() => setMarking(m)}>{m ? ui.cmpDiff : ui.cmpSlide}</button>)}
+          </div>
+        )}
         <div className="seg cmp-zoom" role="radiogroup" aria-label={ui.cmpZoom}>
           {ZOOMS.map((z) => <button key={z} type="button" role="radio" aria-checked={zoom === z} onClick={() => setZoom(z)}>{z ? `${z * 100}%` : ui.cmpFit}</button>)}
         </div>
@@ -135,20 +149,30 @@ export default function CompareView({ before, after, ui, labels = [ui.cmpBefore,
       </div>
       <div className="stagewrap checker cmp-wrap">
         <div className="cmp-view" style={{ width: zoom ? `min(100%, ${zoomed}px)` : fitWidth(box.width, box.height) }}>
-          <div ref={scroller} className={`cmp-scroll${zoom ? ' zoom' : ''}`} onScroll={onScroll} onPointerDown={viewDrag} onPointerMove={viewDrag}>
+          <div ref={scroller} className={`cmp-scroll${zoom ? ' zoom' : marking ? ' still' : ''}`} onScroll={onScroll} onPointerDown={viewDrag} onPointerMove={viewDrag}>
             <div ref={stage} className={`cmp-stage${zoom > 1 ? ' px' : ''}`} style={{ width: zoom ? zoomed : '100%', aspectRatio: `${box.width} / ${box.height}` }}>
+              {marking ? <DiffLayer before={before.src} after={after.src} box={box} ignore={ignore} label={ui.cmpDiff} onResult={setFound} /> : <>
               <Picture className="cmp-a" src={before.src} alt={`${labels[0]}: ${before.name}`} />
               <Picture className="cmp-b" src={after.src} alt={`${labels[1]}: ${after.name}`} style={background ? { background } : undefined} />
+              </>}
             </div>
           </div>
+          {!marking && <>
           <span className="cmp-tag" style={{ left: 8, opacity: split < 12 ? 0 : 1 }}>{labels[0]}</span>
           <span className="cmp-tag" style={{ right: 8, opacity: split > 88 ? 0 : 1 }}>{labels[1]}</span>
           <div className="cmp-line" style={{ left: `${split}%` }} tabIndex={0} role="slider" aria-label={ui.cmpSlider} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(split)}
             onKeyDown={keys} onPointerDown={lineDrag} onPointerMove={lineDrag}><i><ChevronsLeftRight size={18} /></i></div>
+          </>}
         </div>
         {overlay}
       </div>
-      <p className="hint">{zoom ? ui.cmpHintZoom : ui.cmpHint}{!box.sameShape && ` ${ui.cmpShape}`}</p>
+      {marking && (
+        <div className="cmp-diff">
+          <p role="status">{found === null ? ui.processing : found === 'bad' ? ui.cmpBad : found.identical ? ui.cmpSame : found.share ? ui.cmpShare.replace('{p}', percent(found.share)) : ui.cmpBelow}</p>
+          <label htmlFor="cmpig">{ui.cmpIgnore}<input id="cmpig" type="range" min={0} max={64} value={ignore} onChange={(e) => setIgnore(+e.target.value)} /><output>{ignore}</output></label>
+        </div>
+      )}
+      <p className="hint">{marking ? ui.cmpHintDiff : zoom ? ui.cmpHintZoom : ui.cmpHint}{!box.sameShape && ` ${ui.cmpShape}`}</p>
     </div>
   );
 }
