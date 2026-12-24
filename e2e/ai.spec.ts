@@ -168,4 +168,18 @@ test('ID photo check: passes a straight face, notices bad framing, background an
   expect(turned).toBeLessThan(-8);
   await button(page, ui.reset).click();
   await expect.poll(ids).toContain('tilt');
+
+  // Light from one side.
+  await button(page, ui.changeImage).click();
+  const face = await drawnFace(page);
+  const b64 = await page.evaluate(async (src) => {
+    const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${src}`)).blob());
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+    const s = g.createLinearGradient(380, 0, 520, 0); s.addColorStop(0, '#0000'); s.addColorStop(1, '#0009');
+    g.fillStyle = s; g.fillRect(0, 0, c.width, c.height);
+    return c.toDataURL('image/png').split(',')[1]!;
+  }, face.buffer.toString('base64'));
+  await upload(page, { ...face, name: 'side.png', buffer: Buffer.from(b64, 'base64') });
+  await expect(page.locator('.id-checks li[data-check=even][data-ok=false]')).toContainText(ui.idfix_even, AI);
 });

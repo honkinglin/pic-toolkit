@@ -32,7 +32,7 @@ export default function IdChecks({ ui, checks, spec, percent, onStraighten, onRe
               {c.value !== undefined && c.range && (
                 <small>{n(c.value)}{unit} · {(c.official ? ui.idCheckRule : ui.idCheckTypical).replace('{range}', `${n(c.range[0])}–${n(c.range[1])}${unit}`)}</small>
               )}
-              {!c.ok && <em>{t(`idfix_${c.id}`)}</em>}
+              {!c.ok && <em>{t(`idfix_${c.id}${c.why ? `_${c.why}` : ''}`)}</em>}
               {!c.ok && c.id === 'tilt' && <button type="button" className="btn sm" onClick={onStraighten}><RotateCwSquare size={14} />{ui.idStraighten}</button>}
             </span>
           </li>

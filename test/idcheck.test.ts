@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkIdPhoto, frameHead, ID_SPECS, poseFromMatrix, turnPoint, type HeadBox, type IdCheckInput, type IdSpecId } from '../src/core';
+import { checkIdPhoto, FACE_OVAL, FACE_PAIRS, faceLight, frameHead, ID_SPECS, poseFromMatrix, turnPoint, type HeadBox, type IdCheckInput, type IdSpecId } from '../src/core';
 
 // A person in the middle of a 1000×1400 picture, framed automatically.
 const head: HeadBox = { top: 300, chin: 700, cx: 500, width: 280, confident: true, eyes: 490 };
@@ -66,6 +66,42 @@ describe('ID photo checks', () => {
 
   it('leave out what needs a face when there is none', () => {
     expect(checkIdPhoto(input('cn-1in', { face: undefined })).map((c) => c.id)).toEqual(['head', 'top', 'centre', 'whole', 'sharp']);
+  });
+});
+
+describe('light on the face', () => {
+  const S = 100;
+  /** An oval face, 60×80, with its landmarks, and `shade(x)` as its gray value. */
+  const lit = (shade: (x: number, y: number) => number, hair = 0) => {
+    const lm = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
+    FACE_OVAL.forEach((i, n) => { const a = (n / FACE_OVAL.length) * 2 * Math.PI; lm[i] = { x: 0.5 + 0.3 * Math.sin(a), y: 0.5 - 0.4 * Math.cos(a) }; });
+    FACE_PAIRS.forEach(([a, b], n) => { const y = 0.3 + n * 0.06; lm[a] = { x: 0.35, y }; lm[b] = { x: 0.65, y }; });
+    const data = new Uint8ClampedArray(S * S * 4).fill(255);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const face = ((x - 50) / 30) ** 2 + ((y - 50) / 40) ** 2 < 1;
+      data.fill(face ? shade(x, y) : hair, (y * S + x) * 4, (y * S + x) * 4 + 3);
+    }
+    return faceLight(data, S, S, lm);
+  };
+  const problems = (light: ReturnType<typeof faceLight>) => checkIdPhoto(input('cn-1in', { face: { roll: 0, mouth: 0, light } })).filter((c) => !c.ok).map((c) => c.why ?? c.id);
+
+  it('is fine when even, whatever the color of the skin and of what is around the face', () => {
+    for (const skin of [80, 120, 200]) for (const hair of [0, 255]) expect(problems(lit(() => skin, hair)), `${skin}/${hair}`).toEqual([]);
+  });
+  it('notices a shadow on one side, by the same measure on light and dark skin', () => {
+    const light = lit((x) => (x < 50 ? 200 : 120)), dark = lit((x) => (x < 50 ? 120 : 71));
+    expect(light.side).toBeGreaterThan(1.4);
+    expect(Math.abs(light.side - dark.side)).toBeLessThan(0.15);
+    expect(problems(light)).toEqual(['even']);
+    expect(problems(lit((x) => (x < 50 ? 170 : 200)))).toEqual([]);
+    expect(lit((x) => (x < 50 ? 120 : 200)).side).toBeLessThan(-1.4);
+  });
+  it('is not misled by something covering one spot', () => {
+    expect(problems(lit((x, y) => (x < 42 && y < 38 ? 10 : 180)))).toEqual([]);
+  });
+  it('notices a dark photo and a burnt-out face', () => {
+    expect(problems(lit(() => 50))).toEqual(['dark']);
+    expect(problems(lit((_, y) => (y < 40 ? 255 : 210)))).toEqual(['bright']);
   });
 });
 

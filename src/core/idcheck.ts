@@ -6,11 +6,13 @@
 import type { FaceState } from './face';
 import type { CropRect, HeadBox, IdSpec } from './idphoto';
 
-export type IdCheckId = 'head' | 'top' | 'eyes' | 'centre' | 'tilt' | 'pose' | 'eyesOpen' | 'expression' | 'whole' | 'sharp' | 'bg';
+export type IdCheckId = 'head' | 'top' | 'eyes' | 'centre' | 'tilt' | 'pose' | 'eyesOpen' | 'expression' | 'even' | 'exposure' | 'whole' | 'sharp' | 'bg';
 
 export interface IdCheck {
   id: IdCheckId;
   ok: boolean;
+  /** What is wrong, where a check can fail in two ways. */
+  why?: 'dark' | 'bright';
   /** Measured value and accepted range, as fractions of the photo height (head, top, eyes). */
   value?: number;
   range?: [number, number];
@@ -22,8 +24,12 @@ export interface IdCheck {
  * Tolerances. ISO/IEC 19794-5 asks for ±5° of turn and nod and ±8° of tilt, but a turn or nod can't be
  * measured that finely from one picture (nearly frontal studio portraits read 5–9° and up to 10°), so only
  * clear cases are flagged. Tilt is measured exactly, from the line between the eyes.
+ *
+ * Light: normal studio portraits differ by up to 0.6 stops between the sides of the face, a visible shadow
+ * starts at about 1. `dark` is low on purpose: it looks at the highlights of the face, which stay well above
+ * it in a properly exposed photo; dark skin must never be reported as a dark photo.
  */
-export const ID_LIMITS = { tilt: 5, yaw: 12, pitch: 15, blink: 0.5, smile: 0.65, mouth: 0.035, centre: 0.05 } as const;
+export const ID_LIMITS = { tilt: 5, yaw: 12, pitch: 15, blink: 0.5, smile: 0.65, mouth: 0.035, centre: 0.05, side: 1, dark: 75, burnt: 0.1 } as const;
 
 export interface IdCheckInput {
   spec: IdSpec;
@@ -60,6 +66,12 @@ export function checkIdPhoto({ spec, rect, head, face, cuts, outHeight, bg }: Id
       out.push({ id: 'pose', ok: Math.abs(yaw) <= ID_LIMITS.yaw && Math.abs(pitch) <= ID_LIMITS.pitch });
       out.push({ id: 'eyesOpen', ok: blink < ID_LIMITS.blink });
       out.push({ id: 'expression', ok: smile < ID_LIMITS.smile && face.mouth < ID_LIMITS.mouth });
+    }
+    if (face.light) {
+      const { side, high, burnt } = face.light;
+      const why = high < ID_LIMITS.dark ? 'dark' : burnt > ID_LIMITS.burnt ? 'bright' : undefined;
+      out.push({ id: 'even', ok: Math.abs(side) <= ID_LIMITS.side });
+      out.push({ id: 'exposure', ok: !why, why });
     }
   }
 

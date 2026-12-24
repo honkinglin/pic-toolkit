@@ -54,12 +54,67 @@ export function loadFaceLandmarker(wasmBase: string, modelUrl: string): Promise<
   return landmarker;
 }
 
+/** How the face is lit, for the ID photo checks. */
+export interface FaceLight {
+  /** How much brighter the image-left side is than the right, in stops (1 = twice the light); negative: darker. */
+  side: number;
+  /** Brightness (0–255) that only the lightest 5% of the face exceed: highlights, whites of the eyes. */
+  high: number;
+  /** Share of the face that is burnt out to white. */
+  burnt: number;
+}
+
+// Outline of the face mesh, and points on the forehead, cheeks and jaw with their mirror images.
+export const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+export const FACE_PAIRS = [[69, 299], [104, 333], [50, 280], [117, 346], [205, 425], [187, 411], [214, 434]] as const;
+
+/**
+ * Light on the face, from its pixels (RGBA) and normalised landmarks. The sides are compared with each
+ * other and "dark" is judged by the highlights, so the result does not depend on the color of the skin.
+ */
+export function faceLight(data: ArrayLike<number>, w: number, h: number, lm: ArrayLike<Pt>): FaceLight {
+  const linear = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const luma = (i: number) => 0.2126 * linear(data[i]!) + 0.7152 * linear(data[i + 1]!) + 0.0722 * linear(data[i + 2]!);
+  const oval = FACE_OVAL.map((i) => ({ x: lm[i]!.x * w, y: lm[i]!.y * h }));
+  const cx = oval.reduce((n, p) => n + p.x, 0) / oval.length, cy = oval.reduce((n, p) => n + p.y, 0) / oval.length;
+  // A little inside the outline: hair and background must not count.
+  for (const p of oval) { p.x = cx + (p.x - cx) * 0.9; p.y = cy + (p.y - cy) * 0.9; }
+
+  const all: number[] = [];
+  const y0 = Math.max(0, Math.floor(Math.min(...oval.map((p) => p.y)))), y1 = Math.min(h - 1, Math.ceil(Math.max(...oval.map((p) => p.y))));
+  for (let y = y0; y <= y1; y++) {
+    const cross: number[] = [];
+    oval.forEach((a, i) => { const b = oval[(i + 1) % oval.length]!; if (a.y > y !== b.y > y) cross.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x)); });
+    if (cross.length < 2) continue;
+    for (let x = Math.max(0, Math.ceil(Math.min(...cross))); x <= Math.min(w - 1, Math.max(...cross)); x++) all.push(luma((y * w + x) * 4));
+  }
+  all.sort((a, b) => a - b);
+
+  // The median of several places, so a strand of hair, glasses or a beard on one of them doesn't matter.
+  const size = Math.max(1, Math.round(Math.hypot(oval[0]!.x - oval[18]!.x, oval[0]!.y - oval[18]!.y) * 0.03));
+  const at = (i: number) => {
+    const px = Math.round(lm[i]!.x * w), py = Math.round(lm[i]!.y * h);
+    let sum = 0, n = 0;
+    for (let y = Math.max(0, py - size); y <= Math.min(h - 1, py + size); y++) for (let x = Math.max(0, px - size); x <= Math.min(w - 1, px + size); x++) { sum += luma((y * w + x) * 4); n++; }
+    return n ? sum / n : 0;
+  };
+  const sides = FACE_PAIRS.map(([a, b]) => { const [l, r] = lm[a]!.x <= lm[b]!.x ? [a, b] : [b, a]; return Math.log2((at(l) + 0.002) / (at(r) + 0.002)); }).sort((a, b) => a - b);
+
+  const high = all[Math.floor(all.length * 0.95)] ?? 0;
+  return {
+    side: sides[sides.length >> 1]!,
+    high: Math.round(255 * (high <= 0.0031308 ? high * 12.92 : 1.055 * high ** (1 / 2.4) - 0.055)),
+    burnt: all.length ? all.filter((v) => v > 0.93).length / all.length : 0,
+  };
+}
+
 /** How the head is held and what the face does, for the ID photo checks. */
 export interface FaceState {
   /** Head tilted towards a shoulder, in degrees (line between the eyes). */
   roll: number;
   /** Gap between the lips as a share of the face height. */
   mouth: number;
+  light?: FaceLight;
   look?: {
     /** Head turned left/right and up/down, in degrees; 0 faces the camera. */
     yaw: number;
@@ -105,12 +160,14 @@ export async function detectFace(image: ImageBitmap | HTMLCanvasElement, wasmBas
   g.imageSmoothingQuality = 'high';
   g.setTransform(k, 0, 0, k, S / 2 - (k * (face.left.x + face.right.x)) / 2, S / 2 - (k * (face.forehead.y + face.chin.y)) / 2);
   g.drawImage(image, 0, 0);
-  const near = fl.detect(g.getImageData(0, 0, S, S));
+  const pixels = g.getImageData(0, 0, S, S);
+  const near = fl.detect(pixels);
   // The face in the middle, should a neighbour be in the picture.
   const off = (lm: ArrayLike<Pt>) => Math.hypot(lm[1]!.x - 0.5, lm[1]!.y - 0.5);
   const i = near.faceLandmarks.reduce((best, lm, n, all) => (best < 0 || off(lm) < off(all[best]!) ? n : best), -1);
   if (i < 0) return { face, count: faces.length, state: { roll: (Math.atan2(face.eyeR.y - face.eyeL.y, face.eyeR.x - face.eyeL.x) * 180) / Math.PI, mouth: 0 } };
   const state = faceState(near.faceLandmarks[i]!, S, S);
+  state.light = faceLight(pixels.data, S, S, near.faceLandmarks[i]!);
   const matrix = near.facialTransformationMatrixes?.[i], shapes = near.faceBlendshapes?.[i]?.categories;
   if (matrix && shapes) {
     const shape = (name: string) => shapes.find((x) => x.categoryName === name)?.score ?? 0;

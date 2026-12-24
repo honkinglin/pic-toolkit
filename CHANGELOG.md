@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Light checks in the ID photo checklist**: a shadow on one side of the face, a face that is too dark, or parts burnt out to white. The sides are compared with each other and darkness is judged by the highlights, so skin color doesn't count.
 - **Compare in PNG to SVG**: the traced SVG and the original on top of each other with the divider, zoom and differences view, instead of two small pictures side by side.
 - **Differences view** in the comparison (compare tool, converter, compressor, resizer): marks the pixels that changed in red, stronger where they changed more, with their share of the picture and a slider to ignore small differences.
 - **Image compare** (`/compare`): two images on top of each other with a divider to drag; zoom to 100, 200 or 400% with the divider always in reach, swap sides, see the change in file size. Pictures of different sizes are lined up. The converter, compressor and resizer have a compare button on every finished file.
