@@ -47,6 +47,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ### Changed
+- **Cleaner hair and edges in background removal and ID photos**: the rim of the old background's color (green, blue, white) around hair and soft edges is gone, and single strands show where there was a haze.
 - Background removal and the upscaler show their result with the new compare slider: zoom to 400%, and on phones the divider can be moved while zoomed in.
 - hf-mirror.com is no longer used as a model host: browsers outside mainland China can't read it (redirect without CORS), and every model is on the site.
 - **AI tools and AVIF encoding are 2–2.5× faster without a GPU**: pages are now cross-origin isolated (COOP/COEP headers), so ONNX Runtime and the AVIF encoder use several threads.

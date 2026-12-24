@@ -112,12 +112,12 @@ test('ID photo: from an uploaded photo', async ({ page }) => {
 });
 
 /** A drawn face, good enough for the face detector, so no real person's photo is needed. */
-async function drawnFace(page: Page, tilt = 0) {
-  const b64 = await page.evaluate((tilt) => {
+async function drawnFace(page: Page, tilt = 0, wall = '#b9c4d0') {
+  const b64 = await page.evaluate(({ tilt, wall }) => {
     const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d')!;
     const e = (x: number, y: number, rx: number, ry: number, f: string | CanvasGradient) => { g.fillStyle = f; g.beginPath();
       g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
-    g.fillStyle = '#b9c4d0'; g.fillRect(0, 0, 900, 1200);
+    g.fillStyle = wall; g.fillRect(0, 0, 900, 1200);
     e(450, 1180, 360, 330, '#26324d'); g.fillStyle = '#c98f70'; g.fillRect(375, 700, 150, 190);
     // The head, tilted around the neck.
     g.translate(450, 760); g.rotate((tilt * Math.PI) / 180); g.translate(-450, -760);
@@ -128,7 +128,7 @@ async function drawnFace(page: Page, tilt = 0) {
     g.strokeStyle = '#a86b4e'; g.lineWidth = 6; g.beginPath(); g.moveTo(440, 515); g.quadraticCurveTo(425, 590, 420, 605); g.quadraticCurveTo(450, 628, 480, 605); g.stroke();
     e(450, 672, 58, 15, '#b5564e'); g.strokeStyle = '#7a302c'; g.lineWidth = 4; g.beginPath(); g.moveTo(392, 672); g.lineTo(508, 672); g.stroke();
     return c.toDataURL('image/png').split(',')[1]!;
-  }, tilt);
+  }, { tilt, wall });
   return { name: 'face.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
 }
 
@@ -182,4 +182,21 @@ test('ID photo check: passes a straight face, notices bad framing, background an
   }, face.buffer.toString('base64'));
   await upload(page, { ...face, name: 'side.png', buffer: Buffer.from(b64, 'base64') });
   await expect(page.locator('.id-checks li[data-check=even][data-ok=false]')).toContainText(ui.idfix_even, AI);
+});
+
+test('background removal leaves no rim of the old background', async ({ page }) => {
+  await openTool(page, 'bgremove');
+  await upload(page, await drawnFace(page, 0, '#2fae4e'));
+  await expect(panelButton(page, ui.download)).toBeEnabled(AI);
+  const f = await download(page, () => panelButton(page, ui.download).click());
+  // Greenness of the half-transparent pixels, weighted by how visible they are. Nothing in the person is green.
+  const green = await page.evaluate(async (b64) => {
+    const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const g = new OffscreenCanvas(im.width, im.height).getContext('2d')!; g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, im.width, im.height).data;
+    let s = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 25 && d[i + 3]! < 230) { s += Math.max(0, d[i + 1]! - Math.max(d[i]!, d[i + 2]!)) * d[i + 3]!; n += d[i + 3]!; }
+    return s / Math.max(1, n);
+  }, f.buffer.toString('base64'));
+  expect(green).toBeLessThan(8);
 });

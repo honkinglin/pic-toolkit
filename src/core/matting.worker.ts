@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { AutoModel, AutoProcessor, RawImage, env, pipeline } from '@huggingface/transformers';
+import { cleanEdges } from './fringe';
 import { MATTING_MAX_SIDE, MATTING_MODELS, ProgressAggregator, STALL_MS, reachable, useOwnOrt, partsFetch, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
 
 env.allowLocalModels = false;
@@ -79,8 +80,10 @@ async function load(id: MattingModelId, hosts: string[], ortSelf?: OrtSelf) {
 
 async function toPng(img: RawImage): Promise<Blob> {
   const rgba = img.channels === 4 ? img : img.rgba();
+  const data = new Uint8ClampedArray(rgba.data);
+  cleanEdges(data, rgba.width, rgba.height);
   const canvas = new OffscreenCanvas(rgba.width, rgba.height);
-  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba.data), rgba.width, rgba.height), 0, 0);
+  canvas.getContext('2d')!.putImageData(new ImageData(data, rgba.width, rgba.height), 0, 0);
   return canvas.convertToBlob({ type: 'image/png' });
 }
 
