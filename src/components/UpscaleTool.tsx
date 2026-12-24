@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import {
   encodeBitmap, IDENTITY, loadImage, orientToCanvas, replaceExtension, Upscaler, UPSCALE_MODELS, upscaleInputScale, webGpuAvailable,
-  type LoadedImage, type OutputFormat, type UpscaleBackend, type UpscaleFactor,
+  type LoadedImage, type StillFormat, type UpscaleBackend, type UpscaleFactor,
 } from '@core';
 import CompareView, { fitWidth, Picture } from './CompareView';
 import Dropzone from './Dropzone';
@@ -11,7 +11,7 @@ import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';
 import type { Dict } from '../i18n';
 
-type Fmt = Exclude<OutputFormat, 'ico' | 'avif'>;
+type Fmt = Exclude<StillFormat, 'avif'>;
 type Phase = 'idle' | 'loading' | 'working' | 'done' | 'error';
 const FORMATS: [Fmt, string][] = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']];
 const formatOf = (f: File): Fmt => (f.type === 'image/jpeg' ? 'jpeg' : f.type === 'image/webp' ? 'webp' : 'png');

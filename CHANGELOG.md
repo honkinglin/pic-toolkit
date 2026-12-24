@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Animated WebP**: GIF to WebP and WebP to GIF keep every frame, its timing and the number of repeats (also when resizing or compressing to a size limit); the GIF tool opens animated WebP files and makes or compresses to WebP; video clips can become WebP. In our samples the WebP was 66–86% smaller than the GIF. New pages `/webp-to-gif` and `/mp4-to-webp`.
+- **GIF as a target in the converter**, and a note when a still format would keep only an animation's first frame.
 - **Light checks in the ID photo checklist**: a shadow on one side of the face, a face that is too dark, or parts burnt out to white. The sides are compared with each other and darkness is judged by the highlights, so skin color doesn't count.
 - **Compare in PNG to SVG**: the traced SVG and the original on top of each other with the divider, zoom and differences view, instead of two small pictures side by side.
 - **Differences view** in the comparison (compare tool, converter, compressor, resizer): marks the pixels that changed in red, stronger where they changed more, with their share of the picture and a slider to ignore small differences.
@@ -54,6 +56,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- GIF to WebP kept only the first frame of an animation.
 - PNG to SVG: photos and shaded pictures came out with see-through specks and hairlines (up to 16% of the pixels in portraits). Pictures without transparency now have none, transparent ones very few; colors are closer to the original and files usually smaller.
 - Background removal: after choosing another picture, the previous cut-out was shown until the new one was ready.
 - ID photos: the automatic framing put the eyes too low for the US rule (1⅛–1⅜ in from the bottom) for about half of the people tested; the head now sits higher in US sizes. The EU/UK/Schengen size aims for a 33 mm head, inside both the UK (29–34 mm) and the usual Schengen (32–36 mm) range.

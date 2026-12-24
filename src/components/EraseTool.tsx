@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Download, Eye, Loader2, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Undo2 } from 'lucide-react';
 import {
   contextBox, encodeBitmap, IDENTITY, Inpainter, INPAINT_MODEL_MB, loadImage, maskBounds, orientToCanvas, replaceExtension, scaleBox,
-  type Box, type LoadedImage, type OutputFormat,
+  type Box, type LoadedImage, type StillFormat,
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';
 import type { Dict } from '../i18n';
 
-type Fmt = Exclude<OutputFormat, 'ico' | 'avif'>;
+type Fmt = Exclude<StillFormat, 'avif'>;
 type Phase = 'idle' | 'working' | 'error';
 const FORMATS: [Fmt, string][] = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']];
 const PREVIEW_MAX = 1600;

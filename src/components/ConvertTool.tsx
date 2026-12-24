@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, SquareSplitHorizontal, Trash2, X, ShieldCheck } from 'lucide-react';
-import { convertFile, formatBytes, isAbort, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
+import { convertFile, formatBytes, isAbort, isAnimated, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
 import CompareView from './CompareView';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
@@ -10,19 +10,19 @@ import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
 type Mode = 'convert' | 'compress' | 'resize';
-interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string; q?: number; missed?: boolean }
+interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string; q?: number; missed?: boolean; /** A GIF or WebP with several frames. */ moving?: boolean }
 type Unit = 'KB' | 'MB';
 const SIZE_PRESETS: [number, Unit][] = [[100, 'KB'], [200, 'KB'], [500, 'KB'], [1, 'MB']];
 
 const FORMATS: Record<Mode, OutputFormat[]> = {
-  convert: ['png', 'jpeg', 'webp', 'avif', 'ico'],
+  convert: ['png', 'jpeg', 'webp', 'avif', 'gif', 'ico'],
   compress: ['webp', 'avif', 'jpeg', 'png'],
   resize: ['png', 'jpeg', 'webp', 'avif'],
 };
 /** Longer side SVGs are drawn at, in the converter. */
 const SVG_SIZES = [512, 1024, 2048, 4096];
 const isSvg = (f: File) => f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
-const LABEL: Record<OutputFormat, string> = { png: 'PNG', jpeg: 'JPG', webp: 'WebP', avif: 'AVIF', ico: 'ICO' };
+const LABEL: Record<OutputFormat, string> = { png: 'PNG', jpeg: 'JPG', webp: 'WebP', avif: 'AVIF', gif: 'GIF', ico: 'ICO' };
 
 let seq = 0;
 
@@ -62,11 +62,14 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
 
   // Changing settings invalidates finished results.
   useEffect(() => {
-    setItems((p) => p.map((i) => (i.status === 'done' || i.status === 'error' ? { id: i.id, file: i.file, thumb: i.thumb, status: 'idle' } : i)));
+    setItems((p) => p.map((i) => (i.status === 'done' || i.status === 'error' ? { id: i.id, file: i.file, thumb: i.thumb, moving: i.moving, status: 'idle' } : i)));
   }, [format, quality, width, height, bySize, size, unit, svgSize]);
 
-  const add = (files: File[]) =>
-    setItems((p) => [...p, ...files.map((file) => ({ id: ++seq, file, thumb: URL.createObjectURL(file), status: 'idle' as const }))]);
+  const add = (files: File[]) => {
+    const fresh = files.map((file) => ({ id: ++seq, file, thumb: URL.createObjectURL(file), status: 'idle' as const }));
+    setItems((p) => [...p, ...fresh]);
+    for (const { id, file } of fresh) void isAnimated(file).then((moving) => moving && patch(id, { moving }), () => {});
+  };
   const patch = (id: number, x: Partial<Item>) => setItems((p) => p.map((i) => (i.id === id ? { ...i, ...x } : i)));
   const remove = (id: number) => setItems((p) => { p.find((i) => i.id === id && URL.revokeObjectURL(i.thumb)); return p.filter((i) => i.id !== id); });
   const clear = () => { items.forEach((i) => URL.revokeObjectURL(i.thumb)); setItems([]); };
@@ -168,6 +171,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
             ))}
           </div>
           {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
+          {format !== 'webp' && format !== 'gif' && items.some((i) => i.moving) && <p className="hint">{ui.animFirst}</p>}
           {engine === 'error' && <p className="engine bad"><AlertCircle size={14} />{ui.engineError}</p>}
         </div>
         {mode === 'convert' && format !== 'ico' && items.some((i) => isSvg(i.file)) && (

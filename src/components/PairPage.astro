@@ -48,7 +48,7 @@ const json = JSON.stringify(ld).replace(/</g, '\\u003c');
         <p>{c.lead}</p>
       </div>
     </div>
-    {video ? <VideoGifTool client:load ui={d.ui} />
+    {video ? <VideoGifTool client:load initial={pair.to === 'webp' ? 'webp' : 'gif'} ui={d.ui} />
       : vector ? <VectorizeTool client:load ui={d.ui} />
       : <ConvertTool client:load mode="convert" initial={OUTPUT_OF[pair.to as keyof typeof OUTPUT_OF]} ui={d.ui} />}
 

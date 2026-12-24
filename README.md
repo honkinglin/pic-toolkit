@@ -30,8 +30,8 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Format pages: `/heic-to-jpg`, `/png-to-webp`, `/png-to-svg` and 30 more, in English and Chinese | ✅ |
 | Works offline and installs as an app (PWA): every tool, and AI tools once their model is downloaded | ✅ |
 | Image ⇄ Base64: data URI, HTML, CSS, Markdown snippets; Base64 back to an image | ✅ |
-| GIF tools: make a GIF from images, split a GIF into PNG frames, compress a GIF (scale, colors, drop frames) | ✅ |
-| Video to GIF: MP4, WebM or MOV; pick the part, frame rate, size, speed, colors | ✅ |
+| GIF and animated WebP: convert between them, make one from images, split into PNG frames, compress (scale, colors or quality, drop frames) | ✅ |
+| Video to GIF or animated WebP: MP4, WebM or MOV; pick the part, frame rate, size, speed, colors | ✅ |
 | Screenshot beautifier: gradient background, rounded corners, shadow, Mac/browser window frame, social aspect ratios, copy to clipboard | ✅ |
 | Remove photo metadata: see and strip GPS location, camera, owner, thumbnail (lossless, batch, HEIC too) | ✅ |
 | Blur & redact: mosaic, blur or solid box over faces, names, numbers; one-click face detection | ✅ |

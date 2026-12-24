@@ -46,4 +46,4 @@ Blob ◄──────────── transferable ArrayBuffer
 ## Known limitations
 - AVIF/HEIC *input* depends on browser `createImageBitmap` support (HEIC needs libheif-wasm, planned).
 - AVIF encoder is slow on big images (speed=8 is used to compromise).
-- Animated GIF/WebP input only keeps the first frame.
+- Animated GIF/WebP input stays animated only when the output is WebP or GIF (converter, compressor, resizer, GIF tool); every other tool and format uses the first frame.

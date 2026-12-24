@@ -80,3 +80,10 @@ export async function fitToSize<T extends { byteLength: number }>(
   if (!best) return { data: last, quality: floor, scale: s, fits: false, tries };
   return search(best.s, floor, maxQuality, best.r);
 }
+
+/** Output size from an optional width and height; one alone keeps the shape. */
+export function targetSize(w: number, h: number, tw?: number, th?: number): [number, number] {
+  if (tw && !th) return [tw, Math.max(1, Math.round((h * tw) / w))];
+  if (th && !tw) return [Math.max(1, Math.round((w * th) / h)), th];
+  return [tw || w, th || h];
+}

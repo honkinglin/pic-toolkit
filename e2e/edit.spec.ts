@@ -146,7 +146,7 @@ test('gif: make one from images, then split it', async ({ page }) => {
   const frames = [];
   for (const [i, hue] of [0, 120, 240].entries()) frames.push(await makeImage(page, { w: 160, h: 120, hue, name: `f${i}.png` }));
   await upload(page, frames);
-  const g = await download(page, () => panelButton(page, ui.gfDownload).click());
+  const g = await download(page, () => panelButton(page, fill(ui.gfDownload, { f: 'GIF' })).click());
   expect(g.buffer.subarray(0, 6).toString()).toBe('GIF89a');
 
   // Split a GIF made outside the site.

@@ -9,9 +9,11 @@ import { encode as encodeWebp } from '@jsquash/webp';
 import { encode as encodeAvif } from '@jsquash/avif';
 import { optimise } from '@jsquash/oxipng';
 import resize from '@jsquash/resize';
-import { MIME, type OutputFormat } from './formats';
+import { MIME, type StillFormat } from './formats';
 import { traceImageData, type TraceOptions } from './trace';
-import { fitToSize } from './target';
+import { fitToSize, targetSize } from './target';
+
+export { targetSize };
 
 /** An encoded file, or already-decoded pixels (an ImageBitmap is transferred to the worker, not copied). */
 export type JobSource = Blob | ImageBitmap;
@@ -19,7 +21,7 @@ export type JobSource = Blob | ImageBitmap;
 export interface EncodeJob {
   kind: 'encode';
   file: JobSource;
-  format: Exclude<OutputFormat, 'ico'>;
+  format: StillFormat;
   /** 0–1 (jpeg/webp/avif). */
   quality?: number;
   width?: number;
@@ -43,7 +45,7 @@ export interface RenderJob {
 /** Loads and initialises a codec's WASM without doing real work. */
 export interface WarmupJob {
   kind: 'warmup';
-  format: Exclude<OutputFormat, 'ico'>;
+  format: StillFormat;
 }
 
 /** Bitmap → SVG. Large inputs are traced at reduced size and scaled back up. */
@@ -99,12 +101,6 @@ export function parseColor(css: string): [number, number, number] {
   c.fillRect(0, 0, 1, 1);
   const p = c.getImageData(0, 0, 1, 1).data;
   return [p[0]!, p[1]!, p[2]!];
-}
-
-export function targetSize(w: number, h: number, tw?: number, th?: number): [number, number] {
-  if (tw && !th) return [tw, Math.max(1, Math.round((h * tw) / w))];
-  if (th && !tw) return [Math.max(1, Math.round((w * th) / h)), th];
-  return [tw || w, th || h];
 }
 
 async function encodePixels(img: ImageData, format: EncodeJob['format'], quality = 0.8, optimize = true): Promise<ArrayBuffer> {

@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Loader2, ScanFace, ShieldCheck, SlidersHorizontal, SquarePlus, Trash2, Undo2, X } from 'lucide-react';
 import {
   applyRedactions, detectFaces, dragRect, overlap, encodeBitmap, IDENTITY, loadImage, nudgeRect, normalizeRect, orientToCanvas, replaceExtension,
-  type Handle, type LoadedImage, type OutputFormat, type Rect, type RedactStyle,
+  type Handle, type LoadedImage, type StillFormat, type Rect, type RedactStyle,
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';
 import type { Dict } from '../i18n';
 
-type Fmt = Exclude<OutputFormat, 'ico' | 'avif'>;
+type Fmt = Exclude<StillFormat, 'avif'>;
 const FORMATS: [Fmt, string][] = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']];
 const STYLES: RedactStyle[] = ['mosaic', 'blur', 'solid'];
 const COLORS = ['#000000', '#ffffff', '#9ca3af'];

@@ -45,7 +45,7 @@ test('MP4 to GIF runs the video tool; the video tool links its format pages', as
   const f = await download(page, () => panelButton(page, '下载 GIF').click());
   expect(f.name).toBe('clip.gif');
   await openTool(page, 'video-to-gif');
-  await expect(page.locator('.pairs a.preset')).toHaveCount(3);
+  await expect(page.locator('.pairs a.preset')).toHaveCount(4);
   await page.locator('.pairs a.preset[href="/mov-to-gif"]').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('MOV to GIF');
 });

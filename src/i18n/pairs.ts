@@ -9,7 +9,7 @@ export type VideoFormat = 'mp4' | 'mov' | 'webm';
 export type SrcFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'heic' | 'gif' | 'svg' | VideoFormat;
 export type DstFormat = 'png' | 'jpg' | 'webp' | 'avif' | 'ico' | 'svg' | 'gif';
 /** The converter's own names for the targets. */
-export const OUTPUT_OF: Record<Exclude<DstFormat, 'svg' | 'gif'>, 'png' | 'jpeg' | 'webp' | 'avif' | 'ico'> = { png: 'png', jpg: 'jpeg', webp: 'webp', avif: 'avif', ico: 'ico' };
+export const OUTPUT_OF: Record<Exclude<DstFormat, 'svg'>, 'png' | 'jpeg' | 'webp' | 'avif' | 'gif' | 'ico'> = { png: 'png', jpg: 'jpeg', webp: 'webp', avif: 'avif', gif: 'gif', ico: 'ico' };
 const VIDEOS: VideoFormat[] = ['mp4', 'mov', 'webm'];
 export const isVideo = (f: SrcFormat): f is VideoFormat => (VIDEOS as SrcFormat[]).includes(f);
 
@@ -23,8 +23,11 @@ const TO_SVG: SrcFormat[] = ['png', 'jpg'];
 export const PAIRS: Pair[] = [
   ...SOURCES.flatMap((from) => TARGETS.filter((to) => to !== from).map((to) => ({ slug: `${from}-to-${to}`, from, to }))),
   ...TO_SVG.map((from) => ({ slug: `${from}-to-svg`, from, to: 'svg' as const })),
-  // Video clips to GIF, through the video tool.
+  // Animated WebP back to GIF, for places that only take GIFs.
+  { slug: 'webp-to-gif', from: 'webp', to: 'gif' },
+  // Video clips to GIF or WebP, through the video tool.
   ...VIDEOS.map((from) => ({ slug: `${from}-to-gif`, from, to: 'gif' as const })),
+  { slug: 'mp4-to-webp', from: 'mp4', to: 'webp' },
 ];
 export const PAIR_SLUGS = PAIRS.map((p) => p.slug);
 export const pairOf = (slug: string) => PAIRS.find((p) => p.slug === slug);
@@ -32,7 +35,7 @@ export const pairOf = (slug: string) => PAIRS.find((p) => p.slug === slug);
 export const toolOf = (p: Pair) => (isVideo(p.from) ? 'video-to-gif' : p.to === 'svg' ? 'vectorize' : 'convert') as 'video-to-gif' | 'vectorize' | 'convert';
 
 /** The pairs people look for most, shown first in link lists. */
-export const POPULAR = ['heic-to-jpg', 'mp4-to-gif', 'png-to-jpg', 'jpg-to-png', 'webp-to-jpg', 'png-to-webp', 'jpg-to-webp', 'webp-to-png', 'png-to-ico', 'avif-to-jpg', 'svg-to-png', 'png-to-svg', 'gif-to-png'];
+export const POPULAR = ['heic-to-jpg', 'mp4-to-gif', 'png-to-jpg', 'jpg-to-png', 'webp-to-jpg', 'png-to-webp', 'jpg-to-webp', 'webp-to-png', 'png-to-ico', 'avif-to-jpg', 'svg-to-png', 'png-to-svg', 'gif-to-webp', 'webp-to-gif', 'gif-to-png'];
 
 type Fmt = SrcFormat | DstFormat;
 interface Facts {
@@ -168,14 +171,17 @@ export interface PairCopy {
   faq: { q: string; a: string }[];
 }
 
-/** The words of a video → GIF page: steps, what to expect and questions differ from image pairs. */
+/** The words of a video → GIF or WebP page: steps, what to expect and questions differ from image pairs. */
 function videoCopy(p: Pair, l: Locale): Pick<PairCopy, 'steps' | 'notes' | 'faq' | 'lead' | 'desc'> {
-  const A = F[p.from].label, en = l === 'en';
+  const A = F[p.from].label, B = F[p.to].label, webp = p.to === 'webp', en = l === 'en';
   const steps = en
-    ? [`Drop your ${A} into the box above, or click to choose it.`, 'Drag Start and End to the part you want, then pick the frame rate, size, speed and number of colours; the frame count and length are shown before you start.', 'Click Make GIF, check it, and download it.']
-    : [`把 ${A} 拖进上方方框，或点击选择。`, '拖动「开始」和「结束」选出想要的片段，再选帧率、尺寸、速度和颜色数；生成前就能看到帧数和时长。', '点「生成 GIF」，确认效果后下载。'];
+    ? [`Drop your ${A} into the box above, or click to choose it.`, `Drag Start and End to the part you want, then pick the frame rate, size, speed and ${webp ? 'quality' : 'number of colours'}; the frame count and length are shown before you start.`, `Click Make ${B}, check it, and download it.`]
+    : [`把 ${A} 拖进上方方框，或点击选择。`, `拖动「开始」和「结束」选出想要的片段，再选帧率、尺寸、速度和${webp ? '质量' : '颜色数'}；生成前就能看到帧数和时长。`, `点「生成 ${B}」，确认效果后下载。`];
   const notes = [
-    en
+    webp ? (en
+      ? 'An animated WebP has no sound, but keeps the video’s full range of colours, so it looks better than a GIF. It plays in every modern browser; some chat apps and older programs only show GIFs, so switch the format to GIF for those.'
+      : '动态 WebP 没有声音，但能保留视频丰富的颜色，画面比 GIF 好。所有现代浏览器都能播放；有些聊天软件和旧程序只认 GIF，这时把格式切换成 GIF 即可。')
+      : en
       ? 'GIFs have no sound and at most 256 colours per frame, so smooth gradients can look banded, and a GIF is often several times bigger than the video it came from. Short clips, 10 fps and 320–480 px keep it small enough to share.'
       : 'GIF 没有声音，每帧最多 256 种颜色，平滑的渐变可能出现色带；同样的画面，GIF 往往比原视频大好几倍。片段短一点、10 fps、320–480 像素，就能小到方便分享。',
     ...(p.from === 'mov' ? [en
@@ -187,23 +193,25 @@ function videoCopy(p: Pair, l: Locale): Pick<PairCopy, 'steps' | 'notes' | 'faq'
   ];
   const faq = en
     ? [
-      { q: `Is my ${A} uploaded?`, a: 'No. The video is played and turned into a GIF in your browser, on your own device; nothing is sent anywhere.' },
-      { q: 'How long can the GIF be?', a: 'It depends on the size and frame rate: at 480 px and 10 fps, a 16:9 clip can be about 45 seconds. If a clip is too long for the settings, the tool says how many seconds fit. For sharing, a few seconds is usually best.' },
-      { q: 'Why is the GIF bigger than the video?', a: `GIF compresses each frame on its own, while ${A} only stores what changes between frames. Lower the frame rate, size or colours, or shorten the clip, to make the GIF smaller.` },
-      { q: 'Can I speed it up or slow it down?', a: 'Yes: 0.5×, 1×, 1.5× or 2×. A faster GIF also covers more of the video with the same number of frames.' },
+      { q: `Is my ${A} uploaded?`, a: `No. The video is played and turned into a ${B} in your browser, on your own device; nothing is sent anywhere.` },
+      { q: `How long can the ${B} be?`, a: 'It depends on the size and frame rate: at 480 px and 10 fps, a 16:9 clip can be about 45 seconds. If a clip is too long for the settings, the tool says how many seconds fit. For sharing, a few seconds is usually best.' },
+      webp ? { q: 'Why WebP instead of GIF?', a: 'A GIF frame holds at most 256 colours, so video looks banded in it. WebP has no such limit and compresses video frames much better, so the file is usually far smaller for the same picture.' }
+        : { q: 'Why is the GIF bigger than the video?', a: `GIF compresses each frame on its own, while ${A} only stores what changes between frames. Lower the frame rate, size or colours, or shorten the clip, to make the GIF smaller.` },
+      { q: 'Can I speed it up or slow it down?', a: `Yes: 0.5×, 1×, 1.5× or 2×. A faster ${B} also covers more of the video with the same number of frames.` },
     ]
     : [
-      { q: `我的 ${A} 会上传吗？`, a: '不会。视频在你的浏览器里、在你自己的设备上播放并做成 GIF，不会发送到任何地方。' },
-      { q: 'GIF 最长可以多长？', a: '取决于尺寸和帧率：480 像素、10 fps 时，16:9 的视频大约能做 45 秒。如果片段超出当前设置的上限，工具会提示最多能做多少秒。用来分享的话，几秒钟通常最合适。' },
-      { q: '为什么 GIF 比视频还大？', a: `GIF 每一帧单独压缩，而 ${A} 只记录帧与帧之间的变化。降低帧率、尺寸或颜色数，或者缩短片段，都能让 GIF 变小。` },
+      { q: `我的 ${A} 会上传吗？`, a: `不会。视频在你的浏览器里、在你自己的设备上播放并做成 ${B}，不会发送到任何地方。` },
+      { q: `${B} 最长可以多长？`, a: '取决于尺寸和帧率：480 像素、10 fps 时，16:9 的视频大约能做 45 秒。如果片段超出当前设置的上限，工具会提示最多能做多少秒。用来分享的话，几秒钟通常最合适。' },
+      webp ? { q: '为什么用 WebP 而不是 GIF？', a: 'GIF 每帧最多 256 种颜色，视频画面容易出现色带。WebP 没有这个限制，压缩视频画面的效率也高得多，同样的画面文件通常小很多。' }
+        : { q: '为什么 GIF 比视频还大？', a: `GIF 每一帧单独压缩，而 ${A} 只记录帧与帧之间的变化。降低帧率、尺寸或颜色数，或者缩短片段，都能让 GIF 变小。` },
       { q: '可以加速或放慢吗？', a: '可以：0.5×、1×、1.5×、2×。加速后，同样的帧数能覆盖更长的视频。' },
     ];
   const lead = en
-    ? `Turn ${A} into an animated GIF right in your browser: free, no sign-up, no upload. ${F[p.from].what.en}`
-    : `在浏览器里直接把 ${A} 做成 GIF 动图：免费、无需注册、不上传。${F[p.from].what.zh}`;
+    ? `Turn ${A} into an animated ${B} right in your browser: free, no sign-up, no upload. ${F[p.from].what.en}`
+    : `在浏览器里直接把 ${A} 做成 ${B} 动图：免费、无需注册、不上传。${F[p.from].what.zh}`;
   const desc = en
-    ? `Free ${A} to GIF converter that runs in your browser: no upload. Pick the part of the video, frame rate, size and speed.`
-    : `免费的 ${A} 转 GIF 工具，在浏览器里完成，不上传。可选视频片段、帧率、尺寸和速度。`;
+    ? `Free ${A} to ${B} converter that runs in your browser: no upload. Pick the part of the video, frame rate, size and speed.`
+    : `免费的 ${A} 转 ${B} 工具，在浏览器里完成，不上传。可选视频片段、帧率、尺寸和速度。`;
   return { steps, notes, faq, lead, desc };
 }
 
@@ -215,14 +223,16 @@ export function pairCopy(p: Pair, l: Locale): PairCopy {
     const table = [
       { label: u.rows.full, a: a.full[l], b: b.full[l] },
       { label: u.rows.sound, a: u.yes, b: u.no },
-      { label: u.rows.colors, a: u.millions, b: '256' },
+      { label: u.rows.colors, a: u.millions, b: p.to === 'gif' ? '256' : u.millions },
       { label: u.rows.transparency, a: yn(a.transparency), b: yn(b.transparency) },
       { label: u.rows.best, a: a.best[l], b: b.best[l] },
       { label: u.rows.support, a: a.support[l], b: b.support[l] },
     ];
-    return { title: u.title(A, B), h1: u.h1(A, B), ...v, table }; // v.notes already says what GIF can't do
+    return { title: u.title(A, B), h1: u.h1(A, B), ...v, table }; // v.notes already says what the target can't do
   }
   const vector = p.to === 'svg';
+  /** Animations are written as WebP or GIF; everything else gets the first frame. */
+  const moves = a.animation && p.from !== 'svg' && p.from !== 'avif' && (p.to === 'webp' || p.to === 'gif');
   const lossyTarget = b.compression === 'lossy' || b.compression === 'both';
   const notes: string[] = [];
   const faq: { q: string; a: string }[] = [];
@@ -231,9 +241,15 @@ export function pairCopy(p: Pair, l: Locale): PairCopy {
   if (a.transparency && !b.transparency) notes.push(en
     ? `${B} has no transparency: transparent areas of your ${A} become white.`
     : `${B} 不支持透明：${A} 里透明的部分会变成白色。`);
-  if (a.animation && !b.animation && p.from !== 'svg') notes.push(en
-    ? `${B} can’t animate, so an animated ${A} gives its first frame. To keep the animation or get every frame, use the GIF tool.`
-    : `${B} 不支持动图，动态的 ${A} 只会转出第一帧。想保留动画或导出每一帧，请用 GIF 工具。`);
+  if (moves) notes.push(en
+    ? `Animated ${A} files stay animated: every frame, its timing and the number of repeats are kept.`
+    : `动态的 ${A} 转换后仍是动图：每一帧、播放速度和循环次数都会保留。`);
+  else if (a.animation && p.from !== 'svg') notes.push(en
+    ? `This page makes still ${B} pictures, so an animated ${A} gives its first frame. To keep the animation, choose WebP or GIF as the format; to get every frame as a PNG, use the GIF tool.`
+    : `这里转出的 ${B} 是静态图，动态的 ${A} 只会转出第一帧。想保留动画，请把格式选成 WebP 或 GIF；想导出每一帧，请用 GIF 工具。`);
+  if (p.to === 'gif') notes.push(en
+    ? 'A GIF frame has at most 256 colours and pixels are either solid or fully transparent, so gradients and soft edges can look rougher, and the file is often bigger than the WebP. Convert to GIF when a site or app doesn’t accept WebP.'
+    : 'GIF 每帧最多 256 种颜色，像素只能完全不透明或完全透明，所以渐变和柔和的边缘会粗糙一些，文件也往往比 WebP 大。适合对方网站或软件不支持 WebP 的情况。');
   if (p.from === 'heic') notes.push(en
     ? 'The photo is turned the right way up, and location, camera and date details are not copied into the new file.'
     : '照片会自动转正，拍摄地点、相机型号、拍摄时间等信息不会带到新文件里。');
@@ -266,8 +282,8 @@ export function pairCopy(p: Pair, l: Locale): PairCopy {
     ? { q: `Are my ${A} files uploaded?`, a: 'No. The conversion runs in your browser on your own device; your images are never sent anywhere.' }
     : { q: `我的 ${A} 文件会上传吗？`, a: '不会。转换在你的浏览器里、在你自己的设备上完成，图片不会发送到任何地方。' });
   if (!vector) faq.push(en
-    ? { q: `Will the ${B} lose quality?`, a: b.compression === 'lossless' || b.compression === 'container' ? `No: ${B} is lossless, every pixel is kept${a.compression === 'lossy' ? ` (the file may be bigger than the ${A})` : ''}.` : `${B} is a lossy format. At the default quality the difference is very hard to see; raise the quality slider for even better results at a larger size.` }
-    : { q: `转成 ${B} 会损失画质吗？`, a: b.compression === 'lossless' || b.compression === 'container' ? `不会：${B} 是无损格式，每个像素都会保留${a.compression === 'lossy' ? `（文件可能比原来的 ${A} 更大）` : ''}。` : `${B} 是有损格式。默认质量下肉眼几乎看不出区别；把质量调高可以更清晰，文件也会更大。` });
+    ? { q: `Will the ${B} lose quality?`, a: p.to === 'gif' ? 'Usually a little: each GIF frame holds at most 256 colours. Drawings and text look the same; photos and gradients can show bands.' : b.compression === 'lossless' || b.compression === 'container' ? `No: ${B} is lossless, every pixel is kept${a.compression === 'lossy' ? ` (the file may be bigger than the ${A})` : ''}.` : `${B} is a lossy format. At the default quality the difference is very hard to see; raise the quality slider for even better results at a larger size.` }
+    : { q: `转成 ${B} 会损失画质吗？`, a: p.to === 'gif' ? '通常会有一点：GIF 每帧最多 256 种颜色。图形和文字看不出区别，照片和渐变可能出现色带。' : b.compression === 'lossless' || b.compression === 'container' ? `不会：${B} 是无损格式，每个像素都会保留${a.compression === 'lossy' ? `（文件可能比原来的 ${A} 更大）` : ''}。` : `${B} 是有损格式。默认质量下肉眼几乎看不出区别；把质量调高可以更清晰，文件也会更大。` });
   if (a.transparency && p.from !== 'svg') faq.push(en
     ? { q: 'Is transparency kept?', a: b.transparency ? `Yes, ${B} supports transparency, so transparent areas stay transparent.` : `No, ${B} can’t store transparency; transparent areas are filled with white.` }
     : { q: '透明背景会保留吗？', a: b.transparency ? `会，${B} 支持透明，透明部分保持透明。` : `不会，${B} 不支持透明，透明部分会填充为白色。` });

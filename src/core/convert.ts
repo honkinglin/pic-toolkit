@@ -1,5 +1,7 @@
 import type { JobResult } from './codec';
-import { EXTENSION, type OutputFormat } from './formats';
+import { convertAnimated } from './animated';
+import { EXTENSION, type OutputFormat, type StillFormat } from './formats';
+import { isAnimated } from './gif-client';
 import { buildIco } from './ico';
 import { prepareSource } from './image';
 import { getPool } from './pool';
@@ -31,6 +33,8 @@ const ICO_LADDER = [16, 24, 32, 48, 64, 128, 256];
 
 /** High-level, worker-backed conversion used by the web app. */
 export async function convertFile(file: File, opts: ConvertOptions): Promise<ConvertResult> {
+  // GIF, and moving pictures to WebP (the only other animated format written here): every frame.
+  if (opts.format === 'gif' || (opts.format === 'webp' && await isAnimated(file))) return convertAnimated(file, opts.format, opts);
   const pool = getPool();
   // Resizing an SVG: draw it at the target size, not at the default and then scale up (blurry).
   const svgSize = opts.svgSize ?? (opts.width || opts.height ? Math.max(opts.width ?? 0, opts.height ?? 0) : undefined);
@@ -57,7 +61,7 @@ export async function convertFile(file: File, opts: ConvertOptions): Promise<Con
  */
 export async function encodeBitmap(
   bitmap: ImageBitmap,
-  opts: { format: Exclude<OutputFormat, 'ico'>; quality?: number; background?: string; optimize?: boolean; signal?: AbortSignal },
+  opts: { format: StillFormat; quality?: number; background?: string; optimize?: boolean; signal?: AbortSignal },
 ): Promise<Blob> {
   const r = await getPool().run(
     { kind: 'encode', file: bitmap, format: opts.format, quality: opts.quality, background: opts.background, optimize: opts.optimize },

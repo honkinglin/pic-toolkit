@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Loader2, Scissors, Share2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import {
   cropToCanvas, dragRect, encodeBitmap, fitAspectRect, fullRect, gridCells, IDENTITY, loadImage, makeZip, nudgeRect, orientToCanvas, pageCells, replaceExtension,
-  type Handle, type LoadedImage, type OutputFormat, type Rect,
+  type Handle, type LoadedImage, type StillFormat, type Rect,
 } from '@core';
 import Dropzone from './Dropzone';
 import { saveBlob } from '../lib/download';
 import { useEngine } from '../lib/useEngine';
 import type { Dict } from '../i18n';
 
-type Fmt = Exclude<OutputFormat, 'ico' | 'avif'>;
+type Fmt = Exclude<StillFormat, 'avif'>;
 type Mode = 'grid' | 'pages';
 const FORMATS: [Fmt, string][] = [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP']];
 const PRESETS: [number, number][] = [[3, 3], [2, 2], [1, 3], [3, 1], [2, 3], [3, 2]]; // rows × cols

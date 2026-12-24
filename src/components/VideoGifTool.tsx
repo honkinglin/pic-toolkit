@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Download, Film, Loader2, Play, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
 import {
   captureFrames, clipFrames, fitSize, formatBytes, GifWorker, gifDuration, isAbort, maxClipSeconds, openVideo, replaceExtension,
-  VIDEO_FPS, VIDEO_SPEEDS,
+  VIDEO_FPS, VIDEO_SPEEDS, type AnimationFormat,
 } from '@core';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
@@ -20,9 +20,11 @@ const secs = (s: number) => s.toFixed(1);
 
 interface Meta { duration: number; width: number; height: number }
 interface Result { url: string; bytes: number; width: number; height: number; frames: number; ms: number }
+const FORMATS: AnimationFormat[] = ['gif', 'webp'];
+const NAME = { gif: 'GIF', webp: 'WebP' };
 type Work = { step: 'read' | 'encode'; done: number; total: number };
 
-export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
+export default function VideoGifTool({ ui, initial }: { ui: Dict['ui']; /** Target preselected (format landing pages). */ initial?: AnimationFormat }) {
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState('');
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -32,6 +34,9 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
   const [size, setSize] = usePersisted('videogif.size', 480, oneOf<number>(SIZES));
   const [speed, setSpeed] = usePersisted('videogif.speed', 1, oneOf<number>(VIDEO_SPEEDS));
   const [colors, setColors] = usePersisted('videogif.colors', 256, oneOf<number>(COLORS));
+  const [format, setFormat] = usePersisted<AnimationFormat>(initial ? undefined : 'videogif.format', initial ?? 'gif', oneOf(FORMATS));
+  const [quality, setQuality] = usePersisted('videogif.quality', 75, numberIn(10, 100));
+  const name = NAME[format];
   const [loop, setLoop] = usePersisted('videogif.loop', true, (v) => (typeof v === 'boolean' ? v : undefined));
   const [work, setWork] = useState<Work | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -47,7 +52,7 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
   // A result made from other settings would be misleading: drop it when anything changes.
-  useEffect(() => { setResult(null); setShow('video'); }, [file, start, end, fps, size, speed, colors, loop]);
+  useEffect(() => { setResult(null); setShow('video'); }, [file, start, end, fps, size, speed, colors, loop, format, quality]);
 
   const open = async (files: File[]) => {
     const f = files[0]!;
@@ -96,7 +101,7 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
       const ms = gifDuration(fr);
       setWork({ step: 'encode', done: 0, total: fr.length });
       const encoding = (worker.current ??= new GifWorker()).encode(
-        { frames: fr, srcWidth: out.width, srcHeight: out.height, width: out.width, height: out.height, colors, loop },
+        { frames: fr, srcWidth: out.width, srcHeight: out.height, width: out.width, height: out.height, format, colors, quality: quality / 100, plays: loop ? 0 : 1 },
         (done, total) => !ctl.signal.aborted && setWork({ step: 'encode', done, total }),
         true,
       );
@@ -104,8 +109,8 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
       const cancelled = new Promise<never>((_, reject) => ctl.signal.addEventListener('abort', () => {
         worker.current?.dispose(); worker.current = null; reject(new DOMException('Aborted', 'AbortError'));
       }));
-      const bytes = await Promise.race([encoding, cancelled]);
-      setResult({ url: URL.createObjectURL(new Blob([bytes], { type: 'image/gif' })), bytes: bytes.length, width: out.width, height: out.height, frames: fr.length, ms });
+      const { bytes } = await Promise.race([encoding, cancelled]);
+      setResult({ url: URL.createObjectURL(new Blob([bytes], { type: `image/${format}` })), bytes: bytes.length, width: out.width, height: out.height, frames: fr.length, ms });
       setShow('gif');
     } catch (e) {
       if (!isAbort(e)) { console.error(e); setError(ui.gfFailed); }
@@ -114,7 +119,7 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
     }
   };
 
-  const save = () => { if (result && file) void fetch(result.url).then((r) => r.blob()).then((b) => saveBlob(b, replaceExtension(file.name, 'gif'))); };
+  const save = () => { if (result && file) void fetch(result.url).then((r) => r.blob()).then((b) => saveBlob(b, replaceExtension(file.name, format))); };
 
   const errorBox = error && <p className="gf-error" role="alert"><AlertCircle size={16} />{error}</p>;
   if (!meta) return <>{errorBox}<Dropzone onFiles={open} ui={ui} multiple={false} kind="video" /></>;
@@ -127,7 +132,7 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
         {result && (
           <div className="seg vg-view" role="radiogroup" aria-label={ui.vgView}>
             <button type="button" role="radio" aria-checked={show === 'video'} onClick={() => setShow('video')}>{ui.vgVideo}</button>
-            <button type="button" role="radio" aria-checked={show === 'gif'} onClick={() => setShow('gif')}>GIF</button>
+            <button type="button" role="radio" aria-checked={show === 'gif'} onClick={() => setShow('gif')}>{name}</button>
           </div>
         )}
         <div className="stagewrap checker gf-stage" aria-busy={busy}>
@@ -136,7 +141,7 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
           {work && (
             <div className="dl">
               <Loader2 className="spin" size={26} />
-              <strong>{work.step === 'read' ? ui.vgReading : ui.gfWorking}</strong>
+              <strong>{work.step === 'read' ? ui.vgReading : fmt(ui.gfWorking, { f: name })}</strong>
               <span>{work.done} / {work.total}</span>
             </div>
           )}
@@ -152,12 +157,18 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
             <label htmlFor="ve">{ui.vgEnd}<output>{secs(end)} s</output></label>
             <input id="ve" type="range" min={0} max={meta.duration} step={0.1} value={end} disabled={busy} onChange={(e) => moveEnd(+e.target.value)} />
           </div>
-          <p className="hint">{fmt(ui.vgLength, { s: secs(meta.duration) })}</p>
+          <p className="hint">{fmt(ui.vgLength, { s: secs(meta.duration), f: name })}</p>
         </div>
         <Dropzone onFiles={open} ui={ui} multiple={false} kind="video" compact label={ui.vgPickVideo} />
       </div>
       <aside className="panel" aria-label={ui.settings}>
         <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
+        <div className="field">
+          <span className="lbl" id="vo">{ui.format}</span>
+          <div className="seg" role="radiogroup" aria-labelledby="vo">
+            {FORMATS.map((f) => <button key={f} type="button" role="radio" aria-checked={format === f} disabled={busy} onClick={() => setFormat(f)}>{NAME[f]}</button>)}
+          </div>
+        </div>
         <div className="field">
           <span className="lbl" id="vf">{ui.vgFps}</span>
           <div className="seg" role="radiogroup" aria-labelledby="vf">
@@ -179,22 +190,27 @@ export default function VideoGifTool({ ui }: { ui: Dict['ui'] }) {
             {VIDEO_SPEEDS.map((s) => <button key={s} type="button" role="radio" aria-checked={speed === s} disabled={busy} onClick={() => setSpeed(s)}>{s}×</button>)}
           </div>
         </div>
-        <div className="field">
+        {format === 'webp' ? (
+          <div className="field">
+            <label htmlFor="vq">{ui.quality}<output>{quality}</output></label>
+            <input id="vq" type="range" min={10} max={100} step={5} value={quality} disabled={busy} onChange={(e) => setQuality(+e.target.value)} />
+          </div>
+        ) : <div className="field">
           <span className="lbl" id="vc">{ui.gfColors}</span>
           <div className="seg" role="radiogroup" aria-labelledby="vc">
             {COLORS.map((c) => <button key={c} type="button" role="radio" aria-checked={colors === c} disabled={busy} onClick={() => setColors(c)}>{c}</button>)}
           </div>
-        </div>
+        </div>}
         <label className="check"><input type="checkbox" checked={loop} disabled={busy} onChange={(e) => setLoop(e.target.checked)} />{ui.gfLoop}</label>
         {out && <p className="engine">{fmt(ui.gfInfo, { w: out.width, h: out.height, n: frames, s: secs(plan.ms / 1000) })}</p>}
         {tooLong && <p className="engine bad"><AlertCircle size={14} />{fmt(ui.vgTooLong, { s: maxS })}</p>}
         {busy
           ? <button className="btn wide" onClick={() => abort.current?.abort()}><Square size={15} />{ui.cancel}</button>
-          : <button className={`btn wide${result ? '' : ' primary'}`} disabled={tooLong} onClick={() => void make()}>{result ? <Film size={17} /> : <Play size={17} />}{ui.vgMake}</button>}
+          : <button className={`btn wide${result ? '' : ' primary'}`} disabled={tooLong} onClick={() => void make()}>{result ? <Film size={17} /> : <Play size={17} />}{fmt(ui.vgMake, { f: name })}</button>}
         {result && (
           <>
             <p className="engine out">{fmt(ui.gfInfo, { w: result.width, h: result.height, n: result.frames, s: secs(result.ms / 1000) })} · {formatBytes(result.bytes)}</p>
-            <button className="btn primary wide" onClick={save}><Download size={17} />{ui.gfDownload}</button>
+            <button className="btn primary wide" onClick={save}><Download size={17} />{fmt(ui.gfDownload, { f: name })}</button>
           </>
         )}
         <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>

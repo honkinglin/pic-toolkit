@@ -1,25 +1,44 @@
-/** Main-thread handle for the GIF worker: decoding and encoding happen off the UI thread. */
-import type { DecodedGif, GifFrame } from './gif';
+/** Main-thread handle for the animation worker: decoding and encoding GIF and WebP happen off the UI thread. */
+import { isAnimatedGif, type DecodedGif, type GifFrame } from './gif';
+import { isAnimatedWebp } from './webp-anim';
 
-export type GifIn =
-  | { type: 'decode'; id: number; buf: ArrayBuffer }
-  /** Frames are srcWidth×srcHeight and get scaled to width×height before encoding. */
-  | { type: 'encode'; id: number; frames: GifFrame[]; srcWidth: number; srcHeight: number; width: number; height: number; colors: number; loop: boolean };
+export type AnimationFormat = 'gif' | 'webp';
 
-export type GifOut =
-  | { type: 'decoded'; id: number; width: number; height: number; frames: GifFrame[] }
-  | { type: 'progress'; id: number; done: number; total: number }
-  | { type: 'encoded'; id: number; bytes: Uint8Array<ArrayBuffer> }
-  | { type: 'error'; id: number; message: string };
-
-export interface GifEncodeJob {
+/** Frames are srcWidth×srcHeight and get scaled to width×height before encoding. */
+export interface AnimationJob {
   frames: GifFrame[];
   srcWidth: number;
   srcHeight: number;
   width: number;
   height: number;
-  colors: number;
-  loop: boolean;
+  format: AnimationFormat;
+  /** GIF: palette size per frame. */
+  colors?: number;
+  /** WebP: 0–1. */
+  quality?: number;
+  /** Times played; 0 (default) = forever. */
+  plays?: number;
+  /** Byte budget: best quality under it, smaller pictures if needed. Ignores `quality`. */
+  maxBytes?: number;
+}
+export interface AnimationResult { bytes: Uint8Array<ArrayBuffer>; width: number; height: number; quality?: number; fits?: boolean }
+
+export type GifIn =
+  | { type: 'decode'; id: number; buf: ArrayBuffer }
+  | { type: 'encode'; id: number; job: AnimationJob };
+
+export type GifOut =
+  | { type: 'decoded'; id: number; animation: DecodedGif }
+  | { type: 'progress'; id: number; done: number; total: number }
+  | { type: 'encoded'; id: number; result: AnimationResult }
+  | { type: 'error'; id: number; message: string };
+
+/** Whether a file is a GIF or WebP with more than one frame. */
+export async function isAnimated(file: Blob & { name?: string }): Promise<boolean> {
+  const gif = file.type === 'image/gif' || /\.gif$/i.test(file.name ?? ''), webp = file.type === 'image/webp' || /\.webp$/i.test(file.name ?? '');
+  if (!gif && !webp) return false;
+  const b = new Uint8Array(await (webp ? file.slice(0, 32) : file).arrayBuffer());
+  return isAnimatedWebp(b) || isAnimatedGif(b);
 }
 
 export class GifWorker {
@@ -34,8 +53,8 @@ export class GifWorker {
       if (m.type === 'progress') { job.onProgress?.(m.done, m.total); return; }
       this.jobs.delete(m.id);
       if (m.type === 'error') job.reject(new Error(m.message));
-      else if (m.type === 'decoded') job.resolve({ width: m.width, height: m.height, frames: m.frames } satisfies DecodedGif);
-      else job.resolve(m.bytes);
+      else if (m.type === 'decoded') job.resolve(m.animation);
+      else job.resolve(m.result);
     };
   }
 
@@ -46,18 +65,18 @@ export class GifWorker {
     });
   }
 
-  /** Every frame as a full RGBA image. The buffer is transferred. */
+  /** Every frame of a GIF or WebP as a full RGBA image (one for a still picture). The buffer is transferred. */
   decode(buf: ArrayBuffer): Promise<DecodedGif> {
     return this.run({ type: 'decode', id: ++this.seq, buf }, [buf]);
   }
 
   /**
-   * GIF bytes. The frames' pixels are copied, so the caller keeps its frames; with `give`, they are
+   * GIF or animated WebP bytes. The frames' pixels are copied, so the caller keeps its frames; with `give`, they are
    * handed over instead (no copy: half the memory for long clips) and unusable afterwards.
    */
-  encode(job: GifEncodeJob, onProgress?: (done: number, total: number) => void, give = false): Promise<Uint8Array<ArrayBuffer>> {
+  encode(job: AnimationJob, onProgress?: (done: number, total: number) => void, give = false): Promise<AnimationResult> {
     const frames = give ? job.frames : job.frames.map((f) => ({ rgba: f.rgba.slice(), delay: f.delay }));
-    return this.run({ type: 'encode', id: ++this.seq, ...job, frames }, frames.map((f) => f.rgba.buffer), onProgress);
+    return this.run({ type: 'encode', id: ++this.seq, job: { ...job, frames } }, frames.map((f) => f.rgba.buffer), onProgress);
   }
 
   dispose() { this.worker.terminate(); }

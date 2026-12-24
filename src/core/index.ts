@@ -30,6 +30,8 @@ export * from './inpaint-client';
 export * from './beautify';
 export * from './gif';
 export * from './gif-client';
+export { isAnimatedWebp } from './webp-anim';
+export * from './animated';
 export * from './video';
 export * from './svgo-options';
 export * from './svgo-client';

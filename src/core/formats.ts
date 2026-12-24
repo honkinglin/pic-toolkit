@@ -1,13 +1,16 @@
 /** Formats we can encode to in the browser today. */
-export type OutputFormat = 'png' | 'jpeg' | 'webp' | 'avif' | 'ico';
+export type OutputFormat = 'png' | 'jpeg' | 'webp' | 'avif' | 'gif' | 'ico';
+/** Formats the still-image codecs write (GIF goes through the animation worker, ICO is built from PNGs). */
+export type StillFormat = Exclude<OutputFormat, 'gif' | 'ico'>;
 
-export const OUTPUT_FORMATS: readonly OutputFormat[] = ['png', 'jpeg', 'webp', 'avif', 'ico'];
+export const OUTPUT_FORMATS: readonly OutputFormat[] = ['png', 'jpeg', 'webp', 'avif', 'gif', 'ico'];
 
 export const MIME: Record<Exclude<OutputFormat, 'ico'>, string> = {
   png: 'image/png',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
   avif: 'image/avif',
+  gif: 'image/gif',
 };
 
 export const EXTENSION: Record<OutputFormat, string> = {
@@ -15,6 +18,7 @@ export const EXTENSION: Record<OutputFormat, string> = {
   jpeg: 'jpg',
   webp: 'webp',
   avif: 'avif',
+  gif: 'gif',
   ico: 'ico',
 };
 

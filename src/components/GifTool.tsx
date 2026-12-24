@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Download, Loader2, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import {
-  dropFrames, fitSize, formatBytes, GifWorker, gifDuration, makeZip, prepareSource, replaceExtension,
-  type DecodedGif, type GifFrame,
+  dropFrames, fitSize, formatBytes, GifWorker, gifDuration, makeZip, prepareSource, replaceExtension, isAnimated,
+  type AnimationFormat, type AnimationJob, type DecodedGif, type GifFrame,
 } from '@core';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
@@ -22,6 +22,7 @@ const DEBOUNCE_MS = 350;
 const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 const secs = (ms: number) => (ms / 1000).toFixed(1);
 const isGif = (f: File) => f.type === 'image/gif' || /\.gif$/i.test(f.name);
+const OUTS: [AnimationFormat, string][] = [['gif', 'GIF'], ['webp', 'WebP']];
 
 interface Pic { id: number; file: File; url: string }
 interface Result { url: string; size: number; width: number; height: number; frames: number; ms: number }
@@ -56,6 +57,9 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
   // Shared
   const [colors, setColors] = useState(256);
   const [loop, setLoop] = useState(true);
+  const [out, setOut] = useState<AnimationFormat>('gif');
+  const [quality, setQuality] = useState(75);
+  const outName = out === 'gif' ? 'GIF' : 'WebP';
   const [result, setResult] = useState<Result | null>(null);
   const [prog, setProg] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState('');
@@ -81,7 +85,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
     const f = files[0]!;
     token.current++;
     setResult(null); setError(''); setGif(null);
-    if (!isGif(f)) { setGifFile(null); setError(ui.gfNeedGif); return; }
+    if (!isGif(f) && !(await isAnimated(f))) { setGifFile(null); setError(ui.gfNeedGif); return; }
     setGifFile(f); setGifUrl(URL.createObjectURL(f)); setBusy(true);
     try { setGif(await getWorker().decode(await f.arrayBuffer())); }
     catch (e) { console.error(e); setError(ui.gfFailed); }
@@ -115,18 +119,19 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
     const timer = setTimeout(async () => {
       setProg({ done: 0, total: 0 }); setError('');
       try {
-        let job;
+        let job: AnimationJob;
+        const shared = { format: out, quality: quality / 100, plays: loop ? 0 : 1 };
         if (mode === 'make') {
           const m = await makeFrames(t);
           if (!m) return;
-          job = { frames: m.frames, srcWidth: m.width, srcHeight: m.height, width: m.width, height: m.height, colors, loop };
+          job = { frames: m.frames, srcWidth: m.width, srcHeight: m.height, width: m.width, height: m.height, colors, ...shared };
         } else {
-          const g = gif!, out = fitSize(g.width, g.height, Math.round((Math.max(g.width, g.height) * scale) / 100));
-          job = { frames: dropFrames(g.frames, skip), srcWidth: g.width, srcHeight: g.height, ...out, colors: cColors, loop };
+          const g = gif!, box = fitSize(g.width, g.height, Math.round((Math.max(g.width, g.height) * scale) / 100));
+          job = { frames: dropFrames(g.frames, skip), srcWidth: g.width, srcHeight: g.height, ...box, colors: cColors, ...shared };
         }
-        const bytes = await getWorker().encode(job, (done, total) => t === token.current && setProg({ done, total }));
+        const { bytes } = await getWorker().encode(job, (done, total) => t === token.current && setProg({ done, total }));
         if (t !== token.current) return;
-        setResult({ url: URL.createObjectURL(new Blob([bytes], { type: 'image/gif' })), size: bytes.length, width: job.width, height: job.height, frames: job.frames.length, ms: gifDuration(job.frames) });
+        setResult({ url: URL.createObjectURL(new Blob([bytes], { type: `image/${out}` })), size: bytes.length, width: job.width, height: job.height, frames: job.frames.length, ms: gifDuration(job.frames) });
       } catch (e) {
         console.error(e);
         if (t === token.current) { setResult(null); setError(ui.gfFailed); }
@@ -135,7 +140,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
       }
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [mode, ready, pics, size, delay, bg, gif, scale, skip, colors, cColors, loop]); // eslint-disable-line
+  }, [mode, ready, pics, size, delay, bg, gif, scale, skip, colors, cColors, loop, out, quality]); // eslint-disable-line
 
   const framePng = async (f: GifFrame, w: number, h: number) => {
     const c = new OffscreenCanvas(w, h);
@@ -156,7 +161,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
 
   const saveGif = () => {
     if (!result) return;
-    const name = mode === 'make' ? 'animation.gif' : replaceExtension(gifFile!.name, 'gif').replace(/\.gif$/, '-small.gif');
+    const name = mode === 'make' ? `animation.${out}` : replaceExtension(gifFile!.name, out).replace(/\.\w+$/, `-small.${out}`);
     void fetch(result.url).then((r) => r.blob()).then((b) => saveBlob(b, name));
   };
 
@@ -184,13 +189,27 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
   const working = prog && (
     <div className="dl">
       <Loader2 className="spin" size={26} />
-      <strong>{ui.gfWorking}</strong>
+      <strong>{fmt(ui.gfWorking, { f: outName })}</strong>
       {prog.total > 0 && <span>{prog.done} / {prog.total}</span>}
     </div>
   );
   const errorBox = error && <p className="gf-error" role="alert"><AlertCircle size={16} />{error}</p>;
   const [nColors, setN] = mode === 'compress' ? [cColors, setCColors] : [colors, setColors];
-  const colorField = (
+  const outField = (
+    <div className="field">
+      <span className="lbl" id="go">{ui.format}</span>
+      <div className="seg" role="radiogroup" aria-labelledby="go">
+        {OUTS.map(([f, label]) => <button key={f} type="button" role="radio" aria-checked={out === f} onClick={() => setOut(f)}>{label}</button>)}
+      </div>
+    </div>
+  );
+  // GIF is limited by its colors, WebP by its quality.
+  const colorField = out === 'webp' ? (
+    <div className="field">
+      <label htmlFor="gq">{ui.quality}<output>{quality}</output></label>
+      <input id="gq" type="range" min={10} max={100} step={5} value={quality} onChange={(e) => setQuality(+e.target.value)} />
+    </div>
+  ) : (
     <div className="field">
       <span className="lbl" id="gc">{ui.gfColors}</span>
       <div className="seg" role="radiogroup" aria-labelledby="gc">
@@ -200,7 +219,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
   );
   const resultInfo = result && <p className="engine out">{fmt(ui.gfInfo, { w: result.width, h: result.height, n: result.frames, s: secs(result.ms) })} · {formatBytes(result.size)}</p>;
   const downloadBtn = (
-    <button className="btn primary wide" disabled={!result || !!prog} onClick={saveGif}><Download size={17} />{ui.gfDownload}</button>
+    <button className="btn primary wide" disabled={!result || !!prog} onClick={saveGif}><Download size={17} />{fmt(ui.gfDownload, { f: outName })}</button>
   );
 
   // ---- Make ----
@@ -233,6 +252,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
           </div>
           <aside className="panel" aria-label={ui.settings}>
             <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
+            {outField}
             <div className="field">
               <label htmlFor="gd">{ui.gfDelay}<output>{secs(delay)} s</output></label>
               <input id="gd" type="range" min={50} max={3000} step={50} value={delay} onChange={(e) => setDelay(+e.target.value)} />
@@ -317,6 +337,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
         <aside className="panel" aria-label={ui.settings}>
           <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
           {info}
+          {outField}
           <div className="field">
             <span className="lbl" id="gz">{ui.gfScale}</span>
             <div className="seg" role="radiogroup" aria-labelledby="gz">
@@ -334,7 +355,7 @@ export default function GifTool({ ui }: { ui: Dict['ui'] }) {
           {resultInfo}
           {result && (saved > 0
             ? <p className="hint">{fmt(ui.gfSaved, { from: formatBytes(gifFile.size), to: formatBytes(result.size), pct: saved })}</p>
-            : <p className="hint">{ui.gfBigger}</p>)}
+            : <p className="hint">{out === 'webp' ? ui.gfBiggerWebp : ui.gfBigger}</p>)}
           {downloadBtn}
           <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>
         </aside>

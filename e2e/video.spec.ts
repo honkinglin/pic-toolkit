@@ -5,7 +5,7 @@ import { button, download, expect, fill, fixture, openTool, panelButton, radio, 
 test('video to GIF: an MP4 clip, trimmed, at a set frame rate, size and speed', async ({ page }) => {
   await openTool(page, 'video-to-gif');
   await upload(page, fixture('clip.mp4', 'video/mp4')); // 2 s, 320×180
-  await expect(page.getByText(fill(ui.vgLength, { s: '2.0' }))).toBeVisible();
+  await expect(page.getByText(fill(ui.vgLength, { s: '2.0', f: 'GIF' }))).toBeVisible();
   // Not enlarged: sizes over the video's 320 px are off.
   await expect(radio(page, '480')).toBeDisabled();
   await expect(radio(page, '320')).toBeEnabled();
@@ -14,8 +14,8 @@ test('video to GIF: an MP4 clip, trimmed, at a set frame rate, size and speed', 
   await radio(page, '240').click();
   await radio(page, '1×').click();
   await expect(page.getByText(fill(ui.gfInfo, { w: 240, h: 135, n: 15, s: '1.5' }))).toBeVisible();
-  await button(page, ui.vgMake).click();
-  const f = await download(page, () => panelButton(page, ui.gfDownload).click());
+  await button(page, fill(ui.vgMake, { f: 'GIF' })).click();
+  const f = await download(page, () => panelButton(page, fill(ui.gfDownload, { f: 'GIF' })).click());
   expect(f.name).toBe('clip.gif');
   const gif = parseGIF(new Uint8Array(f.buffer).buffer);
   const frames = decompressFrames(gif, true);
@@ -56,8 +56,8 @@ test("video to GIF: a WebM recorded in the browser (no stored duration), and a f
   const end = Number(await page.locator('#ve').inputValue());
   expect(end).toBeGreaterThan(1);
   expect(end).toBeLessThan(2.5);
-  await button(page, ui.vgMake).click();
-  const f = await download(page, () => panelButton(page, ui.gfDownload).click());
+  await button(page, fill(ui.vgMake, { f: 'GIF' })).click();
+  const f = await download(page, () => panelButton(page, fill(ui.gfDownload, { f: 'GIF' })).click());
   expect(f.name).toBe('recording.gif');
 
   // Not a video the browser can play: says so.

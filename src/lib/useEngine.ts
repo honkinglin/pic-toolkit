@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getPool, type CodecFormat, type EngineState } from '@core';
 
-/** ico is rendered through the PNG codec. */
-const toCodec = (f: string): CodecFormat => (f === 'ico' ? 'png' : (f as CodecFormat));
+/** ico is rendered through the PNG codec; gif needs none, so it borrows it too. */
+const toCodec = (f: string): CodecFormat => (f === 'ico' || f === 'gif' ? 'png' : (f as CodecFormat));
 
 /** Starts loading a codec's WASM as soon as it is needed and reports its state. */
 export function useEngine(format: string): EngineState {

@@ -31,6 +31,11 @@ describe('format landing pages', () => {
     expect(t('png-to-jpg')).toMatch(/become white/);
     expect(t('png-to-webp')).not.toMatch(/become white/);
     expect(t('gif-to-png')).toMatch(/first frame/);
+    expect(t('gif-to-webp')).toMatch(/stay animated/);
+    expect(t('gif-to-webp')).not.toMatch(/first frame/);
+    expect(t('webp-to-gif')).toMatch(/stay animated.*256 colours/);
+    expect(t('gif-to-avif')).toMatch(/first frame/);
+    expect(t('mp4-to-webp')).not.toMatch(/a GIF in your browser|Make GIF/);
     expect(t('heic-to-jpg')).toMatch(/not copied/);
     expect(t('png-to-ico')).toMatch(/16, 24, 32, 48, 64, 128 and 256/);
     expect(t('png-to-svg')).toMatch(/traces/);

@@ -39,8 +39,8 @@
   "tools": {
     "convert": {
       "name": "Image Converter",
-      "short": "PNG, JPG, WebP, AVIF, ICO",
-      "desc": "Convert images between PNG, JPG, WebP, AVIF and ICO in bulk."
+      "short": "PNG, JPG, WebP, AVIF, GIF, ICO",
+      "desc": "Convert images between PNG, JPG, WebP, AVIF, GIF and ICO in bulk. Animated GIF and WebP files keep moving."
     },
     "compress": {
       "name": "Image Compressor",
@@ -110,12 +110,12 @@
     "gif": {
       "name": "GIF Maker & Tools",
       "short": "Make, split and compress GIFs",
-      "desc": "Turn images into an animated GIF, split a GIF into PNG frames, or compress it by shrinking, reducing colors and dropping frames. Everything stays on your device."
+      "desc": "Turn images into an animated GIF or WebP, split an animation into PNG frames, or compress it by shrinking, reducing colors or quality and dropping frames. Everything stays on your device."
     },
     "video-to-gif": {
       "name": "Video to GIF",
       "short": "MP4, WebM or MOV to an animated GIF",
-      "desc": "Turn a video clip into an animated GIF: pick the part you want, then set the frame rate, size, speed and colors. MP4, WebM and MOV; nothing is uploaded."
+      "desc": "Turn a video clip into an animated GIF or WebP: pick the part you want, then set the frame rate, size, speed and colors or quality. MP4, WebM and MOV; nothing is uploaded."
     },
     "color": {
       "name": "Color Picker & Palette",
@@ -522,10 +522,10 @@
     "vgCantPlay": "This browser can't play this video. Try an MP4 (H.264) or WebM file, or another browser.",
     "vgStart": "Start",
     "vgEnd": "End",
-    "vgLength": "Video length {s} s. Drag Start and End to pick the part for the GIF.",
+    "vgLength": "Video length {s} s. Drag Start and End to pick the part for the {f}.",
     "vgFps": "Frame rate (fps)",
     "vgSpeed": "Speed",
-    "vgMake": "Make GIF",
+    "vgMake": "Make {f}",
     "vgReading": "Reading frames…",
     "vgTooLong": "Too long at these settings: up to {s} s of video. Shorten the clip, or lower the frame rate or size.",
     "vgView": "Show",
@@ -545,13 +545,13 @@
     "svTotal": "{from} → {to}, {pct}% smaller",
     "svCopyCode": "Copy code",
     "gfMode": "Mode",
-    "gf_make": "Make GIF",
+    "gf_make": "Make",
     "gf_split": "Split frames",
-    "gf_compress": "Compress GIF",
-    "gfPickGif": "Choose an animated GIF",
-    "gfNeedGif": "Please choose a GIF file.",
+    "gf_compress": "Compress",
+    "gfPickGif": "Choose an animated GIF or WebP",
+    "gfNeedGif": "Please choose an animated GIF or WebP file.",
     "gfFailed": "Couldn't process it: the file may be damaged or the animation too large.",
-    "gfWorking": "Making GIF…",
+    "gfWorking": "Making {f}…",
     "gfOrder": "Frame order",
     "gfEarlier": "Move earlier",
     "gfLater": "Move later",
@@ -561,7 +561,7 @@
     "gfColors": "Colors",
     "gfLoop": "Loop forever",
     "gfInfo": "{w}×{h} · {n} frames · {s} s",
-    "gfDownload": "Download GIF",
+    "gfDownload": "Download {f}",
     "gfFrameHint": "Click a frame to download it as PNG.",
     "gfZip": "Download all frames (ZIP, {n} PNGs)",
     "gfScale": "Scale",
@@ -570,6 +570,8 @@
     "gfSkipN": "Keep 1 in {n}",
     "gfSaved": "{from} → {to}, {pct}% smaller",
     "gfBigger": "Not smaller. Try fewer colors, a smaller size or dropping frames.",
+    "gfBiggerWebp": "Not smaller. Try a lower quality, a smaller size or dropping frames.",
+    "animFirst": "This format can’t move: animated pictures give their first frame only. Choose WebP or GIF to keep the animation.",
     "clHint": "Move over the image to see pixel colors; click to keep one.",
     "clCopyHint": "Click to copy",
     "clPicked": "Picked colors",

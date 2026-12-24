@@ -11,7 +11,7 @@ export interface GifFrame {
   delay: number;
 }
 
-export interface DecodedGif { width: number; height: number; frames: GifFrame[] }
+export interface DecodedGif { width: number; height: number; frames: GifFrame[]; /** Times played; 0 = forever. */ plays: number }
 
 /** Biggest animation decoded, in total frame pixels (4 bytes each): about 600 MB. */
 export const GIF_MAX_PIXELS = 150_000_000;
@@ -24,6 +24,26 @@ export const displayDelay = (ms: number) => (ms <= 10 ? 100 : ms);
 
 /** Delay to write: GIF stores hundredths of a second, and browsers slow anything under 20 ms down. */
 export const gifDelay = (ms: number) => Math.max(20, Math.round(ms / 10) * 10);
+
+/** Walk a GIF's blocks: how many images it has (counting stops at 2) and how often it plays (0 = forever). */
+function scanGif(b: Uint8Array): { images: number; plays: number } {
+  const out = { images: 0, plays: 1 };
+  if (b.length < 13 || b[0] !== 71 || b[1] !== 73 || b[2] !== 70) return out;
+  const table = (flags: number) => (flags & 128 ? 3 * 2 ** ((flags & 7) + 1) : 0);
+  const skip = (o: number) => { while (o < b.length && b[o]) o += b[o]! + 1; return o + 1; };
+  let o = 13 + table(b[10]!);
+  while (o < b.length && out.images < 2) {
+    if (b[o] === 0x2c) { out.images++; o = skip(o + 11 + table(b[o + 9]!)); }
+    else if (b[o] === 0x21) {
+      // NETSCAPE2.0 application block: 3, 1, repeats (after the first play).
+      if (b[o + 1] === 0xff && b[o + 3] === 78 && b[o + 14] === 3) { const n = b[o + 16]! | (b[o + 17]! << 8); out.plays = n ? n + 1 : 0; }
+      o = skip(o + 2);
+    } else break;
+  }
+  return out;
+}
+export const gifPlays = (b: Uint8Array) => scanGif(b).plays;
+export const isAnimatedGif = (b: Uint8Array) => scanGif(b).images > 1;
 
 /** Decode every frame to a full RGBA image, applying each frame's disposal like a browser does. */
 export function decodeGif(buf: ArrayBuffer): DecodedGif {
@@ -56,14 +76,14 @@ export function decodeGif(buf: ArrayBuffer): DecodedGif {
       for (let y = Math.max(0, top); y < Math.min(H, top + height); y++) canvas.fill(0, (y * W + Math.max(0, left)) * 4, (y * W + Math.min(W, left + width)) * 4);
     } else if (before) canvas.set(before);
   }
-  return { width: W, height: H, frames };
+  return { width: W, height: H, frames, plays: gifPlays(new Uint8Array(buf)) };
 }
 
 export interface GifEncodeOptions {
   /** Palette size per frame (2–256). */
   colors?: number;
-  /** Play forever (true) or once. */
-  loop?: boolean;
+  /** Times played; 0 (default) = forever. */
+  plays?: number;
 }
 
 /**
@@ -84,7 +104,7 @@ export function encodeGif(frames: GifFrame[], width: number, height: number, o: 
     const index = applyPalette(f.rgba, palette, format);
     const ti = alpha ? palette.findIndex((c) => c[3] === 0) : -1;
     gif.writeFrame(index, width, height, {
-      palette, delay: gifDelay(f.delay), repeat: o.loop === false ? -1 : 0, dispose,
+      palette, delay: gifDelay(f.delay), repeat: !o.plays ? 0 : o.plays === 1 ? -1 : o.plays - 1, dispose,
       ...(ti >= 0 ? { transparent: true, transparentIndex: ti } : {}),
     });
     onFrame?.(i + 1);
