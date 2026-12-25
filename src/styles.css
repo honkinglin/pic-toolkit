@@ -594,3 +594,15 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .sv-code textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 .sv-code .btn { justify-self: start; }
 @media (max-width: 640px) { .sv-compare { grid-template-columns: 1fr; } }
+
+/* image pack for websites */
+.file.rp { flex-wrap: wrap; }
+.rp-out { flex-basis: 100%; display: grid; gap: 8px; margin: 0; }
+.rp-out > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rp-out > div > span { min-width: 84px; font-size: 13px; font-weight: 600; }
+.file .hint, .rp-code + .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+.rp-code + .hint { margin-top: 8px; }
+.rp-code pre { padding-top: 46px; }
+.rp-set { display: contents; }
+.panel input.text { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+.panel input.text:focus { outline: none; border-color: var(--accent); }

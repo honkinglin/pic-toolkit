@@ -16,6 +16,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | iPhone HEIC photos as input in every tool | ✅ |
 | Resizer (keep aspect ratio) | ✅ |
 | Favicon / PWA / iOS / Android icon generator (ZIP + HTML snippet + manifest) | ✅ |
+| Responsive images for websites (several widths in AVIF + WebP, `<picture>` code, ZIP) | ✅ |
 | PNG / JPG → SVG (color & B/W tracing) | ✅ |
 | SVG optimizer (SVGO): smaller SVGs, before/after preview, precision, responsive, paste code; SVG → PNG/JPG/WebP at 512–4096 px | ✅ |
 | Crop & rotate (ratios, circle crop, flip, platform sizes like Xiaohongshu, Instagram, YouTube) | ✅ |

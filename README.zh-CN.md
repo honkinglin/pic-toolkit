@@ -14,6 +14,7 @@
 - ✅ 所有工具都能直接打开 iPhone 的 HEIC 照片
 - ✅ 图片尺寸调整
 - ✅ Favicon / PWA / iOS / Android 图标一键生成（ZIP、HTML 片段、manifest）
+- ✅ 网站响应式图片（多种宽度的 AVIF + WebP、`<picture>` 代码、ZIP）
 - ✅ 位图转 SVG（彩色 / 黑白描摹）
 - ✅ SVG 压缩优化（SVGO）：对比前后、调精度、自适应尺寸、粘贴代码；SVG 转 PNG/JPG/WebP 可选 512–4096 像素
 - ✅ 裁剪与旋转（比例预设、圆形裁剪、翻转）

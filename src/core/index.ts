@@ -39,3 +39,4 @@ export * from './palette';
 export * from './base64';
 export * from './upscale';
 export * from './upscale-client';
+export * from './responsive';

@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Responsive images for websites** (`/image-pack`): one picture (or many) as several widths in AVIF and WebP, a JPG or PNG for old browsers, and the `<picture>` code to paste, with the folder, the width on the page and lazy loading to choose. Everything in one ZIP. Pictures are never enlarged.
 - **Lossless WebP** in the converter, compressor and resizer: every pixel stays the same, for screenshots, icons and logos. In our samples a screenshot, a web page and an icon came out 37–55% smaller than as PNG.
 - **Animated WebP**: GIF to WebP and WebP to GIF keep every frame, its timing and the number of repeats (also when resizing or compressing to a size limit); the GIF tool opens animated WebP files and makes or compresses to WebP; video clips can become WebP. In our samples the WebP was 66–86% smaller than the GIF. New pages `/webp-to-gif` and `/mp4-to-webp`.
 - **GIF as a target in the converter**, and a note when a still format would keep only an animation's first frame.

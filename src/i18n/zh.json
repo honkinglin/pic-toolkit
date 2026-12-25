@@ -52,6 +52,11 @@
       "short": "精确尺寸，任意格式",
       "desc": "高质量缩放，把图片调整为精确的宽高。"
     },
+    "image-pack": {
+      "name": "网站响应式图片",
+      "short": "一张图 → 全套尺寸和 HTML",
+      "desc": "把一张图变成网站用的一整套：多种宽度的 AVIF 和 WebP、给旧浏览器用的 JPG 或 PNG，以及可直接粘贴的 <picture> 代码。手机下载小图，大屏显示清晰大图。图片不会上传。"
+    },
     "svg-optimizer": {
       "name": "SVG 压缩优化",
       "short": "用 SVGO 给 SVG 瘦身",
@@ -699,7 +704,24 @@
     "cmpSame": "两张图完全相同",
     "cmpBelow": "没有超过这个程度的差别",
     "cmpIgnore": "忽略细微差别",
-    "cmpHintDiff": "不同的地方标为红色，差别越大颜色越深。把滑块调低可以看到更细微的差别。"
+    "cmpHintDiff": "不同的地方标为红色，差别越大颜色越深。把滑块调低可以看到更细微的差别。",
+    "rpWidths": "生成的宽度",
+    "rpFormats": "格式",
+    "rpFallback": "会另外生成一张 JPG（透明图为 PNG）给旧浏览器用。",
+    "rpRun": "生成图片",
+    "rpCode": "HTML 代码",
+    "rpCopyAll": "复制代码",
+    "rpPath": "网站上的文件夹",
+    "rpShown": "页面上最宽显示",
+    "rpShownHint": "图片在页面布局里最宽有多少。留空表示占满整个窗口。想在手机和高清屏上清晰，最好也生成约两倍于它的宽度。",
+    "rpLazy": "滚动到附近再加载",
+    "rpLazyHint": "页面顶部的主图请关掉它，这样显示得更快。",
+    "rpAlt": "请在 alt=\"\" 里写上图片描述，供读屏软件和搜索引擎使用；纯装饰图可以留空。",
+    "rpVisitor": "{a} → 访客只下载 {b}",
+    "rpNoUpscale": "原图宽 {w} px，不会放大。",
+    "rpStill": "这是动图，只会用第一帧。",
+    "rpBigger": "这张图的 AVIF 比 WebP 大，关掉 AVIF 下载会更小。",
+    "rpOld": "旧浏览器"
   },
   "footer": {
     "oss": "开源 · MIT"

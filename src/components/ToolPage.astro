@@ -22,6 +22,7 @@ import BeautifyTool from './BeautifyTool';
 import GifTool from './GifTool';
 import VideoGifTool from './VideoGifTool';
 import CompareTool from './CompareTool';
+import ImagePackTool from './ImagePackTool';
 import SvgTool from './SvgTool';
 import ColorTool from './ColorTool';
 import Base64Tool from './Base64Tool';
@@ -64,6 +65,7 @@ pairs.sort((x, y) => rank(x.slug) - rank(y.slug));
       : tool === 'base64' ? <Base64Tool client:load ui={d.ui} />
       : tool === 'gif' ? <GifTool client:load ui={d.ui} />
       : tool === 'video-to-gif' ? <VideoGifTool client:load ui={d.ui} />
+      : tool === 'image-pack' ? <ImagePackTool client:load ui={d.ui} />
       : tool === 'svg-optimizer' ? <SvgTool client:load ui={d.ui} />
       : tool === 'beautify' ? <BeautifyTool client:load ui={d.ui} />
       : tool === 'upscale' ? <UpscaleTool client:load ui={d.ui} />

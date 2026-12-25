@@ -52,6 +52,11 @@
       "short": "Exact size, any format",
       "desc": "Resize images to exact dimensions with high-quality scaling."
     },
+    "image-pack": {
+      "name": "Responsive Images for Websites",
+      "short": "One picture → all sizes + HTML",
+      "desc": "Turn one picture into a set for your website: several widths in AVIF and WebP, a JPG or PNG for old browsers, and the <picture> code to paste. Phones download small files, big screens get sharp ones. Nothing is uploaded."
+    },
     "svg-optimizer": {
       "name": "SVG Optimizer",
       "short": "Make SVG files smaller (SVGO)",
@@ -699,7 +704,24 @@
     "cmpSame": "The two pictures are identical",
     "cmpBelow": "No difference above this level",
     "cmpIgnore": "Ignore small differences",
-    "cmpHintDiff": "Differences are red, stronger where they are larger. Lower the slider to see the faintest ones."
+    "cmpHintDiff": "Differences are red, stronger where they are larger. Lower the slider to see the faintest ones.",
+    "rpWidths": "Widths to make",
+    "rpFormats": "Formats",
+    "rpFallback": "A JPG (PNG if transparent) is always added for old browsers.",
+    "rpRun": "Make images",
+    "rpCode": "HTML code",
+    "rpCopyAll": "Copy code",
+    "rpPath": "Folder on your site",
+    "rpShown": "Widest on the page",
+    "rpShownHint": "How wide the picture gets in your layout. Empty: the full window. For sharp pictures on phones and Retina screens, also make a width about twice this.",
+    "rpLazy": "Load when scrolled near",
+    "rpLazyHint": "Turn this off for the main picture at the top of a page, so it shows sooner.",
+    "rpAlt": "Describe the picture in alt=\"\" for screen readers and search engines. Leave it empty only for decoration.",
+    "rpVisitor": "{a} → visitors download {b}",
+    "rpNoUpscale": "This picture is {w} px wide; it is never enlarged.",
+    "rpStill": "Animated: only the first frame is used.",
+    "rpBigger": "Here AVIF is bigger than WebP. Turn AVIF off for smaller downloads.",
+    "rpOld": "Old browsers"
   },
   "footer": {
     "oss": "Open source · MIT"
