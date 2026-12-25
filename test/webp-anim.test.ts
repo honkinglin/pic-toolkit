@@ -66,6 +66,13 @@ describe('animated WebP', () => {
     expect(a.frames[1]!.blend).toBe(false);
   });
 
+  it('uses only lossless frames when asked, even if bigger', async () => {
+    const { still, calls } = fake(20, 40);
+    const a = parseAnimatedWebp(await encodeAnimatedWebp([frame(null), frame([5, 3, 2, 2])], W, H, { quality: 0.8, lossless: true }, still));
+    expect(a.frames.map((f) => String.fromCharCode(...f.data.slice(0, 4)))).toEqual(['VP8L', 'VP8L']);
+    expect(calls.every((c) => c.lossless)).toBe(true);
+  });
+
   it('keeps the lossy version when it is smaller', async () => {
     const { still } = fake(20, 40);
     const a = parseAnimatedWebp(await encodeAnimatedWebp([frame(null)], W, H, { quality: 0.8 }, still));

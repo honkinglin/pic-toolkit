@@ -572,6 +572,8 @@
     "gfBigger": "Not smaller. Try fewer colors, a smaller size or dropping frames.",
     "gfBiggerWebp": "Not smaller. Try a lower quality, a smaller size or dropping frames.",
     "animFirst": "This format can’t move: animated pictures give their first frame only. Choose WebP or GIF to keep the animation.",
+    "lossless": "Lossless (keep every pixel)",
+    "losslessHint": "Best for screenshots, icons and logos: same picture, usually smaller than PNG. Photos get much bigger than with normal quality.",
     "clHint": "Move over the image to see pixel colors; click to keep one.",
     "clCopyHint": "Click to copy",
     "clPicked": "Picked colors",

@@ -10,6 +10,7 @@ import { encode as encodeAvif } from '@jsquash/avif';
 import { optimise } from '@jsquash/oxipng';
 import resize from '@jsquash/resize';
 import { MIME, type StillFormat } from './formats';
+import { hasSoftAlpha, straightPixels } from './pixels';
 import { traceImageData, type TraceOptions } from './trace';
 import { fitToSize, targetSize } from './target';
 
@@ -24,6 +25,8 @@ export interface EncodeJob {
   format: StillFormat;
   /** 0–1 (jpeg/webp/avif). */
   quality?: number;
+  /** webp: keep every pixel exactly; `quality` is ignored. */
+  lossless?: boolean;
   width?: number;
   height?: number;
   /** CSS color used to flatten transparency; jpeg defaults to white. */
@@ -57,7 +60,7 @@ export interface TraceJob extends TraceOptions {
 }
 
 /** Encode under a byte budget: highest quality that fits, scaling down only if needed. */
-export interface FitJob extends Omit<EncodeJob, 'kind' | 'quality'> {
+export interface FitJob extends Omit<EncodeJob, 'kind' | 'quality' | 'lossless'> {
   kind: 'fit';
   maxBytes: number;
 }
@@ -103,11 +106,14 @@ export function parseColor(css: string): [number, number, number] {
   return [p[0]!, p[1]!, p[2]!];
 }
 
-async function encodePixels(img: ImageData, format: EncodeJob['format'], quality = 0.8, optimize = true): Promise<ArrayBuffer> {
+/** Without loss, `quality` is how hard the encoder tries to make the file small. */
+export const LOSSLESS_WEBP = { lossless: 1, quality: 75 };
+
+async function encodePixels(img: ImageData, format: EncodeJob['format'], quality = 0.8, optimize = true, lossless = false): Promise<ArrayBuffer> {
   const q = Math.round(quality * 100);
   switch (format) {
     case 'jpeg': return encodeJpeg(img, { quality: q });
-    case 'webp': return encodeWebp(img, { quality: q });
+    case 'webp': return encodeWebp(img, lossless ? LOSSLESS_WEBP : { quality: q });
     case 'avif': return encodeAvif(img, { quality: q, speed: 8 });
     case 'png': {
       const png = await encodePng(img);
@@ -118,10 +124,12 @@ async function encodePixels(img: ImageData, format: EncodeJob['format'], quality
 
 export async function runEncode(job: EncodeJob): Promise<JobResult> {
   let img = await decodeToImageData(job.file);
+  // Formats without loss promise the same pixels: read half-transparent ones exactly.
+  if (job.file instanceof Blob && (job.format === 'png' || (job.format === 'webp' && job.lossless)) && hasSoftAlpha(img)) img = (await straightPixels(job.file)) ?? img;
   const [w, h] = targetSize(img.width, img.height, job.width, job.height);
   if (w !== img.width || h !== img.height) img = await resize(img, { width: w, height: h, method: 'lanczos3' });
   if (job.format === 'jpeg' || job.background) flatten(img, parseColor(job.background ?? '#ffffff'));
-  const data = await encodePixels(img, job.format, job.quality, job.optimize);
+  const data = await encodePixels(img, job.format, job.quality, job.optimize, job.lossless);
   return { data, mime: MIME[job.format], width: w, height: h };
 }
 

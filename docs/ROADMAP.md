@@ -18,7 +18,7 @@
 
 ## Phase 1a – Engine ✅
 - ✅ Web Worker pool (`WorkerPool`), main thread never blocks
-- ✅ WASM codecs via `@jsquash`: MozJPEG, WebP, **AVIF output**, OxiPNG, Lanczos3 resize
+- ✅ WASM codecs via `@jsquash`: MozJPEG, WebP (lossy and lossless; half-transparent pixels read exactly through WebGL, `src/core/pixels.ts`), **AVIF output**, OxiPNG, Lanczos3 resize
 - ✅ SVG input (rasterized on main thread, then sent to workers)
 
 ## Phase 1 – MVP polish / 完善 MVP (next)

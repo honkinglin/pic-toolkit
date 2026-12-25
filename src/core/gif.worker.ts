@@ -54,7 +54,7 @@ async function encode(m: AnimationJob, onFrame: (done: number, total: number) =>
     const frames = m.frames.map((f) => scale(f, m.srcWidth, m.srcHeight, w, h));
     return m.format === 'gif'
       ? encodeGif(frames, w, h, { colors: m.colors, plays: m.plays }, (n) => onFrame(n, total))
-      : encodeAnimatedWebp(frames, w, h, { quality, plays: m.plays }, still, (n) => onFrame(n, total));
+      : encodeAnimatedWebp(frames, w, h, { quality, lossless: m.lossless && !m.maxBytes, plays: m.plays }, still, (n) => onFrame(n, total));
   };
   if (!m.maxBytes) return { bytes: await at(m.quality ?? 0.8, 1), width: m.width, height: m.height };
   const r = await fitToSize(at, m.maxBytes, { lossy: m.format === 'webp' });

@@ -131,9 +131,9 @@ const FEW_COLORS = 256;
 
 /**
  * Encode full RGBA frames. Only what changed since the last frame is stored. Frames with few colors are
- * also tried without loss, and the smaller of the two is kept. `quality` is 0–1.
+ * also tried without loss, and the smaller of the two is kept; with `lossless`, all are. `quality` is 0–1.
  */
-export async function encodeAnimatedWebp(frames: GifFrame[], width: number, height: number, o: { quality: number; plays?: number }, still: StillEncoder, onFrame?: (done: number) => void): Promise<Uint8Array<ArrayBuffer>> {
+export async function encodeAnimatedWebp(frames: GifFrame[], width: number, height: number, o: { quality: number; lossless?: boolean; plays?: number }, still: StillEncoder, onFrame?: (done: number) => void): Promise<Uint8Array<ArrayBuffer>> {
   const out: WebpFrame[] = [];
   const quality = Math.round(o.quality * 100);
   let prev: Uint8ClampedArray | undefined;
@@ -143,12 +143,12 @@ export async function encodeAnimatedWebp(frames: GifFrame[], width: number, heig
     if (!area) out[out.length - 1]!.delay += delay;
     else {
       const img = { data: cut(f.rgba, width, area), width: area.width, height: area.height };
-      let data = imageChunks(bytes(await still(img, { quality, lossless: false }))), blend = false;
-      if (fewColors(img.data)) {
+      let data = o.lossless ? undefined : imageChunks(bytes(await still(img, { quality, lossless: false }))), blend = false;
+      if (!data || fewColors(img.data)) {
         // Unchanged pixels left out (transparent, over the last frame) make long runs that cost next to nothing.
         const sparse = prev && onlyChanges(img.data, cut(prev, width, area));
         const exact = imageChunks(bytes(await still(sparse ? { ...img, data: sparse } : img, { quality: 100, lossless: true })));
-        if (exact.length <= data.length) { data = exact; blend = !!sparse; }
+        if (!data || exact.length <= data.length) { data = exact; blend = !!sparse; }
       }
       out.push({ ...area, delay, blend, clear: false, data });
     }

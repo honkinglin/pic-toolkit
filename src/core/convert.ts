@@ -9,6 +9,8 @@ import { getPool } from './pool';
 export interface ConvertOptions {
   format: OutputFormat;
   quality?: number;
+  /** WebP: keep every pixel exactly (ignores `quality`; not with `maxBytes`). */
+  lossless?: boolean;
   width?: number;
   height?: number;
   background?: string;
@@ -49,7 +51,7 @@ export async function convertFile(file: File, opts: ConvertOptions): Promise<Con
   }
   const common = { file: source, format: opts.format, width: opts.width, height: opts.height, background: opts.background, optimize: opts.optimize };
   const r = await pool.run(
-    opts.maxBytes ? { kind: 'fit', ...common, maxBytes: opts.maxBytes } : { kind: 'encode', ...common, quality: opts.quality },
+    opts.maxBytes ? { kind: 'fit', ...common, maxBytes: opts.maxBytes } : { kind: 'encode', ...common, quality: opts.quality, lossless: opts.lossless },
     { onStart: opts.onStart, signal },
   );
   return { blob: new Blob([r.data], { type: r.mime }), width: r.width, height: r.height, extension: EXTENSION[opts.format], quality: r.quality, fits: r.fits };

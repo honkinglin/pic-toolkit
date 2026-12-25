@@ -16,6 +16,8 @@ export interface AnimationJob {
   colors?: number;
   /** WebP: 0–1. */
   quality?: number;
+  /** WebP: keep every pixel exactly; ignores `quality`, not with `maxBytes`. */
+  lossless?: boolean;
   /** Times played; 0 (default) = forever. */
   plays?: number;
   /** Byte budget: best quality under it, smaller pictures if needed. Ignores `quality`. */

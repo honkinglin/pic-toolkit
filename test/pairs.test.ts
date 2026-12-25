@@ -30,6 +30,7 @@ describe('format landing pages', () => {
     const t = (slug: string) => JSON.stringify(pairCopy(PAIRS.find((p) => p.slug === slug)!, 'en'));
     expect(t('png-to-jpg')).toMatch(/become white/);
     expect(t('png-to-webp')).not.toMatch(/become white/);
+    expect(t('png-to-webp')).toMatch(/tick Lossless/);
     expect(t('gif-to-png')).toMatch(/first frame/);
     expect(t('gif-to-webp')).toMatch(/stay animated/);
     expect(t('gif-to-webp')).not.toMatch(/first frame/);

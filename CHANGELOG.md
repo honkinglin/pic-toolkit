@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Lossless WebP** in the converter, compressor and resizer: every pixel stays the same, for screenshots, icons and logos. In our samples a screenshot, a web page and an icon came out 37–55% smaller than as PNG.
 - **Animated WebP**: GIF to WebP and WebP to GIF keep every frame, its timing and the number of repeats (also when resizing or compressing to a size limit); the GIF tool opens animated WebP files and makes or compresses to WebP; video clips can become WebP. In our samples the WebP was 66–86% smaller than the GIF. New pages `/webp-to-gif` and `/mp4-to-webp`.
 - **GIF as a target in the converter**, and a note when a still format would keep only an animation's first frame.
 - **Light checks in the ID photo checklist**: a shadow on one side of the face, a face that is too dark, or parts burnt out to white. The sides are compared with each other and darkness is judged by the highlights, so skin color doesn't count.
@@ -56,6 +57,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- PNG output changed the colors of half-transparent pixels slightly; they are now kept exactly.
 - GIF to WebP kept only the first frame of an animation.
 - PNG to SVG: photos and shaded pictures came out with see-through specks and hairlines (up to 16% of the pixels in portraits). Pictures without transparency now have none, transparent ones very few; colors are closer to the original and files usually smaller.
 - Background removal: after choosing another picture, the previous cut-out was shown until the new one was ready.

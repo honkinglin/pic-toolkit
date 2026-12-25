@@ -26,7 +26,7 @@ async function convertOne(file: File, format: AnimationFormat, opts: Omit<Conver
     const work = async (): Promise<ConvertResult> => {
       const src = await worker.decode(await (await prepareSource(file, opts.svgSize)).arrayBuffer());
       const [width, height] = targetSize(src.width, src.height, opts.width, opts.height);
-      const r = await worker.encode({ frames: src.frames, srcWidth: src.width, srcHeight: src.height, width, height, format, quality: opts.quality, plays: src.plays, maxBytes: opts.maxBytes }, undefined, true);
+      const r = await worker.encode({ frames: src.frames, srcWidth: src.width, srcHeight: src.height, width, height, format, quality: opts.quality, lossless: opts.lossless, plays: src.plays, maxBytes: opts.maxBytes }, undefined, true);
       return { blob: new Blob([r.bytes], { type: `image/${format}` }), width: r.width, height: r.height, extension: format, quality: r.quality, fits: r.fits };
     };
     return await Promise.race([work(), cancelled]);

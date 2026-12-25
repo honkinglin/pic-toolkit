@@ -32,6 +32,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const preset = initial && FORMATS[mode].includes(initial) ? initial : undefined;
   const [format, setFormat] = usePersisted<OutputFormat>(preset ? undefined : `${mode}.format`, preset ?? FORMATS[mode][0]!, oneOf(FORMATS[mode]));
   const [quality, setQuality] = usePersisted(`${mode}.quality`, mode === 'compress' ? 75 : 85, numberIn(1, 100));
+  const [lossless, setLossless] = usePersisted(`${mode}.lossless`, false, (v) => (typeof v === 'boolean' ? v : undefined));
   const [width, setWidth] = usePersisted(mode === 'resize' ? 'resize.width' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
   const [height, setHeight] = usePersisted(mode === 'resize' ? 'resize.height' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
   const [svgSize, setSvgSize] = usePersisted(mode === 'convert' ? 'convert.svgSize' : undefined, 1024, oneOf(SVG_SIZES));
@@ -63,7 +64,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   // Changing settings invalidates finished results.
   useEffect(() => {
     setItems((p) => p.map((i) => (i.status === 'done' || i.status === 'error' ? { id: i.id, file: i.file, thumb: i.thumb, moving: i.moving, status: 'idle' } : i)));
-  }, [format, quality, width, height, bySize, size, unit, svgSize]);
+  }, [format, quality, lossless, width, height, bySize, size, unit, svgSize]);
 
   const add = (files: File[]) => {
     const fresh = files.map((file) => ({ id: ++seq, file, thumb: URL.createObjectURL(file), status: 'idle' as const }));
@@ -86,7 +87,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
     await Promise.all(todo.map(async (it) => {
       try {
         const r = await convertFile(it.file, {
-          format, quality: quality / 100,
+          format, quality: quality / 100, lossless: format === 'webp' && lossless,
           width: mode === 'resize' && width ? +width : undefined,
           height: mode === 'resize' && height ? +height : undefined,
           maxBytes,
@@ -121,6 +122,8 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const done = items.filter((i) => i.out);
   const cmp = items.find((i) => i.id === comparing && i.out && i.out === outUrl?.blob);
   const lossy = format === 'jpeg' || format === 'webp' || format === 'avif';
+  /** Lossless WebP: no quality to choose. */
+  const exact = format === 'webp' && lossless;
   const runLabel = mode === 'convert' ? ui.runConvert : mode === 'compress' ? ui.runCompress : ui.runResize;
 
   return (
@@ -209,10 +212,20 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
             <p className="hint">{format === 'png' ? ui.pngSizeHint : ui.sizeHint}</p>
           </div>
         ) : lossy && (
-          <div className="field">
-            <label htmlFor="q">{ui.quality}<output>{quality}</output></label>
-            <input id="q" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
-          </div>
+          <>
+            {!exact && (
+              <div className="field">
+                <label htmlFor="q">{ui.quality}<output>{quality}</output></label>
+                <input id="q" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
+              </div>
+            )}
+            {format === 'webp' && (
+              <>
+                <label className="check"><input type="checkbox" checked={lossless} onChange={(e) => setLossless(e.target.checked)} />{ui.lossless}</label>
+                {lossless && <p className="hint">{ui.losslessHint}</p>}
+              </>
+            )}
+          </>
         )}
         {mode === 'resize' && (
           <div className="field">
