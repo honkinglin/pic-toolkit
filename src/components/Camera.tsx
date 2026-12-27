@@ -3,6 +3,7 @@ import {
   AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera as CameraIcon, Check, Focus, RotateCw, ScanFace, Sun, SwitchCamera, Timer, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { detectFace, frameHint, guideFor, headFromFace, ID_LIMITS, previewCrop, type FrameHint, type IdSpec } from '@core';
+import { mayBeBlocked } from '../lib/inapp';
 import { oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
 
@@ -63,6 +64,7 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
   const paused = useRef(false);
   const done = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (error) mayBeBlocked(); }, [error]);
   // Bring the whole camera (preview + shutter) on screen; the page header pushes it down on phones.
   useEffect(() => {
     done.current = false;

@@ -1,6 +1,6 @@
 ---
 import '@fontsource-variable/geist';
-import { MonitorDown, Moon, Sun, X } from 'lucide-react';
+import { Compass, MonitorDown, Moon, Sun, X } from 'lucide-react';
 import GithubIcon from '../components/GithubIcon';
 import { getDict, href, type Locale } from '../i18n';
 import { ogAlt, ogCard, ogPath, OG_SIZE } from '../lib/og.ts';
@@ -70,6 +70,14 @@ const card = ogCard(locale, path);
           <a class="iconbtn" href={GITHUB} target="_blank" rel="noopener" aria-label={d.nav.github} title={d.nav.github}><GithubIcon size={18} /></a>
         </div>
       </div>
+      <div class="inapp" id="inapp" role="region" aria-label={d.inapp.label} hidden data-wechat={d.inapp.wechat} data-qq={d.inapp.qq} data-copied={d.inapp.copied}>
+        <div class="wrap">
+          <Compass size={20} strokeWidth={1.75} aria-hidden="true" />
+          <p><strong></strong> {d.inapp.how}</p>
+          <button class="btn sm" type="button">{d.inapp.copy}</button>
+          <button class="iconbtn" type="button" aria-label={d.pwa.dismiss} title={d.pwa.dismiss}><X size={16} strokeWidth={2} /></button>
+        </div>
+      </div>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
     <div class="sr" id="live" role="status"></div>
@@ -102,6 +110,27 @@ const card = ogCard(locale, path);
         next.focus();
         next.click();
       });
+    </script>
+    <script>
+      // Inside WeChat or QQ: suggest a real browser. Closed for this visit, until a save or the camera is tried.
+      import { copyText } from '../lib/copy';
+      import { cleanUrl, inAppBrowser, onMayBeBlocked } from '../lib/inapp';
+      const app = inAppBrowser(navigator.userAgent);
+      if (app) {
+        const bar = document.getElementById('inapp') as HTMLElement, KEY = 'pt:inapp-closed';
+        const [copy, close] = bar.querySelectorAll('button');
+        const store = (f: () => string | null | void) => { try { return f(); } catch { return null; } }; // storage may be off
+        bar.querySelector('strong')!.textContent = bar.dataset[app]!;
+        bar.hidden = !!store(() => sessionStorage.getItem(KEY));
+        const label = copy!.textContent;
+        copy!.addEventListener('click', async () => {
+          if (!(await copyText(cleanUrl(location)))) return;
+          copy!.textContent = bar.dataset.copied!;
+          setTimeout(() => { copy!.textContent = label; }, 2500);
+        });
+        close!.addEventListener('click', () => { bar.hidden = true; store(() => sessionStorage.setItem(KEY, '1')); });
+        onMayBeBlocked(() => { bar.hidden = false; });
+      }
     </script>
     <script>
       // Offline support and install (production builds only: the dev server has no sw.js).

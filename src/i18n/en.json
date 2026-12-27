@@ -11,6 +11,14 @@
     "language": "Language",
     "install": "Install app"
   },
+  "inapp": {
+    "label": "Browser note",
+    "wechat": "Saving files and the camera may not work inside WeChat.",
+    "qq": "Saving files and the camera may not work inside QQ.",
+    "how": "Tap the menu at the top right and choose “Open in browser”.",
+    "copy": "Copy link",
+    "copied": "Copied"
+  },
   "pwa": {
     "offlineReady": "Ready to work offline. AI tools too, once you've used them.",
     "updated": "A new version of PicToolkit is available.",

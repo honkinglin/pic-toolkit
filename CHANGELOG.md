@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Note inside WeChat and QQ**: their built-in browsers often can't save files or use the camera, so a bar explains how to open the page in a real browser, with a button to copy the link. Once closed it stays away for the visit, until a file is saved or the camera fails.
 - **Two sizes on one ID photo sheet**: for example 5 one-inch and 4 two-inch photos on 6-inch paper, each size framed by its own rules, with a note if the second one breaks any. Cutting guides as an outline, corner marks or none; the sheet downloads as JPG or as a PDF page of the paper's real size.
 - **Automatic shot in the ID photo camera** (off by default): once your face is lined up the countdown starts by itself, stops if you move out of place, and the photo waits for open eyes. Tap the shutter to cancel.
 - **Live hints in the ID photo camera**: one hint at a time while you line up the shot: closer or further back, left, right, up or down, look straight, head upright, only one person, too dark, too bright or a shadow on one side. The oval turns green when all is well. Runs on your device; if the face detector can't load, the camera works as before.

@@ -11,6 +11,14 @@
     "language": "语言",
     "install": "安装应用"
   },
+  "inapp": {
+    "label": "浏览器提示",
+    "wechat": "微信里可能无法保存图片或使用摄像头。",
+    "qq": "QQ 里可能无法保存图片或使用摄像头。",
+    "how": "请点右上角菜单，选择“在浏览器打开”。",
+    "copy": "复制链接",
+    "copied": "已复制"
+  },
   "pwa": {
     "offlineReady": "已可离线使用。AI 工具用过一次后也能离线使用。",
     "updated": "PicToolkit 有新版本。",
