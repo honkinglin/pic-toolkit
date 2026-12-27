@@ -73,7 +73,7 @@
 Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 sizes + custom, background colors, print layouts. Next, in order:
 
 **P1 – make it dependable / 先把可靠性做扎实**
-- 📝 Real-device camera testing: iOS Safari, Android Chrome, WeChat / QQ in-app browsers. ✅ There, a bar suggests "open in browser" and copies the link (`src/lib/inapp.ts`)
+- 📝 Real-device camera testing (the simulated camera passes in WebKit, Safari's engine): iOS Safari, Android Chrome, WeChat / QQ in-app browsers. ✅ There, a bar suggests "open in browser" and copies the link (`src/lib/inapp.ts`)
 - ✅ Every model (MODNet, BiRefNet-lite in parts) and the ONNX Runtime WASM are also served by the site (fallback when huggingface.co / cdn.jsdelivr.net are unreachable, as in mainland China); hf-mirror.com dropped (unreadable from a page)
 - ✅ File-size limit for upload forms (min/max KB): highest JPEG quality in range at the exact pixel size (`fitJpegBytes`); never pads a file to reach a minimum, says so instead. Custom sizes in pixels
 - ✅ Compliance checklist (`src/core/idcheck.ts`): head height, space above, eye line (US), centering, tilt, pose, eyes open, expression, person complete, resolution, background, with ✅/⚠️ per item. Thresholds set on six studio portraits; closed eyes not yet tried on a real photo. ✅ Straighten a tilted head (one click or slider). ✅ Light on the face (`faceLight`): one-sided shadow (over 1 stop, relative, so independent of skin color), too dark, burnt out; not yet tried on dark skin or phone photos. 📝 Glasses, shadows behind the head

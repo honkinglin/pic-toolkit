@@ -72,13 +72,27 @@ export interface JobResult {
   quality?: number; fits?: boolean;
 }
 
+/**
+ * Most pixels drawn on one canvas. Safari on iPhones leaves larger ones blank: 16.7 million up to iOS 17,
+ * 67 million since, while their cameras take 24 and 48 million.
+ */
+const CANVAS_PIXELS = 16_777_216;
+
 export async function decodeToImageData(file: JobSource): Promise<ImageData> {
   const bmp = file instanceof Blob ? await createImageBitmap(file) : file;
   try {
-    const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const { width, height } = bmp;
+    const rows = Math.min(height, Math.max(1, Math.floor(CANVAS_PIXELS / width)));
+    const ctx = new OffscreenCanvas(width, rows).getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(bmp, 0, 0);
-    return ctx.getImageData(0, 0, bmp.width, bmp.height);
+    if (rows === height) return ctx.getImageData(0, 0, width, height);
+    // Too big for one canvas: read it in strips.
+    const out = new ImageData(width, height);
+    for (let y = 0; y < height; y += rows) {
+      if (y) { ctx.clearRect(0, 0, width, rows); ctx.drawImage(bmp, 0, -y); }
+      out.data.set(ctx.getImageData(0, 0, width, Math.min(rows, height - y)).data, y * width * 4);
+    }
+    return out;
   } finally {
     bmp.close();
   }

@@ -46,8 +46,12 @@ test('auto: a picture with flat colors stays lossless, a photo goes lossy', asyn
 });
 
 test('auto: keeps an original that is already small, without its location', async ({ page }) => {
+  // Made with the site's own encoder: Safari's canvas can't write WebP.
   await openTool(page, 'compress');
-  const src = await noisy(page, 'image/webp', 0.2);
+  await upload(page, await noisy(page, 'image/png', 1));
+  await radio(page, 'WebP').click();
+  await page.locator('#q').fill('20');
+  const src = { ...await result(page), mimeType: 'image/webp' };
   await compress(page, src);
   await page.locator('#q').fill('95');
   let r = await result(page);

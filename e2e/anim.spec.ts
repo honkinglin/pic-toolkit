@@ -1,6 +1,7 @@
 // Animated GIF ⇄ WebP. Results are read back with the browser's own ImageDecoder, not the site's code.
 import type { Page } from '@playwright/test';
 import gifenc from 'gifenc';
+import { parseAnimatedWebp } from '../src/core/webp-anim';
 import { button, download, expect, fill, fixture, openTool, panelButton, radio, test, ui, upload } from './helpers';
 const { GIFEncoder } = gifenc; // CommonJS in Node
 
@@ -28,16 +29,18 @@ const read = (page: Page, buffer: Buffer, type: string) => page.evaluate(async (
     const g = new OffscreenCanvas(image.displayWidth, image.displayHeight).getContext('2d')!;
     g.drawImage(image, 0, 0);
     const at = (k: number) => [...g.getImageData(Math.round((20 + k * 15) * image.displayWidth / 120), Math.round(image.displayHeight / 2), 1, 1).data];
-    frames.push({ ms: image.duration / 1000, w: image.displayWidth, h: image.displayHeight, dot: at(i), old: i > 1 ? at(i - 2) : null });
+    frames.push({ ms: Math.round(image.duration / 1000), w: image.displayWidth, h: image.displayHeight, dot: at(i), old: i > 1 ? at(i - 2) : null });
     image.close();
   }
   return { repeats: t.repetitionCount, frames };
 }, { b64: buffer.toString('base64'), type });
 
-for (const clear of [false, true]) test(`GIF to WebP and back keeps every frame, its time, repeats${clear ? ' and transparency' : ''}`, async ({ page }) => {
+for (const clear of [false, true]) test(`GIF to WebP and back keeps every frame, its time, repeats${clear ? ' and transparency' : ''}`, async ({ page, browserName }) => {
+  // Played once and repeated twice; WebKit reports the plays where Chrome reports the repeats.
+  const repeats = browserName === 'webkit' ? 3 : 2;
   const check = (r: Awaited<ReturnType<typeof read>>) => {
     expect(r.frames.map((f) => f.ms)).toEqual([40, 80, 120, 160, 200, 240]);
-    expect(r.repeats).toBe(2);
+    expect(r.repeats).toBe(repeats);
     for (const f of r.frames) {
       expect(f.dot[0]).toBeGreaterThan(200); expect(f.dot[2]).toBeLessThan(60); expect(f.dot[3]).toBe(255);
       if (f.old) { if (clear) expect(f.old[3]).toBe(0); else expect(f.old[2]).toBeGreaterThan(180); }
@@ -49,6 +52,7 @@ for (const clear of [false, true]) test(`GIF to WebP and back keeps every frame,
   await button(page, ui.runConvert).click();
   const webp = await download(page, () => panelButton(page, ui.download).click());
   expect(webp.name).toBe('dot.webp');
+  expect(parseAnimatedWebp(webp.buffer).plays).toBe(3);
   check(await read(page, webp.buffer, 'image/webp'));
   expect(webp.buffer.length).toBeLessThan(gif.buffer.length);
 
@@ -57,6 +61,7 @@ for (const clear of [false, true]) test(`GIF to WebP and back keeps every frame,
   await button(page, ui.runConvert).click();
   const back = await download(page, () => panelButton(page, ui.download).click());
   expect(back.name).toBe('dot.gif');
+  expect(back.buffer.readUInt16LE(back.buffer.indexOf('NETSCAPE2.0') + 13)).toBe(2);
   check(await read(page, back.buffer, 'image/gif'));
 
   // Still formats say that only the first frame is used.

@@ -2,11 +2,11 @@ import { button, expect, fill, makeImage, openTool, panelButton, radio, test, ui
 
 // Everything a mouse can do, from the keyboard (painting in the object eraser excepted), and what screen readers hear.
 
-test('landmarks, headings and the skip link', async ({ page }) => {
+test('landmarks, headings and the skip link', async ({ page, browserName }) => {
   await page.goto('/');
   await expect(page.getByRole('main')).toHaveCount(1);
   await expect(page.locator('#tools').getByRole('heading', { level: 2, name: 'Image Converter' })).toBeVisible();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari's Tab skips links unless set otherwise
   await expect(page.locator('.skip')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();

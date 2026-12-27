@@ -14,17 +14,22 @@ export interface FileArg { name: string; mimeType: string; buffer: Buffer }
  * are blocked), and the tests need no network. Uncaught page errors fail the test.
  */
 export const test = base.extend<{ page: Page }>({
-  page: async ({ page, context, baseURL }, use) => {
+  page: async ({ page, context, baseURL, browserName }, use) => {
     const origin = new URL(baseURL!).origin;
     // On the context, so requests made by the service worker (pwa.spec.ts) are blocked too.
     await context.route('**/*', (route) => (route.request().url().startsWith(origin) || route.request().url().startsWith('data:') || route.request().url().startsWith('blob:') ? route.continue() : route.abort()));
     const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    // Leaving a page while its workers still load is an error in WebKit only.
+    const leaving = (m: string) => browserName === 'webkit' && (m === 'Importing a module script is canceled.' || m === '[object ErrorEvent]');
+    page.on('pageerror', (e) => { if (!leaving(e.message)) errors.push(e.message); });
     await use(page);
     expect(errors, 'uncaught errors in the page').toEqual([]);
   },
 });
 export { expect };
+
+/** Clipboard permissions, by the names each browser knows. */
+export const clipboard = (browserName: string) => (browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : ['clipboard-read']);
 
 /** Open a tool page and wait until its React island is interactive. */
 export async function openTool(page: Page, id: string) {

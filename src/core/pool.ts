@@ -29,7 +29,7 @@ export class WorkerPool {
   private listeners = new Set<() => void>();
 
   constructor(
-    size = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
+    private size = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
     private factory: WorkerFactory = defaultFactory,
   ) {
     for (let i = 0; i < size; i++) this.spawn();
@@ -47,6 +47,15 @@ export class WorkerPool {
       this.pending.delete(id);
       this.idle.push(w);
       if (p) ok ? p.resolve(res) : p.reject(new Error(error));
+      this.pump();
+    };
+    // The worker's script didn't load (offline, a new version was published, or Safari stopped it while
+    // leaving the page) or it crashed. Fail its job instead of waiting forever; the next job gets a new one.
+    w.onerror = () => {
+      w.terminate();
+      this.workers = this.workers.filter((x) => x !== w);
+      this.idle = this.idle.filter((x) => x !== w);
+      for (const [id, p] of this.pending) if (p.worker === w) { this.pending.delete(id); p.reject(new Error('Worker failed')); }
       this.pump();
     };
     this.workers.push(w);
@@ -92,7 +101,7 @@ export class WorkerPool {
     this.setEngine(format, 'loading');
     const p = this.run({ kind: 'warmup', format }).then(
       () => this.setEngine(format, 'ready'),
-      () => this.setEngine(format, 'error'),
+      () => { this.warm.delete(format); this.setEngine(format, 'error'); }, // may be tried again
     );
     this.warm.set(format, p);
     return p;
@@ -113,7 +122,9 @@ export class WorkerPool {
   }
 
   private pump() {
-    while (this.idle.length && this.queue.length) {
+    while (this.queue.length) {
+      if (!this.idle.length && this.workers.length < this.size) this.spawn(); // one had failed
+      if (!this.idle.length) return;
       const w = this.idle.pop()!;
       const next = this.queue.shift()!;
       const p = this.pending.get(next.id);

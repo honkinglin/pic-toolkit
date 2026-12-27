@@ -56,6 +56,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ### Changed
+- The browser tests also run in WebKit, Safari's engine, locally and on GitHub.
 - **Cleaner hair and edges in background removal and ID photos**: the rim of the old background's color (green, blue, white) around hair and soft edges is gone, and single strands show where there was a haze.
 - Background removal and the upscaler show their result with the new compare slider: zoom to 400%, and on phones the divider can be moved while zoomed in.
 - hf-mirror.com is no longer used as a model host: browsers outside mainland China can't read it (redirect without CORS), and every model is on the site.
@@ -63,6 +64,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- Safari and iPhones: photos over 16.7 megapixels (24 MP is the iPhone 15's default) are read in strips when converting, compressing or resizing, as iPhones up to iOS 17 leave larger canvases blank; tapping a text field no longer zooms the page in; dragging on a picture no longer selects text or opens the image menu; saved files stay available while Safari asks whether to download.
+- The watermark tool was wider than the screen on phones.
+- AI tools gave up after 5 seconds when the last server they can use was slow to answer; it now gets 20.
+- When a part of the site failed to load, converting and compressing could wait forever; the file is now marked as failed and can be tried again.
 - ID photo camera: the on-screen frame for square photos (US 2×2 in) was drawn too tall; it now has the shape of the photo.
 - PNG output changed the colors of half-transparent pixels slightly; they are now kept exactly.
 - GIF to WebP kept only the first frame of an animation.

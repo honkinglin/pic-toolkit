@@ -47,7 +47,7 @@ pnpm install
 pnpm dev     # http://localhost:4321
 pnpm test
 pnpm build
-pnpm test:e2e   # 在构建结果上逐个工具做浏览器冒烟测试（使用本机的 Chrome）
+pnpm test:e2e   # 在构建结果上逐个工具做浏览器冒烟测试（使用本机的 Chrome，以及 Safari 的内核 WebKit：先运行一次 `pnpm exec playwright install webkit`，或加 `--project=chrome` 跳过）
 ```
 
 ## 参与贡献

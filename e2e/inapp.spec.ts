@@ -1,5 +1,5 @@
 import en from '../src/i18n/en.json' with { type: 'json' };
-import { download, expect, makeImage, openTool, panelButton, test, ui, upload } from './helpers';
+import { clipboard, download, expect, makeImage, openTool, panelButton, test, ui, upload } from './helpers';
 
 const t = en.inapp;
 
@@ -12,7 +12,7 @@ test.describe('inside WeChat', () => {
   test.use({
     userAgent: 'Mozilla/5.0 (Linux; Android 14; 23013RK75C; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.0.0 Mobile Safari/537.36 XWEB/1160117 MicroMessenger/8.0.49.2600(0x28003133) WeChat/arm64 NetType/WIFI Language/zh_CN',
     viewport: { width: 390, height: 844 },
-    permissions: ['clipboard-read', 'clipboard-write'],
+    permissions: async ({ browserName }, use) => { await use(clipboard(browserName)); },
   });
 
   test('a note explains how to leave, copies the link, and returns when a file is saved', async ({ page, baseURL }) => {
@@ -38,7 +38,7 @@ test.describe('inside WeChat', () => {
   test('a camera that does not start brings the note back', async ({ page }) => {
     await page.addInitScript(() => {
       sessionStorage.setItem('pt:inapp-closed', '1');
-      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+      MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'));
     });
     await openTool(page, 'id-photo');
     await expect(page.locator('#inapp')).toBeHidden();

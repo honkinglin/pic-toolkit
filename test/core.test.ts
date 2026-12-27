@@ -303,6 +303,7 @@ describe('fitToSize', () => {
 class FakeWorker {
   static all: FakeWorker[] = [];
   onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: (() => void) | null = null;
   terminated = false;
   jobs: number[] = [];
   constructor() { FakeWorker.all.push(this); }
@@ -328,6 +329,22 @@ describe('WorkerPool cancellation', () => {
     expect(fresh.jobs).toEqual([3]); // the untouched job moved to the new worker
     fresh.finish(3);
     await expect(other).resolves.toMatchObject({ width: 1 });
+  });
+  it('a worker that fails to load fails its job only; the next job gets a new worker', async () => {
+    FakeWorker.all = [];
+    const pool = new WorkerPool(1, () => new FakeWorker() as unknown as Worker);
+    const first = pool.run(job), second = pool.run(job);
+    FakeWorker.all[0]!.onerror?.();
+    await expect(first).rejects.toThrow('Worker failed');
+    expect(FakeWorker.all[1]!.jobs).toEqual([2]);
+    FakeWorker.all[1]!.finish(2);
+    await expect(second).resolves.toMatchObject({ width: 1 });
+    // Failing while idle: nothing to report, and no endless restarts.
+    FakeWorker.all[1]!.onerror?.();
+    expect(FakeWorker.all).toHaveLength(2);
+    const third = pool.run(job);
+    FakeWorker.all[2]!.finish(3);
+    await expect(third).resolves.toMatchObject({ width: 1 });
   });
   it('rejects at once when already aborted', async () => {
     const pool = new WorkerPool(1, () => new FakeWorker() as unknown as Worker);

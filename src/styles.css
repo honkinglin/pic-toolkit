@@ -188,7 +188,7 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .foot a:hover { color: var(--ink); }
 
 @media (max-width: 860px) {
-  .work { grid-template-columns: 1fr; } .panel { position: static; order: -1; }
+  .work { grid-template-columns: minmax(0, 1fr); } .panel { position: static; order: -1; }
   .hero { padding-top: 48px; } .head h1 { font-size: 23px; }
   .bar { flex-direction: column; align-items: flex-start; }
 }
@@ -216,7 +216,7 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .stagebar .sp { flex: 1; } .stagebar .dim { font-size: 13px; color: var(--muted); }
 .iconbtn.on { background: var(--accent-soft); color: var(--accent); }
 .stagewrap { display: grid; place-items: center; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; user-select: none; touch-action: none; }
+.stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .cropbox { position: absolute; pointer-events: auto; cursor: move; border: 1.5px solid #fff; box-shadow: 0 0 0 9999px #0008, 0 0 0 1px #0006; touch-action: none; }
 /* Inside the edge: the box may fill the image, and outlines outside it would be cut off. */
@@ -241,7 +241,7 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 
 /* merge */
 .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-.thumbtile { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; cursor: grab; user-select: none; transition: border-color .12s, opacity .12s; }
+.thumbtile { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; cursor: grab; -webkit-user-select: none; user-select: none; transition: border-color .12s, opacity .12s; }
 .thumbtile.dragging { opacity: .4; }
 .thumbtile.over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .tt-img { aspect-ratio: 1; display: grid; place-items: center; touch-action: none; }
@@ -451,7 +451,7 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 @media (max-width: 520px) { .cmp .stagebar { flex-wrap: wrap; } .cmp-zoom { width: 100%; } .cmp-zoom button { flex: 1 1 0; padding: 7px 4px; white-space: nowrap; } }
 .cmp-wait, .cmp-wrap:has(> .dl) { min-height: 280px; align-content: center; }
 .cmp-wrap { position: relative; justify-items: center; grid-template-columns: minmax(0, 1fr); padding: 12px; }
-.cmp-view { position: relative; user-select: none; -webkit-user-select: none; }
+.cmp-view { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .cmp-scroll { overflow: hidden; cursor: ew-resize; touch-action: pan-y; }
 .cmp-scroll.still { cursor: default; }
 .cmp-diff { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; font-size: 14px; } .cmp-diff p { margin: 0; font-weight: 600; }
@@ -614,3 +614,6 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .rp-set { display: contents; }
 .panel input.text { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
 .panel input.text:focus { outline: none; border-color: var(--accent); }
+
+/* Safari on iPhones zooms the whole page in when a field with smaller text gets the focus. */
+@media (pointer: coarse) { input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; } }

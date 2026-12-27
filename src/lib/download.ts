@@ -7,5 +7,6 @@ export function saveBlob(blob: Blob, name: string) {
   a.download = name;
   a.click();
   mayBeBlocked();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  // Safari on iPhones first asks whether to download; the link must still work once the user has answered.
+  setTimeout(() => URL.revokeObjectURL(url), 120_000);
 }

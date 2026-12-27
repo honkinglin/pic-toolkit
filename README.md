@@ -49,9 +49,9 @@ pnpm install
 pnpm dev          # http://localhost:4321
 pnpm test         # unit tests
 pnpm build        # static site in dist/
-pnpm test:e2e     # browser smoke test of every tool, on dist/ (uses your installed Chrome)
+pnpm test:e2e     # browser smoke test of every tool, on dist/ (your installed Chrome, and WebKit = Safari's engine)
 ```
-Requires Node ≥ 20, pnpm ≥ 10 and, for `test:e2e`, Google Chrome.
+Requires Node ≥ 20, pnpm ≥ 10 and, for `test:e2e`, Google Chrome and `pnpm exec playwright install webkit` (or add `--project=chrome`).
 
 ## Project layout
 One Astro + React site (en/zh): pages and UI in `src/`, the image engine in `src/core/` (no UI, unit-tested in `test/`), docs in `docs/` – see [ARCHITECTURE](docs/ARCHITECTURE.md).

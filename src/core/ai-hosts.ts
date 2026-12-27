@@ -14,6 +14,9 @@ export const PROBE_MS = 5000;
 /** A download that receives no bytes for this long is abandoned. */
 export const STALL_MS = 20_000;
 
+/** The last host gets as long as a download: with nothing left to try, giving up early only fails on slow connections. */
+export const probeMs = (host: string, hosts: string[]) => (host === hosts[hosts.length - 1] ? STALL_MS : PROBE_MS);
+
 /** Does `url` answer within `ms`? Used to skip hosts that are blocked or down. */
 export async function reachable(url: string, ms = PROBE_MS): Promise<boolean> {
   try {
@@ -122,14 +125,15 @@ export async function fetchModelFile(path: string, hosts: string[], onProgress?:
   const errors: string[] = [];
   for (const host of hosts) {
     const url = `${host}${path}`;
-    const whole = await reachable(url);
-    if (!whole && !(await reachable(`${url}.0`))) { errors.push(`${host}: unreachable`); continue; }
+    const ms = probeMs(host, hosts);
+    const whole = await reachable(url, ms);
+    if (!whole && !(await reachable(`${url}.0`, ms))) { errors.push(`${host}: unreachable`); continue; }
     try {
       const chunks: Uint8Array[] = [];
       let loaded = 0;
       const onChunk = (n: number, total: number) => { loaded += n; onProgress?.(loaded, Math.max(size, total, loaded)); };
       if (whole) await download(url, chunks, onChunk);
-      else for (let i = 0; i === 0 || (await reachable(`${url}.${i}`)); i++) await download(`${url}.${i}`, chunks, (n) => onChunk(n, 0));
+      else for (let i = 0; i === 0 || (await reachable(`${url}.${i}`, STALL_MS)); i++) await download(`${url}.${i}`, chunks, (n) => onChunk(n, 0));
       const out = new Uint8Array(loaded);
       chunks.reduce((o, c) => (out.set(c, o), o + c.length), 0);
       if (size && out.length !== size) throw new Error(`got ${out.length} bytes, expected ${size}`);

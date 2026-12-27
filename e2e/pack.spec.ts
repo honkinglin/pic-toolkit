@@ -27,7 +27,7 @@ test('image pack: files, code, and the browser picks the right size', async ({ p
     await p.route('**/demo', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><body style="margin:0">${code}` }));
     await p.goto(`${baseURL}/demo`);
     await p.waitForFunction(() => { const i = document.querySelector('img')!; return i.complete && i.naturalWidth > 0; });
-    const r = await p.evaluate(() => { const i = document.querySelector('img')!, b = i.getBoundingClientRect(); return [i.currentSrc.split('/').pop(), b.width, b.height]; });
+    const r = await p.evaluate(() => { const i = document.querySelector('img')!, b = i.getBoundingClientRect(); return [i.currentSrc.split('/').pop(), Math.round(b.width), Math.round(b.height)]; });
     await p.close();
     return r;
   };

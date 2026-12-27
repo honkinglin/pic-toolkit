@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { AutoModel, AutoProcessor, RawImage, env, pipeline } from '@huggingface/transformers';
 import { cleanEdges } from './fringe';
-import { MATTING_MAX_SIDE, MATTING_MODELS, ProgressAggregator, STALL_MS, reachable, useOwnOrt, partsFetch, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
+import { MATTING_MAX_SIDE, MATTING_MODELS, ProgressAggregator, STALL_MS, probeMs, reachable, useOwnOrt, partsFetch, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
 
 env.allowLocalModels = false;
 
@@ -68,7 +68,7 @@ async function load(id: MattingModelId, hosts: string[], ortSelf?: OrtSelf) {
   const errors: string[] = [];
   for (const host of hosts) {
     // A quick probe first, so a blocked host costs seconds, not the full download timeout.
-    if (!(await reachable(`${host}${repo}/resolve/main/config.json`))) { errors.push(`${host}: unreachable`); continue; }
+    if (!(await reachable(`${host}${repo}/resolve/main/config.json`, probeMs(host, hosts)))) { errors.push(`${host}: unreachable`); continue; }
     try {
       loaded = await attempt(id, host, new ProgressAggregator());
       post({ type: 'ready', model: id, device: loaded.device, host });

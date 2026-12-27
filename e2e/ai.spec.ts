@@ -241,7 +241,7 @@ async function fakeCamera(page: Page) {
       g.resetTransform(); g.fillStyle = `rgba(0,0,0,${cam.shade})`; g.fillRect(0, 0, 1080, 1440);
     }, 50);
     Object.assign(window, { cam });
-    navigator.mediaDevices.getUserMedia = async () => c.captureStream(20);
+    MediaDevices.prototype.getUserMedia = async () => c.captureStream(20);
   });
   await openTool(page, 'id-photo');
   await page.getByRole('button', { name: ui.idTakePhoto }).click();
