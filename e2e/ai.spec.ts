@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
 // AI tools. The test page cannot reach Hugging Face or jsDelivr (see helpers.ts), so these also check
 // that ONNX Runtime and every model load from the site's own copies. Without WebGPU (headless, CI) the
 // models run on the CPU: slower, hence the longer timeouts.
@@ -182,6 +183,43 @@ test('ID photo check: passes a straight face, notices bad framing, background an
   }, face.buffer.toString('base64'));
   await upload(page, { ...face, name: 'side.png', buffer: Buffer.from(b64, 'base64') });
   await expect(page.locator('.id-checks li[data-check=even][data-ok=false]')).toContainText(ui.idfix_even, AI);
+});
+
+test('ID photo print sheet: two sizes on one page, cutting guides, PDF', async ({ page }) => {
+  await openTool(page, 'id-photo');
+  await upload(page, await drawnFace(page));
+  await expect(page.locator('.id-checks')).toContainText(ui.idCheckAll, AI);
+  const get = (n: number) => download(page, () => button(page, fill(ui.downloadSheet, { n })).click());
+
+  // One size, as before: 12 one-inch photos.
+  expect((await get(12)).name).toBe('id-photo-25x35mm-6in-x12.jpg');
+
+  await page.locator('#idmix').selectOption('cn-2in');
+  await expect(page.locator('.id-sheet figcaption')).toContainText(`5 × ${ui['spec.cn-1in']} + 4 × ${ui['spec.cn-2in']}`);
+  await radio(page, ui.idCutMarks).click();
+  const jpg = await get(9);
+  expect(jpg.name).toBe('id-photo-25x35mm+35x49mm-6in-x9.jpg');
+  expect(await imageInfo(page, jpg.buffer)).toMatchObject({ type: 'jpeg', width: 1800, height: 1200 });
+
+  await radio(page, 'PDF').click();
+  const pdf = await get(9);
+  expect(pdf.name).toBe('id-photo-25x35mm+35x49mm-6in-x9.pdf');
+  const doc = await PDFDocument.load(pdf.buffer);
+  expect(doc.getPage(0).getSize()).toEqual({ width: 432, height: 288 });
+
+  // Choosing the second size as the first leaves one size; sizes too big for the paper say so.
+  await page.locator('#idspec').selectOption('cn-2in');
+  await expect(page.locator('#idmix')).toHaveValue('');
+  await page.locator('#idspec').selectOption('ca-50x70');
+  await page.locator('#idmix').selectOption('us-2x2');
+  // The US size asks for a white background; the note goes once it has one.
+  await expect(page.locator('#idmix ~ .hint.bad')).toContainText(ui.idck_bg);
+  await radio(page, ui.white).click();
+  await expect(page.locator('#idmix ~ .hint.bad')).toHaveCount(0);
+  await page.locator('#idspec').selectOption('custom');
+  await page.getByRole('spinbutton', { name: ui.widthMm }).fill('90');
+  await page.getByRole('spinbutton', { name: ui.heightMm }).fill('110');
+  await expect(page.getByText(ui.idMixNoFit)).toBeVisible();
 });
 
 /** Opens the ID photo camera on a simulated front camera; `show` puts the drawn face in it, `move` moves it. */

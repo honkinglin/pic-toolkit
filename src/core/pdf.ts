@@ -74,3 +74,17 @@ export async function buildPdf(pages: PdfPage[], o: PdfOptions, title = 'Images'
   }
   return doc.save();
 }
+
+/** One JPEG filling a page of its own physical size at `dpi`, for prints that must come out true to size. */
+export async function sheetPdf(jpeg: Uint8Array, width: number, height: number, dpi: number, title: string): Promise<Uint8Array> {
+  const { PDFDocument, PrintScaling } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  doc.setTitle(title);
+  doc.setCreator('PicToolkit');
+  doc.setProducer('PicToolkit');
+  // Ask viewers not to "fit to page" by default, which would shrink the photos.
+  doc.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
+  const w = (width / dpi) * 72, h = (height / dpi) * 72;
+  doc.addPage([w, h]).drawImage(await doc.embedJpg(jpeg), { x: 0, y: 0, width: w, height: h });
+  return doc.save();
+}

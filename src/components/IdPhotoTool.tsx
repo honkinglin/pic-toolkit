@@ -3,8 +3,8 @@ import {
   AlertCircle, Camera as CameraIcon, CloudDownload, Download, Grid3x3, Lightbulb, Loader2, Minus, Plus, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal,
 } from 'lucide-react';
 import {
-  adjustCrop, checkIdPhoto, detectFace, encodeBitmap, findHead, fitJpegBytes, pxToMm, frameHead, headFromFace, ID_SPECS, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, SHEETS, specPixels, turnPoint,
-  type CropRect, type HeadBox, type IdSpec, type IdSpecId, type Pt, type SheetId,
+  adjustCrop, checkIdPhoto, cutLines, detectFace, encodeBitmap, findHead, fitJpegBytes, pxToMm, frameHead, headFromFace, ID_SPECS, layoutMixed, layoutSheet, MATTING_MODELS, Matter, mmToPx, prepareSource, setJpegDpi, sheetPdf, SHEETS, specPixels, turnPoint,
+  type CropRect, type CutStyle, type HeadBox, type IdCheckInput, type IdSpec, type IdSpecId, type Pt, type SheetId,
 } from '@core';
 import Camera from './Camera';
 import Dropzone from './Dropzone';
@@ -17,6 +17,9 @@ import type { Dict } from '../i18n';
 type Phase = 'loading' | 'working' | 'done' | 'error';
 const BGS: [string, keyof Dict['ui']][] = [['#ffffff', 'white'], ['#438edb', 'bgBlue'], ['#d9001b', 'bgRed']];
 const CUSTOM = 'custom' as const;
+/** Sizes that can share a print sheet with the chosen one (online sizes are not printed). */
+const PRINT_SPECS = ID_SPECS.filter((s) => s.group !== 'web');
+const CUTS: [CutStyle, keyof Dict['ui']][] = [['lines', 'idCutLines'], ['marks', 'idCutMarks'], ['none', 'idCutNone']];
 const MASK_W = 256; // analysis width for the matte
 const mb = (n: number) => (n / 1048576).toFixed(n > 10485760 ? 0 : 1);
 
@@ -38,7 +41,7 @@ async function jpegBytes(canvas: HTMLCanvasElement, quality: number) {
   return setJpegDpi(new Uint8Array(await blob.arrayBuffer()), 300);
 }
 const jpegBlob = (b: Uint8Array) => new Blob([b as BlobPart], { type: 'image/jpeg' });
-const toJpeg = async (canvas: HTMLCanvasElement) => jpegBlob(await jpegBytes(canvas, 0.95));
+const mmText = (s: IdSpec) => (s.widthMm === 50.8 && s.heightMm === 50.8 ? '2x2in' : `${s.widthMm}x${s.heightMm}mm`);
 const KB = 1024;
 
 const MEDIAPIPE_WASM = import.meta.env.PUBLIC_MEDIAPIPE_WASM as string;
@@ -126,6 +129,10 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [adj, setAdj] = useState({ zoom: 1, dx: 0, dy: 0 });
   const [guides, setGuides] = useState(true);
   const [sheetId, setSheetId] = usePersisted<SheetId>('idphoto.sheet', '6in', oneOf<SheetId>(['6in', 'a4']));
+  /** A second size on the same sheet ('' = none), how to show where to cut, and the file type. */
+  const [mixId, setMixId] = usePersisted<IdSpecId | ''>('idphoto.mix', '', oneOf<IdSpecId | ''>(['', ...PRINT_SPECS.map((s) => s.id)]));
+  const [cutStyle, setCutStyle] = usePersisted<CutStyle>('idphoto.cut', 'lines', oneOf<CutStyle>(['lines', 'marks', 'none']));
+  const [sheetType, setSheetType] = usePersisted<'jpg' | 'pdf'>('idphoto.sheetType', 'jpg', oneOf<'jpg' | 'pdf'>(['jpg', 'pdf']));
   const [busy, setBusy] = useState<'' | 'photo' | 'sheet'>('');
   const matter = useRef<Matter | null>(null);
   const modelReady = useRef(false);
@@ -148,19 +155,50 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const px = specPixels(spec);
   const head = useMemo(() => (cut && found ? locateHead(cut, found, angle) : null), [cut, found, angle]);
   const cuts = useMemo(() => (cut ? findCuts(cut) : []), [cut]);
-  const base = useMemo<CropRect | null>(() => {
+  /** Automatic framing for a size. */
+  const frame = (spec: IdSpec): CropRect | null => {
     if (!cut) return null;
     if (head) return frameHead(head, spec);
     // No person found: start from the largest centred crop and let the user adjust.
     const aspect = spec.widthMm / spec.heightMm;
     const width = Math.min(cut.width, cut.height * aspect), height = width / aspect;
     return { x: (cut.width - width) / 2, y: (cut.height - height) / 2, width, height };
-  }, [cut, head, spec.widthMm, spec.heightMm, spec.head, spec.top]); // eslint-disable-line
+  };
+  const base = useMemo(() => frame(spec), [cut, head, spec.widthMm, spec.heightMm, spec.head, spec.top]); // eslint-disable-line
   const rect = base && adjustCrop(base, adj.zoom, adj.dx, adj.dy);
-  const sheet = useMemo(() => {
-    const s = SHEETS[sheetId];
-    return layoutSheet(px, { width: mmToPx(s.widthMm), height: mmToPx(s.heightMm) }, mmToPx(2), mmToPx(3));
-  }, [sheetId, px.width, px.height]); // eslint-disable-line
+  // The second size, unless it is the chosen one again. It follows the same zoom and position.
+  const mix = PRINT_SPECS.find((s) => s.id === mixId && (s.widthMm !== spec.widthMm || s.heightMm !== spec.heightMm));
+  const mixPx = mix && specPixels(mix);
+  const mixBase = useMemo(() => (mix ? frame(mix) : null), [cut, head, mix]); // eslint-disable-line
+  const mixRect = mixBase && adjustCrop(mixBase, adj.zoom, adj.dx, adj.dy);
+  const { sheet, counts, mixFits } = useMemo(() => {
+    const s = SHEETS[sheetId], paper = { width: mmToPx(s.widthMm), height: mmToPx(s.heightMm) };
+    const two = mixPx && layoutMixed([px, mixPx], paper, mmToPx(2), mmToPx(3));
+    if (two) return { sheet: two, counts: two.counts, mixFits: true };
+    const one = layoutSheet(px, paper, mmToPx(2), mmToPx(3));
+    return { sheet: { ...one, slots: one.slots.map((p) => ({ ...p, photo: 0 as const })) }, counts: [one.slots.length, 0] as const, mixFits: !mixPx };
+  }, [sheetId, px.width, px.height, mixPx?.width, mixPx?.height]); // eslint-disable-line
+
+  /** The print sheet at `k` times its real pixels. */
+  const drawSheet = (c: HTMLCanvasElement, k: number) => {
+    if (!cut || !rect) return;
+    c.width = Math.round(sheet.width * k); c.height = Math.round(sheet.height * k);
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    const sizes = [px, mixPx ?? px], rects = [rect, mixRect ?? rect];
+    const photos = sizes.map((p, i) => (counts[i] ? compose(cut, angle, rects[i]!, Math.round(p.width * k), Math.round(p.height * k), bg) : null));
+    for (const s of sheet.slots) ctx.drawImage(photos[s.photo]!, Math.round(s.x * k), Math.round(s.y * k));
+    // Cutting guides go beside the photos, never over them.
+    ctx.scale(k, k);
+    ctx.strokeStyle = cutStyle === 'marks' ? '#777' : '#c8c8c8'; ctx.lineWidth = Math.max(2, 1 / k);
+    const o = cutStyle === 'lines' ? 1 : 0;
+    ctx.beginPath();
+    for (const s of sheet.slots) {
+      const p = sizes[s.photo]!;
+      for (const [x1, y1, x2, y2] of cutLines({ x: s.x - o, y: s.y - o }, { width: p.width + 2 * o, height: p.height + 2 * o }, cutStyle, mmToPx(0.9))) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+    }
+    ctx.stroke();
+  };
 
   const process = async (f: File) => {
     const t = ++token.current;
@@ -212,12 +250,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   useEffect(() => {
     const c = sheetPreview.current;
     if (!c || !cut || !rect) return;
-    const k = 360 / Math.max(sheet.width, sheet.height);
-    c.width = Math.round(sheet.width * k); c.height = Math.round(sheet.height * k);
-    const one = compose(cut, angle, rect, Math.round(px.width * k), Math.round(px.height * k), bg);
-    const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    for (const s of sheet.slots) ctx.drawImage(one, Math.round(s.x * k), Math.round(s.y * k));
+    drawSheet(c, 720 / Math.max(sheet.width, sheet.height)); // shown at half size, for sharp screens
   });
 
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -241,16 +274,19 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   };
 
   const byPx = spec.group === 'web' || (specId === CUSTOM && customUnit === 'px');
-  const sizeText = byPx ? `${px.width}x${px.height}px` : spec.widthMm === 50.8 && spec.heightMm === 50.8 ? '2x2in' : `${spec.widthMm}x${spec.heightMm}mm`;
+  const sizeText = byPx ? `${px.width}x${px.height}px` : mmText(spec);
   const name = `id-photo-${sizeText}`;
   const moved = adj.zoom !== 1 || adj.dx !== 0 || adj.dy !== 0;
   // Without a face, the chin is a guess from the silhouette: too rough to judge the photo by.
   const seen = found?.face && found.face !== 'failed' ? found.face.state : undefined;
   const face = seen && { ...seen, roll: seen.roll + angle };
   const centre = { x: (cut?.width ?? 0) / 2, y: (cut?.height ?? 0) / 2 };
-  const checks = cut && rect && head && face
-    ? checkIdPhoto({ spec, rect, head, face, cuts: cuts.map((p) => turnPoint(p, centre, angle)), outHeight: px.height, bg })
-    : null;
+  const check = (of: Pick<IdCheckInput, 'spec' | 'outHeight'>, r: CropRect | null) => (cut && r && head && face
+    ? checkIdPhoto({ ...of, rect: r, head, face, cuts: cuts.map((p) => turnPoint(p, centre, angle)), bg })
+    : null);
+  const checks = check({ spec, outHeight: px.height }, rect);
+  // The checklist is for the chosen size; name only what is wrong with the second one alone.
+  const mixIssues = mix && mixFits ? (check({ spec: mix, outHeight: mixPx!.height }, mixRect) ?? []).filter((c) => !c.ok && checks?.find((m) => m.id === c.id)?.ok !== false) : [];
   const straighten = () => seen && setAngle(Math.max(-MAX_TURN, Math.min(MAX_TURN, Math.round(-seen.roll * 2) / 2)));
   const downloadPhoto = async () => {
     if (!cut || !rect) return;
@@ -269,14 +305,11 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
     if (!cut || !rect) return;
     setBusy('sheet');
     try {
-      const one = compose(cut, angle, rect, px.width, px.height, bg);
       const c = document.createElement('canvas');
-      c.width = sheet.width; c.height = sheet.height;
-      const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = '#c8c8c8'; ctx.lineWidth = 2;
-      for (const s of sheet.slots) { ctx.drawImage(one, s.x, s.y); ctx.strokeRect(s.x - 1, s.y - 1, px.width + 2, px.height + 2); } // cut guides
-      saveBlob(await toJpeg(c), `${name}-${sheetId}-x${sheet.slots.length}.jpg`);
+      drawSheet(c, 1);
+      const file = `${name}${mix && mixFits ? `+${mmText(mix)}` : ''}-${sheetId}-x${sheet.slots.length}`;
+      const jpeg = await jpegBytes(c, 0.95);
+      saveBlob(sheetType === 'pdf' ? new Blob([await sheetPdf(jpeg, c.width, c.height, 300, file) as BlobPart], { type: 'application/pdf' }) : jpegBlob(jpeg), `${file}.${sheetType}`);
     } catch (e) { console.error(e); } finally { setBusy(''); }
   };
 
@@ -362,7 +395,10 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
               : rect && rect.height < px.height * 0.75 && <p className="engine bad"><AlertCircle size={14} />{ui.idfix_sharp}</p>}
             <figure className="id-sheet">
               <canvas ref={sheetPreview} aria-label={ui.printSheet} />
-              <figcaption>{ui.sheetCount.replace('{n}', String(sheet.slots.length))}</figcaption>
+              <figcaption>
+                {ui.sheetCount.replace('{n}', String(sheet.slots.length))}
+                {mix && mixFits && `: ${counts[0]} × ${specId === CUSTOM ? ui.custom : ui[`spec.${spec.id}` as keyof Dict['ui']]} + ${counts[1]} × ${ui[`spec.${mix.id}` as keyof Dict['ui']]}`}
+              </figcaption>
             </figure>
           </>
         )}
@@ -437,6 +473,22 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
           <div className="seg" role="radiogroup" aria-labelledby="idsheet">
             {(['6in', 'a4'] as SheetId[]).map((s) => <button key={s} type="button" role="radio" aria-checked={sheetId === s} onClick={() => setSheetId(s)}>{s === '6in' ? ui.sheet6in : 'A4'}</button>)}
           </div>
+          <label htmlFor="idmix">{ui.idMix}</label>
+          <select id="idmix" value={mix ? mix.id : ''} onChange={(e) => setMixId(e.target.value as IdSpecId | '')}>
+            <option value="">{ui.idMixNone}</option>
+            {PRINT_SPECS.filter((s) => s.widthMm !== spec.widthMm || s.heightMm !== spec.heightMm).map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}
+          </select>
+          {!mixFits && <p className="hint bad" role="status">{ui.idMixNoFit}</p>}
+          {mix && mixIssues.length > 0 && <p className="hint bad">{ui.idMixCheck.replace('{size}', ui[`spec.${mix.id}` as keyof Dict['ui']] as string).replace('{list}', mixIssues.map((c) => ui[`idck_${c.id}` as keyof Dict['ui']]).join(ui.idMixSep))}</p>}
+          <span className="lbl" id="idcut">{ui.idCut}</span>
+          <div className="seg sm" role="radiogroup" aria-labelledby="idcut">
+            {CUTS.map(([v, key]) => <button key={v} type="button" role="radio" aria-checked={cutStyle === v} onClick={() => setCutStyle(v)}>{ui[key]}</button>)}
+          </div>
+          <span className="lbl" id="idsheettype">{ui.idSheetFile}</span>
+          <div className="seg sm" role="radiogroup" aria-labelledby="idsheettype">
+            {(['jpg', 'pdf'] as const).map((t) => <button key={t} type="button" role="radio" aria-checked={sheetType === t} onClick={() => setSheetType(t)}>{t.toUpperCase()}</button>)}
+          </div>
+          <p className="hint">{ui.idPrintHint}</p>
         </div>
         <button className="btn wide" disabled={phase !== 'done' || !!busy || !sheet.slots.length} onClick={downloadSheet}>
           {busy === 'sheet' ? <Loader2 className="spin" size={18} /> : <Grid3x3 size={17} />}{ui.downloadSheet.replace('{n}', String(sheet.slots.length))}

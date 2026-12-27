@@ -229,6 +229,67 @@ export function layoutSheet(photo: { width: number; height: number }, sheet: { w
   return { width: pick.sw, height: pick.sh, cols: pick.cols, rows: pick.rows, slots };
 }
 
+type Size = { width: number; height: number };
+export interface MixedSlot { x: number; y: number; photo: 0 | 1 }
+export interface MixedLayout { width: number; height: number; slots: MixedSlot[]; counts: [number, number] }
+
+/**
+ * Two photo sizes on one sheet: rows (or columns) of the first size, then of the second, so straight cuts
+ * separate them. Of all splits and sheet orientations, the one with the most of the scarcer size wins,
+ * then the most paper used. `null` if the two don't fit together.
+ */
+export function layoutMixed(photos: [Size, Size], sheet: Size, gap: number, margin: number): MixedLayout | null {
+  let best: (MixedLayout & { score: [number, number] }) | null = null;
+  const turn = (s: Size): Size => ({ width: s.height, height: s.width });
+  /** Rows on a sheet; `flip`: everything is given mirrored at the diagonal, which makes columns. */
+  const rows = ([a, b]: [Size, Size], s: Size, flip: boolean) => {
+    const per = (p: Size) => Math.floor((s.width - 2 * margin + gap) / (p.width + gap));
+    const na = per(a), nb = per(b), space = s.height - 2 * margin + gap;
+    if (na < 1 || nb < 1) return;
+    for (let ra = 1; ; ra++) {
+      const rb = Math.floor((space - ra * (a.height + gap)) / (b.height + gap));
+      if (rb < 1) return;
+      const counts: [number, number] = [na * ra, nb * rb];
+      const score: [number, number] = [Math.min(...counts), counts[0] * a.width * a.height + counts[1] * b.width * b.height];
+      if (best && (score[0] < best.score[0] || (score[0] === best.score[0] && score[1] <= best.score[1]))) continue;
+      const slots: MixedSlot[] = [];
+      let y = Math.round((s.height - ra * (a.height + gap) - rb * (b.height + gap) + gap) / 2);
+      for (const [photo, p, n, r] of [[0, a, na, ra], [1, b, nb, rb]] as const) {
+        const x0 = Math.round((s.width - n * (p.width + gap) + gap) / 2);
+        for (let i = 0; i < r; i++, y += p.height + gap) {
+          for (let c = 0; c < n; c++) { const x = x0 + c * (p.width + gap); slots.push(flip ? { x: y, y: x, photo } : { x, y, photo }); }
+        }
+      }
+      const { width, height } = flip ? turn(s) : s;
+      best = { width, height, slots, counts, score };
+    }
+  };
+  for (const s of [sheet, turn(sheet)]) {
+    rows(photos, s, false);
+    rows([turn(photos[0]), turn(photos[1])], turn(s), true);
+  }
+  if (!best) return null;
+  const { width, height, slots, counts } = best as MixedLayout;
+  return { width, height, slots, counts };
+}
+
+export type CutStyle = 'lines' | 'marks' | 'none';
+
+/**
+ * Line segments [x1, y1, x2, y2] that show where to cut a photo out: its outline, or short marks that
+ * stand off its corners and leave the edge itself free.
+ */
+export function cutLines(s: { x: number; y: number }, p: Size, style: CutStyle, len: number): [number, number, number, number][] {
+  const { x, y } = s, r = x + p.width, b = y + p.height;
+  if (style === 'none') return [];
+  if (style === 'lines') return [[x, y, r, y], [r, y, r, b], [r, b, x, b], [x, b, x, y]];
+  const off = len * 0.25;
+  return [x, r].flatMap((cx) => [y, b].flatMap((cy): [number, number, number, number][] => {
+    const dx = cx === x ? -1 : 1, dy = cy === y ? -1 : 1;
+    return [[cx + dx * off, cy, cx + dx * len, cy], [cx, cy + dy * off, cx, cy + dy * len]];
+  }));
+}
+
 export type SheetId = '6in' | 'a4';
 export const SHEETS: Record<SheetId, { widthMm: number; heightMm: number }> = {
   '6in': { widthMm: 152.4, heightMm: 101.6 }, // 4×6 in photo paper
