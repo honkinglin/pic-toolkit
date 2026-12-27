@@ -111,3 +111,15 @@ test('MP4 to WebP: preselected, every frame', async ({ page }) => {
   const r = await read(page, f.buffer, 'image/webp');
   expect([r.frames.length, r.frames[0]!.w, r.frames[0]!.h]).toEqual([20, 320, 180]);
 });
+
+test('the compressor’s Auto format keeps the animation', async ({ page }) => {
+  await openTool(page, 'compress');
+  const src = dotGif(false, 0);
+  await upload(page, src);
+  await radio(page, ui.autoFormat).click();
+  await button(page, ui.runCompress).click();
+  const f = await download(page, () => panelButton(page, ui.download).click());
+  const r = await read(page, f.buffer, f.name.endsWith('.gif') ? 'image/gif' : 'image/webp'); // the GIF itself, if that is smaller
+  expect(r.frames).toHaveLength(6);
+  expect(f.buffer.length).toBeLessThanOrEqual(src.buffer.length);
+});

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Clock, Download, Loader2, Play, SlidersHorizontal, Square, SquareSplitHorizontal, Trash2, X, ShieldCheck } from 'lucide-react';
-import { convertFile, formatBytes, isAbort, isAnimated, makeZip, replaceExtension, sourceSize, type OutputFormat } from '@core';
+import { convertFile, convertSmallest, formatBytes, isAbort, isAnimated, makeZip, replaceExtension, sourceSize, type Choice, type OutputFormat } from '@core';
 import CompareView from './CompareView';
 import Dropzone from './Dropzone';
 import { useAnnounce } from '../lib/announce';
@@ -10,13 +10,15 @@ import { saveBlob } from '../lib/download';
 import type { Dict } from '../i18n';
 
 type Mode = 'convert' | 'compress' | 'resize';
-interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string; q?: number; missed?: boolean; /** A GIF or WebP with several frames. */ moving?: boolean }
+interface Item { id: number; file: File; thumb: string; status: 'idle' | 'queued' | 'busy' | 'done' | 'error'; out?: Blob; outName?: string; dims?: string; q?: number; missed?: boolean; /** Auto format: what was picked. */ choice?: Choice; /** A GIF or WebP with several frames. */ moving?: boolean }
+/** `auto`: try several, keep the best (compressor). */
+type Target = OutputFormat | 'auto';
 type Unit = 'KB' | 'MB';
 const SIZE_PRESETS: [number, Unit][] = [[100, 'KB'], [200, 'KB'], [500, 'KB'], [1, 'MB']];
 
-const FORMATS: Record<Mode, OutputFormat[]> = {
+const FORMATS: Record<Mode, Target[]> = {
   convert: ['png', 'jpeg', 'webp', 'avif', 'gif', 'ico'],
-  compress: ['webp', 'avif', 'jpeg', 'png'],
+  compress: ['auto', 'webp', 'avif', 'jpeg', 'png'],
   resize: ['png', 'jpeg', 'webp', 'avif'],
 };
 /** Longer side SVGs are drawn at, in the converter. */
@@ -30,7 +32,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const [items, setItems] = useState<Item[]>([]);
   // Settings are remembered per tool; a format page's preselected target wins over the remembered one.
   const preset = initial && FORMATS[mode].includes(initial) ? initial : undefined;
-  const [format, setFormat] = usePersisted<OutputFormat>(preset ? undefined : `${mode}.format`, preset ?? FORMATS[mode][0]!, oneOf(FORMATS[mode]));
+  const [format, setFormat] = usePersisted<Target>(preset ? undefined : `${mode}.format`, preset ?? (mode === 'compress' ? 'webp' : FORMATS[mode][0]!), oneOf(FORMATS[mode]));
   const [quality, setQuality] = usePersisted(`${mode}.quality`, mode === 'compress' ? 75 : 85, numberIn(1, 100));
   const [lossless, setLossless] = usePersisted(`${mode}.lossless`, false, (v) => (typeof v === 'boolean' ? v : undefined));
   const [width, setWidth] = usePersisted(mode === 'resize' ? 'resize.width' : undefined, '', (v) => (typeof v === 'string' ? v : undefined));
@@ -43,7 +45,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
   const abort = useRef<AbortController | null>(null);
   const [progress, setProgress] = useState({ total: 0, finished: 0 });
   useAnnounce(busy, ui.processing, items.some((i) => i.status === 'error') ? ui.srErrors : items.some((i) => i.out) ? ui.srDone : '');
-  const engine = useEngine(format);
+  const engine = useEngine(format === 'auto' ? 'webp' : format);
   /** The finished file shown against its original. */
   const [comparing, setComparing] = useState<number | null>(null);
   const shown = items.find((i) => i.id === comparing)?.out;
@@ -57,7 +59,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
 
   // Preset from /convert?to=webp
   useEffect(() => {
-    const to = new URLSearchParams(location.search).get('to') as OutputFormat | null;
+    const to = new URLSearchParams(location.search).get('to') as Target | null;
     if (to && FORMATS[mode].includes(to)) setFormat(to);
   }, [mode]);
 
@@ -86,6 +88,14 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
     todo.forEach((it) => patch(it.id, { status: 'queued' }));
     await Promise.all(todo.map(async (it) => {
       try {
+        if (format === 'auto') {
+          const r = await convertSmallest(it.file, { quality: quality / 100, maxBytes, signal: ac.signal, onStart: () => patch(it.id, { status: 'busy' }) });
+          patch(it.id, {
+            status: 'done', out: r.blob, outName: r.choice === 'original' ? it.file.name : replaceExtension(it.file.name, r.extension), dims: `${r.width}×${r.height}`,
+            choice: r.choice, q: maxBytes && r.quality !== undefined && r.choice !== 'lossless' ? Math.round(r.quality * 100) : undefined, missed: r.fits === false,
+          });
+          return;
+        }
         const r = await convertFile(it.file, {
           format, quality: quality / 100, lossless: format === 'webp' && lossless,
           width: mode === 'resize' && width ? +width : undefined,
@@ -121,7 +131,8 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
 
   const done = items.filter((i) => i.out);
   const cmp = items.find((i) => i.id === comparing && i.out && i.out === outUrl?.blob);
-  const lossy = format === 'jpeg' || format === 'webp' || format === 'avif';
+  const picked: Record<Choice, string> = { original: ui.autoKept, lossless: ui.autoLossless, webp: 'WebP', avif: 'AVIF' };
+  const lossy = format === 'auto' || format === 'jpeg' || format === 'webp' || format === 'avif';
   /** Lossless WebP: no quality to choose. */
   const exact = format === 'webp' && lossless;
   const runLabel = mode === 'convert' ? ui.runConvert : mode === 'compress' ? ui.runCompress : ui.runResize;
@@ -143,6 +154,7 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
                     {it.out ? <><span>{formatBytes(before)}</span>→<b>{formatBytes(it.out.size)}</b>
                       <span className={`badge${delta > 0 ? ' up' : ''}`}>{delta > 0 ? '+' : ''}{delta}%</span>{it.dims && <span>{it.dims}</span>}
                       {it.q !== undefined && <span>{ui.qualityUsed.replace('{q}', String(it.q))}</span>}
+                      {it.choice && <span>{picked[it.choice]}</span>}
                       {it.missed && <span className="bad">{ui.notReached}</span>}</>
                       : it.status === 'error' ? <span className="bad">{ui.failed}</span>
                       : <span>{formatBytes(before)}</span>}
@@ -170,11 +182,12 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
           <span className="lbl" id="fmt">{ui.format}</span>
           <div className="seg" role="radiogroup" aria-labelledby="fmt">
             {FORMATS[mode].map((f) => (
-              <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}>{LABEL[f]}</button>
+              <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}>{f === 'auto' ? ui.autoFormat : LABEL[f]}</button>
             ))}
           </div>
           {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
-          {format !== 'webp' && format !== 'gif' && items.some((i) => i.moving) && <p className="hint">{ui.animFirst}</p>}
+          {format === 'auto' && <p className="hint">{ui.autoHint}</p>}
+          {format !== 'auto' && format !== 'webp' && format !== 'gif' && items.some((i) => i.moving) && <p className="hint">{ui.animFirst}</p>}
           {engine === 'error' && <p className="engine bad"><AlertCircle size={14} />{ui.engineError}</p>}
         </div>
         {mode === 'convert' && format !== 'ico' && items.some((i) => isSvg(i.file)) && (

@@ -10,7 +10,7 @@
 
 ## 已有工具
 - ✅ 图片格式转换（PNG / JPG / WebP / AVIF / ICO）
-- ✅ 图片压缩（按质量，或压到指定大小，如 200 KB 以内）
+- ✅ 图片压缩（按质量，或压到指定大小，如 200 KB 以内；可自动选最合适的格式）
 - ✅ 所有工具都能直接打开 iPhone 的 HEIC 照片
 - ✅ 图片尺寸调整
 - ✅ Favicon / PWA / iOS / Android 图标一键生成（ZIP、HTML 片段、manifest）

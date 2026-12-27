@@ -12,7 +12,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Tool | Status |
 |---|---|
 | Format converter (PNG / JPG / WebP / AVIF / ICO) | ✅ |
-| Compressor (quality slider or target file size, e.g. under 200 KB) | ✅ |
+| Compressor (quality slider or target file size, e.g. under 200 KB; can pick the best format itself) | ✅ |
 | iPhone HEIC photos as input in every tool | ✅ |
 | Resizer (keep aspect ratio) | ✅ |
 | Favicon / PWA / iOS / Android icon generator (ZIP + HTML snippet + manifest) | ✅ |
