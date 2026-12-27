@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera as CameraIcon, Check, RotateCw, ScanFace, Sun, SwitchCamera, Timer, Users, X, ZoomIn, ZoomOut,
+  AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera as CameraIcon, Check, Focus, RotateCw, ScanFace, Sun, SwitchCamera, Timer, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { detectFace, frameHint, guideFor, headFromFace, previewCrop, type FrameHint, type IdSpec } from '@core';
+import { detectFace, frameHint, guideFor, headFromFace, ID_LIMITS, previewCrop, type FrameHint, type IdSpec } from '@core';
+import { oneOf, usePersisted } from '../lib/usePersisted';
 import type { Dict } from '../i18n';
 
 interface Props {
@@ -28,8 +29,20 @@ const HINTS: Record<FrameHint, [typeof X, keyof Dict['ui']]> = {
 };
 /** Height of the frame the hints are worked out on, px. */
 const LOOK_H = 640;
+/** Automatic shot: how long all must be well before it starts, ms. */
+const HOLD = 700;
+/** Frames tried until one has open eyes; the last is kept anyway (the check after shooting tells). */
+const EYE_TRIES = 6;
 
-/** Live camera preview with a framing guide and hints, optional 3-second timer, front/back switch. */
+/** The part of the picture the preview shows, small, for the face detector. */
+function lookAt(from: CanvasImageSource, w: number, h: number, to = document.createElement('canvas')) {
+  const r = previewCrop(w, h);
+  if (to.height !== LOOK_H) { to.height = LOOK_H; to.width = LOOK_H * 0.75; }
+  to.getContext('2d', { willReadFrequently: true })!.drawImage(from, r.x, r.y, r.width, r.height, 0, 0, to.width, to.height);
+  return to;
+}
+
+/** Live camera preview with a framing guide and hints, optional 3-second timer, automatic shot, front/back switch. */
 export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCapture, onClose }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
@@ -39,12 +52,23 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
   const [count, setCount] = useState<number | null>(null);
   const [multi, setMulti] = useState(false);
   const [hint, setHint] = useState<FrameHint | null>(null);
+  const [auto, setAuto] = usePersisted<boolean>('idphoto.autoShot', false, oneOf<boolean>([true, false]));
+  /** False when the face detector can't load: no hints, so no automatic shot either. */
+  const [seeing, setSeeing] = useState(true);
   const countdown = useRef<number>(0);
+  /** The automatic shot under way (0: none); a new number makes an older one stop. */
+  const autoRun = useRef(0);
+  const runs = useRef(0);
+  /** The user stopped the automatic shot: wait until they have moved before starting again. */
+  const paused = useRef(false);
+  const done = useRef(false);
   const root = useRef<HTMLDivElement>(null);
   // Bring the whole camera (preview + shutter) on screen; the page header pushes it down on phones.
   useEffect(() => {
+    done.current = false;
     root.current?.focus({ preventScroll: true });
     root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return () => { done.current = true; };
   }, []);
 
   useEffect(() => {
@@ -69,7 +93,7 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
         if (!live) return;
         setError(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'denied' : e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? 'none' : 'other');
       });
-    return () => { live = false; stream?.getTracks().forEach((t) => t.stop()); clearInterval(countdown.current); };
+    return () => { live = false; stream?.getTracks().forEach((t) => t.stop()); clearInterval(countdown.current); countdown.current = 0; setCount(null); };
   }, [facing]);
 
   // Hints: look at a small copy of the preview a few times a second. The detector runs on this thread, so
@@ -82,15 +106,15 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
     let live = true, wait = 0, shown: FrameHint | undefined, seen: FrameHint | undefined;
     const g = guideFor({ widthMm, heightMm, head, top });
     const small = document.createElement('canvas');
-    small.height = LOOK_H; small.width = LOOK_H * 0.75;
-    const ctx = small.getContext('2d', { willReadFrequently: true })!;
+    setSeeing(true);
     const look = async () => {
       const v = video.current;
       if (!live) return;
       let took = 0;
+      if (document.hidden) { shown = seen = undefined; setHint(null); }
       if (v?.videoWidth && !document.hidden) {
         const r = previewCrop(v.videoWidth, v.videoHeight);
-        ctx.drawImage(v, r.x, r.y, r.width, r.height, 0, 0, small.width, small.height);
+        lookAt(v, v.videoWidth, v.videoHeight, small);
         const t = performance.now();
         const found = await detectFace(small, faceWasm, faceModel);
         took = performance.now() - t;
@@ -107,31 +131,60 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
       }
       wait = window.setTimeout(run, Math.min(1500, Math.max(200, took * 3)));
     };
-    const run = () => void look().catch((e) => { console.warn('Live hints unavailable', e); if (live) setHint(null); });
+    const run = () => void look().catch((e) => { console.warn('Live hints unavailable', e); if (live) { setHint(null); setSeeing(false); } });
     run();
     return () => { live = false; clearTimeout(wait); setHint(null); };
   }, [ready, facing, widthMm, heightMm, head, top, outHeight, faceWasm, faceModel]);
 
-  const shoot = async () => {
+  const shoot = async (run = 0) => {
     const v = video.current;
     if (!v || !v.videoWidth) return;
-    const c = new OffscreenCanvas(v.videoWidth, v.videoHeight);
-    c.getContext('2d')!.drawImage(v, 0, 0); // un-mirrored: the photo shows the person as others see them
+    const c = new OffscreenCanvas(v.videoWidth, v.videoHeight), g = c.getContext('2d')!;
+    for (let i = 1; ; i++) {
+      g.drawImage(v, 0, 0); // un-mirrored: the photo shows the person as others see them
+      if (!run || i >= EYE_TRIES) break;
+      // Automatic: not in the middle of a blink.
+      const found = await detectFace(lookAt(c, c.width, c.height), faceWasm, faceModel).catch(() => null);
+      if (autoRun.current !== run || done.current) return;
+      if (!found?.state.look || found.state.look.blink < ID_LIMITS.blink) break;
+      await new Promise((r) => setTimeout(r, 150));
+      if (autoRun.current !== run || done.current) return;
+    }
+    if (done.current) return;
+    done.current = true; // one photo only, should the shutter and the automatic shot meet
     const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
     onCapture(new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' }));
   };
 
-  const press = () => {
-    if (count !== null) { clearInterval(countdown.current); setCount(null); return; } // tap again to cancel
-    if (!timer) return void shoot();
+  const stop = () => { clearInterval(countdown.current); countdown.current = 0; setCount(null); };
+  /** Take the photo, after the countdown if it is on. */
+  const start = (run = 0) => {
+    if (!timer) return void shoot(run);
     let n = 3;
     setCount(n);
     countdown.current = window.setInterval(() => {
       n -= 1;
       if (n > 0) setCount(n);
-      else { clearInterval(countdown.current); setCount(null); void shoot(); }
+      else { stop(); void shoot(run); }
     }, 1000);
   };
+  const press = () => {
+    if (count !== null) { stop(); if (autoRun.current) { autoRun.current = 0; paused.current = true; } return; } // tap again to cancel
+    autoRun.current = 0;
+    start();
+  };
+
+  // Automatic shot: starts once all has been well for a moment, stops when it no longer is.
+  useEffect(() => {
+    if (hint !== 'ok') paused.current = false;
+    if (!auto || !ready || hint !== 'ok') return;
+    const t = window.setTimeout(() => {
+      if (countdown.current || paused.current) return; // counting down already, or stopped by the user
+      autoRun.current = ++runs.current;
+      start(autoRun.current);
+    }, HOLD);
+    return () => { clearTimeout(t); if (autoRun.current) { autoRun.current = 0; stop(); } };
+  }, [auto, ready, hint, timer]);
 
   const [HintIcon, hintKey] = HINTS[hint ?? 'none'];
   const msg = error && { denied: ui.camDenied, none: ui.camNone, insecure: ui.camInsecure, other: ui.camOther }[error];
@@ -156,7 +209,7 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
           </svg>
         )}
         <div className="cam-live" role="status">
-          {ready && hint && <span key={hint} data-hint={hint}><HintIcon size={18} aria-hidden />{ui[hintKey] as string}</span>}
+          {ready && hint && <span key={hint} data-hint={hint}><HintIcon size={18} aria-hidden />{hint === 'ok' && auto ? ui.camHold : (ui[hintKey] as string)}</span>}
         </div>
         {count !== null && <div className="cam-count" aria-live="assertive">{count}</div>}
         {msg && <div className="cam-err" role="alert"><AlertCircle size={26} /><p>{msg}</p></div>}
@@ -164,7 +217,10 @@ export default function Camera({ ui, spec, outHeight, faceWasm, faceModel, onCap
       </div>
       {ready && <p className="cam-hint">{ui.camHint}</p>}
       <div className="cam-bar">
-        <button type="button" className={`btn ghost sm${timer ? ' on' : ''}`} aria-pressed={timer} onClick={() => setTimer((t) => !t)}><Timer size={16} />{ui.camTimer}</button>
+        <div className="cam-modes">
+          <button type="button" className={`btn ghost sm${timer ? ' on' : ''}`} aria-pressed={timer} onClick={() => setTimer((t) => !t)}><Timer size={16} />{ui.camTimer}</button>
+          <button type="button" className={`btn ghost sm${auto && seeing ? ' on' : ''}`} aria-pressed={auto && seeing} disabled={!seeing} title={ui.camAutoHint} onClick={() => { paused.current = false; setAuto(!auto); }}><Focus size={16} />{ui.camAuto}</button>
+        </div>
         <button type="button" className="cam-shutter" disabled={!ready} onClick={press} aria-label={count !== null ? ui.cancel : ui.camCapture}>
           <CameraIcon size={24} />
         </button>
