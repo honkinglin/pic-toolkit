@@ -184,6 +184,46 @@ test('ID photo check: passes a straight face, notices bad framing, background an
   await expect(page.locator('.id-checks li[data-check=even][data-ok=false]')).toContainText(ui.idfix_even, AI);
 });
 
+test('ID photo camera: hints follow the face, then the photo is taken and checked', async ({ page }) => {
+  // A simulated front camera showing the drawn face; `cam` moves it.
+  await page.addInitScript(() => {
+    const cam = { x: 0, y: 0, size: 1, tilt: 0, shade: 0, img: null as ImageBitmap | null };
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1440; const g = c.getContext('2d')!;
+    setInterval(() => {
+      g.resetTransform(); g.fillStyle = '#b9c4d0'; g.fillRect(0, 0, 1080, 1440);
+      if (cam.img) {
+        g.translate(540 + cam.x * 1080, 640 + cam.y * 1440); g.rotate((cam.tilt * Math.PI) / 180); g.scale(cam.size * 1.2, cam.size * 1.2);
+        g.drawImage(cam.img, -450, -533);
+      }
+      g.resetTransform(); g.fillStyle = `rgba(0,0,0,${cam.shade})`; g.fillRect(0, 0, 1080, 1440);
+    }, 50);
+    Object.assign(window, { cam });
+    navigator.mediaDevices.getUserMedia = async () => c.captureStream(20);
+  });
+  await openTool(page, 'id-photo');
+  const move = (v: Record<string, number>) => page.evaluate((v) => { Object.assign((window as any).cam, { x: 0, y: 0, size: 1, tilt: 0, shade: 0 }, v); }, v);
+  const hint = page.locator('.cam-live');
+  await page.getByRole('button', { name: ui.idTakePhoto }).click();
+  await expect(hint).toHaveText(ui.camNoFace, AI);
+
+  const face = await drawnFace(page);
+  await page.evaluate(async (b64) => { (window as any).cam.img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()); }, face.buffer.toString('base64'));
+  await expect(hint).toHaveText(ui.camGood);
+  for (const [v, text] of [
+    [{ size: 0.6 }, ui.camCloser], [{ size: 1.5 }, ui.camBack],
+    // The preview is mirrored: a face on the left of the camera picture is on the right of the screen.
+    [{ x: -0.16 }, ui.camLeft], [{ x: 0.16 }, ui.camRight], [{ y: 0.12 }, ui.camUp], [{ y: -0.12 }, ui.camDown],
+    [{ tilt: 10 }, ui.camTilt], [{ shade: 0.8 }, ui.camDark], [{}, ui.camGood],
+  ] as const) {
+    await move(v);
+    await expect(hint, JSON.stringify(v)).toHaveText(text);
+  }
+
+  await button(page, ui.camTimer).click(); // off
+  await button(page, ui.camCapture).click();
+  await expect(page.locator('.id-checks')).toContainText(ui.idCheckAll, AI);
+});
+
 test('background removal leaves no rim of the old background', async ({ page }) => {
   await openTool(page, 'bgremove');
   await upload(page, await drawnFace(page, 0, '#2fae4e'));

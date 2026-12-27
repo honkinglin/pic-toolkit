@@ -18,6 +18,7 @@ export * from './pdf-render';
 export * from './idphoto';
 export * from './idcheck';
 export * from './face';
+export * from './framing';
 export * from './metadata';
 export * from './redact';
 export * from './grid';

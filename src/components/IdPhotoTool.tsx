@@ -294,7 +294,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
     </select>
   );
 
-  if (camera) return <Camera ui={ui} aspect={spec.widthMm / spec.heightMm} head={spec.head} top={spec.top} onCapture={take} onClose={() => setCamera(false)} />;
+  if (camera) return <Camera ui={ui} spec={spec} outHeight={px.height} faceWasm={MEDIAPIPE_WASM} faceModel={FACE_MODEL} onCapture={take} onClose={() => setCamera(false)} />;
 
   if (!source) {
     return (

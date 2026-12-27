@@ -384,6 +384,10 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .cam-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cam-view video.mirror { transform: scaleX(-1); }
 .cam-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cam-live { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; justify-content: center; pointer-events: none; }
+.cam-live span { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 20px; background: #000b; color: #fff; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.cam-live svg { flex: none; }
+.cam-live [data-hint=ok] { background: #0f7b57; }
 .cam-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; color: #fff; text-shadow: 0 2px 16px #0008; pointer-events: none; }
 .cam-err { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 28px; text-align: center; color: #e8ebf5; }
 .cam-err p { margin: 0; max-width: 34ch; line-height: 1.6; }
