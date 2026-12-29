@@ -23,7 +23,7 @@ export const MODEL_FILES = [
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_det_infer.onnx', sha256: 'd2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9' },
   { repo: 'SWHL/RapidOCR', commit: '1cfba2e90fc938db55889873735088de210cc173', file: 'PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx', sha256: '48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b' },
   // MI-GAN 512 Places2, "pipeline v2" export (MIT, Picsart AI Research), object eraser. 26.8 MiB: served in parts.
-  { repo: 'andraniksargsyan/migan', commit: '406830d0fa60666da0071c342ad2fbc8f30c5c64', file: 'migan_pipeline_v2.onnx', sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b', parts: true },
+  { repo: 'andraniksargsyan/migan', commit: '1538c135034b8cfe7a8472f34d09c8a5a45b17a7', file: 'migan_pipeline_v2.onnx', sha256: '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b', parts: true },
   // Swin2SR (Apache-2.0, Conde et al.; ONNX by Xenova), AI upscaling. Lightweight ×2 (fidelity) and
   // real-world ×4 (BSRGAN degradations, PSNR-trained). The ×4 file is 50.3 MiB: served in parts.
   { repo: 'Xenova/swin2SR-lightweight-x2-64', commit: '92a21aca5713f20faf9a87590cdfbdce2e34112c', file: 'onnx/model.onnx', sha256: 'c2abbfe0cc8e685b5e11964970f8ebe3d24072e904fd5545a30ac31ec1e110db' },
@@ -54,7 +54,9 @@ export async function fetchModels(dir = CACHE_DIR, log = console) {
     if (existsSync(dest) && sha(readFileSync(dest)) === m.sha256) continue;
     const url = `https://huggingface.co/${m.repo}/resolve/${m.commit}/${m.file}`;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+      let res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+      // The commit is gone when an author rewrites the history (MI-GAN, 2026-12). The latest file will do: the checksum decides.
+      if (res.status === 404) res = await fetch(url.replace(m.commit, 'main'), { signal: AbortSignal.timeout(120_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = Buffer.from(await res.arrayBuffer());
       if (sha(buf) !== m.sha256) throw new Error('checksum mismatch');

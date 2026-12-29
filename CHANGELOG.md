@@ -67,6 +67,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Safari and iPhones: photos over 16.7 megapixels (24 MP is the iPhone 15's default) are read in strips when converting, compressing or resizing, as iPhones up to iOS 17 leave larger canvases blank; tapping a text field no longer zooms the page in; dragging on a picture no longer selects text or opens the image menu; saved files stay available while Safari asks whether to download.
 - The watermark tool was wider than the screen on phones.
 - AI tools gave up after 5 seconds when the last server they can use was slow to answer; it now gets 20.
+- Object eraser: the site's own copy of the model was missing from new builds after its author rewrote the repository's history, so the tool failed where Hugging Face is unreachable. A build now falls back to the latest file with the same checksum.
 - When a part of the site failed to load, converting and compressing could wait forever; the file is now marked as failed and can be tried again.
 - ID photo camera: the on-screen frame for square photos (US 2×2 in) was drawn too tall; it now has the shape of the photo.
 - PNG output changed the colors of half-transparent pixels slightly; they are now kept exactly.
