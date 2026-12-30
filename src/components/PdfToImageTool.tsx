@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download, FileText, KeyRound, Loader2, RefreshCw, ShieldCheck, SlidersHorizontal, Square } from 'lucide-react';
 import {
-  encodeBitmap, isAbort, makeZip, openPdf, pageFileStem, pageRenderScale, parsePageRange, PdfError,
+  canvasLimit, encodeBitmap, isAbort, makeZip, openPdf, pageFileStem, pageRenderScale, parsePageRange, PdfError,
   type OpenedPdf, type PdfPageSize,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -42,6 +42,12 @@ function Thumb({ pdf, page, label }: { pdf: OpenedPdf; page: number; label: stri
   }, [pdf, page, label]);
   return <div className="pg-sheet" ref={host} style={{ aspectRatio: `1 / ${ratio}` }}><Loader2 className="spin" size={16} /></div>;
 }
+
+/** What this device can draw on one canvas, up to the usual cap. */
+const maxPixels = (s: { width: number; height: number }, dpi: number) => {
+  const { width, height } = pageRenderScale(s, dpi);
+  return Math.min(40_000_000, canvasLimit(width * height));
+};
 
 export default function PdfToImageTool({ ui }: { ui: Dict['ui'] }) {
   const [file, setFile] = useState<File | null>(null);
@@ -85,12 +91,12 @@ export default function PdfToImageTool({ ui }: { ui: Dict['ui'] }) {
   const pages = pdf?.pages ?? 0;
   const toggle = (n: number) => setSelected((s) => { const x = new Set(s); x.has(n) ? x.delete(n) : x.add(n); return x; });
   const chosen = useMemo(() => [...selected].sort((a, b) => a - b), [selected]);
-  const est = first ? pageRenderScale(first, dpi) : null;
+  const est = first ? pageRenderScale(first, dpi, undefined, maxPixels(first, dpi)) : null;
 
   /** Renders a page on the main thread and hands its pixels to a worker; resolves once encoded. */
   const startPage = async (n: number, signal: AbortSignal) => {
     const size = await pdf!.size(n);
-    const canvas = await pdf!.render(n, pageRenderScale(size, dpi).scale, signal);
+    const canvas = await pdf!.render(n, pageRenderScale(size, dpi, undefined, maxPixels(size, dpi)).scale, signal);
     const bitmap = await createImageBitmap(canvas);
     canvas.width = canvas.height = 0; // free the backing store now, big pages add up
     const name = `${pageFileStem(file!.name, n, pages)}.${EXT[fmt]}`;

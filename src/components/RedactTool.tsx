@@ -245,6 +245,7 @@ export default function RedactTool({ ui }: { ui: Dict['ui'] }) {
             <input id="rq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
           </div>
         )}
+        {W * H < img.width * img.height && <p className="engine">{ui.scaledDown}</p>}
         <button className="btn primary wide" disabled={busy || !regions.length} onClick={() => void exportIt()}>
           {busy ? <><Loader2 className="spin" size={18} />{ui.exporting}</> : <><Download size={17} />{ui.download}</>}
         </button>

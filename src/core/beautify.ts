@@ -78,8 +78,8 @@ export function beautifyLayout(w: number, h: number, o: BeautifyOptions): Beauti
   return { width: W, height: H, window: { x, y, ...win }, image: { x, y: y + bar, w, h }, bar, unit, radius };
 }
 
-/** Scale that keeps the output inside what browsers can draw (Safari: 16.7 MP). */
-export const beautifyScale = (l: BeautifyLayout) => limitScale(l.width, l.height, 16384, 16_777_216);
+/** Scale that keeps the output inside what browsers can draw (Safari: 16.7 MP; a little less, so rounded sides stay inside). */
+export const beautifyScale = (l: BeautifyLayout) => limitScale(l.width, l.height, 16384, 16_600_000);
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 

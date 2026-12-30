@@ -641,3 +641,39 @@ describe('arrow keys on a box', () => {
     }
   });
 });
+
+import { canvasScale, limitFinder, SAFE_PIXELS } from '../src/core/canvas-limit';
+
+describe('canvas limit', () => {
+  it('tries nothing for pictures every device can draw', () => {
+    const limit = limitFinder(() => { throw new Error('tried'); });
+    expect(limit(SAFE_PIXELS)).toBe(SAFE_PIXELS);
+  });
+  it('stays at the safe size where larger canvases are blank, and tries once', () => {
+    const tried: number[] = [];
+    const limit = limitFinder((side) => { tried.push(side); return false; });
+    expect(limit(24_470_208)).toBe(SAFE_PIXELS);
+    expect(limit(48_771_072)).toBe(SAFE_PIXELS);
+    expect(tried).toEqual([5000]);
+  });
+  it('goes no further than needed, up to the device limit', () => {
+    const tried: number[] = [];
+    const limit = limitFinder((side) => { tried.push(side); return side <= 8192; }); // iOS 18
+    expect(limit(24_470_208)).toBe(25_000_000);
+    expect(tried).toEqual([5000]);
+    expect(limit(100_000_000)).toBe(8192 * 8192);
+    expect(limit(150_000_000)).toBe(8192 * 8192);
+    expect(tried).toEqual([5000, 7072, 8192, 10_000]);
+  });
+  it('sets no limit where every size works', () => {
+    expect(limitFinder(() => true)(150_000_000)).toBe(Infinity);
+  });
+  it('keeps rounded sizes inside the limit, long strips too', () => {
+    for (const [w, h] of [[4284, 5712], [8064, 6048], [800, 60_000]] as const) {
+      const k = canvasScale(w, h, SAFE_PIXELS), px = Math.round(w * k) * Math.round(h * k);
+      expect(px).toBeLessThanOrEqual(SAFE_PIXELS);
+      expect(px).toBeGreaterThan(SAFE_PIXELS * 0.98);
+    }
+    expect(canvasScale(4000, 3000, SAFE_PIXELS)).toBe(1);
+  });
+});

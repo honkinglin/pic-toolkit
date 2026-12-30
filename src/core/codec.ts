@@ -9,6 +9,7 @@ import { encode as encodeWebp } from '@jsquash/webp';
 import { encode as encodeAvif } from '@jsquash/avif';
 import { optimise } from '@jsquash/oxipng';
 import resize from '@jsquash/resize';
+import { SAFE_PIXELS } from './canvas-limit';
 import { MIME, type StillFormat } from './formats';
 import { hasSoftAlpha, straightPixels } from './pixels';
 import { traceImageData, type TraceOptions } from './trace';
@@ -72,17 +73,11 @@ export interface JobResult {
   quality?: number; fits?: boolean;
 }
 
-/**
- * Most pixels drawn on one canvas. Safari on iPhones leaves larger ones blank: 16.7 million up to iOS 17,
- * 67 million since, while their cameras take 24 and 48 million.
- */
-const CANVAS_PIXELS = 16_777_216;
-
 export async function decodeToImageData(file: JobSource): Promise<ImageData> {
   const bmp = file instanceof Blob ? await createImageBitmap(file) : file;
   try {
     const { width, height } = bmp;
-    const rows = Math.min(height, Math.max(1, Math.floor(CANVAS_PIXELS / width)));
+    const rows = Math.min(height, Math.max(1, Math.floor(SAFE_PIXELS / width)));
     const ctx = new OffscreenCanvas(width, rows).getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(bmp, 0, 0);
     if (rows === height) return ctx.getImageData(0, 0, width, height);

@@ -1,4 +1,5 @@
 export * from './formats';
+export * from './canvas-limit';
 export * from './image';
 export * from './ico';
 export * from './icons';

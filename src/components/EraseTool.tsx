@@ -256,6 +256,7 @@ export default function EraseTool({ ui }: { ui: Dict['ui'] }) {
             <input id="eq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
           </div>
         )}
+        {W * H < img.width * img.height && <p className="engine">{ui.scaledDown}</p>}
         <button className="btn primary wide" disabled={busy || !edits || phase === 'working'} onClick={() => void exportIt()}>
           {busy ? <><Loader2 className="spin" size={18} />{ui.exporting}</> : <><Download size={17} />{ui.download}</>}
         </button>

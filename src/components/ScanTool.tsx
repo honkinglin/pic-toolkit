@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize, RotateCcw, RotateCw, ScanLine, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import {
-  buildPdf, detectDocument, encodeBitmap, enhanceScan, insetQuad, loadImage, makeZip, moveItem, pageSize, replaceExtension, rotate, toGray, warpQuad,
+  buildPdf, canvasScale, detectDocument, encodeBitmap, enhanceScan, insetQuad, loadImage, makeZip, moveItem, pageSize, replaceExtension, rotate, toGray, warpQuad,
   type LoadedImage, type PdfPage, type Pixels, type Quad, type Rotation, type ScanFilter, type ScanShape,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -19,7 +19,7 @@ const SMALL = 1200; // working copy for previews
 const LOUPE = 112;
 
 function pixelsOf(img: LoadedImage, maxSide: number): { px: Pixels; k: number } {
-  const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const k = Math.min(1, maxSide / Math.max(img.width, img.height), maxSide > SMALL ? canvasScale(img.width, img.height) : 1);
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
@@ -157,8 +157,8 @@ export default function ScanTool({ ui }: { ui: Dict['ui'] }) {
       const rendered: { blob: Blob; w: number; h: number; png: boolean }[] = [];
       for (const p of pages) {
         await new Promise((r) => setTimeout(r)); // let the progress paint
-        const { px } = pixelsOf(p.img, Math.max(p.img.width, p.img.height));
-        const c = render(px, 1, p.quad, p.rot, filter, shape, 3200);
+        const { px, k } = pixelsOf(p.img, Math.max(p.img.width, p.img.height));
+        const c = render(px, k, p.quad, p.rot, filter, shape, 3200);
         const png = out === 'png' || (out === 'pdf' && filter === 'bw'); // B&W stays crisp and small as PNG
         const blob = await encodeBitmap(await createImageBitmap(c), { format: png ? 'png' : 'jpeg', quality: 0.85 });
         rendered.push({ blob, w: c.width, h: c.height, png });

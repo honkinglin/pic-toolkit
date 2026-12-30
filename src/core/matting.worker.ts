@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { AutoModel, AutoProcessor, RawImage, env, pipeline } from '@huggingface/transformers';
+import { fitsCanvas } from './canvas-limit';
 import { cleanEdges } from './fringe';
 import { MATTING_MAX_SIDE, MATTING_MODELS, ProgressAggregator, STALL_MS, probeMs, reachable, useOwnOrt, partsFetch, type MattingModelId, type OrtSelf, type WorkerIn, type WorkerOut } from './matting-shared';
 
@@ -87,12 +88,26 @@ async function toPng(img: RawImage): Promise<Blob> {
   return canvas.convertToBlob({ type: 'image/png' });
 }
 
+/** The photo at the size the model gets, at most. */
+async function read(file: Blob): Promise<RawImage> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, MATTING_MAX_SIDE / Math.max(bmp.width, bmp.height));
+  if (!fitsCanvas(bmp.width, bmp.height)) { // too big to read at its own size: draw it smaller
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    return new RawImage(g.getImageData(0, 0, w, h).data, w, h, 4);
+  }
+  bmp.close();
+  const img = await RawImage.fromBlob(file);
+  return k < 1 ? img.resize(Math.round(img.width * k), Math.round(img.height * k)) : img;
+}
+
 async function run(id: number, file: Blob) {
   if (!loaded) throw new Error('Model not loaded');
-  let img = await RawImage.fromBlob(file);
-  const k = Math.min(1, MATTING_MAX_SIDE / Math.max(img.width, img.height));
-  if (k < 1) img = await img.resize(Math.round(img.width * k), Math.round(img.height * k));
-  const out = await loaded.run(img);
+  const out = await loaded.run(await read(file));
   post({ type: 'result', id, blob: await toPng(out) });
 }
 

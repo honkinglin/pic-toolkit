@@ -1,3 +1,5 @@
+import { canvasScale } from './canvas-limit';
+
 /** Pure layout maths for the image-merge tool. No DOM. */
 export interface Size { w: number; h: number }
 export type MergeLayout = 'vertical' | 'horizontal' | 'grid';
@@ -77,7 +79,8 @@ export function computeLayout(sizes: Size[], o: MergeOptions): MergeLayoutResult
     width = cols * cellW + (cols - 1) * gap + 2 * pad;
     height = rows * cellH + (rows - 1) * gap + 2 * pad;
   }
-  return { width, height, placements, limitScale: limitScale(width, height) };
+  const k = limitScale(width, height);
+  return { width, height, placements, limitScale: k * canvasScale(width * k, height * k) };
 }
 
 /** Move an item inside a list (used by drag-to-reorder). */

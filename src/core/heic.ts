@@ -1,3 +1,6 @@
+import { fitsCanvas } from './canvas-limit';
+import { getPool } from './pool';
+
 /**
  * HEIC/HEIF (iPhone photos). Safari decodes them natively; elsewhere libheif (LGPL-3.0, loaded on
  * demand as its own file) runs in a dedicated worker. Inputs are normalised to high-quality JPEG
@@ -50,6 +53,10 @@ function decodeInWorker(file: Blob, quality: number): Promise<Blob> {
 export async function heicToJpeg(file: Blob, quality = 0.95): Promise<Blob> {
   try {
     const bmp = await createImageBitmap(file); // Safari 17+
+    if (!fitsCanvas(bmp.width, bmp.height)) { // our own encoder reads it in strips
+      const r = await getPool().run({ kind: 'encode', file: bmp, format: 'jpeg', quality });
+      return new Blob([r.data], { type: r.mime });
+    }
     const c = new OffscreenCanvas(bmp.width, bmp.height);
     c.getContext('2d')!.drawImage(bmp, 0, 0);
     bmp.close();

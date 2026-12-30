@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Download, FlipHorizontal2, FlipVertical2, Loader2, RotateCcw, RotateCw, ShieldCheck, SlidersHorizontal, Undo2 } from 'lucide-react';
 import {
-  convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, nudgeRect, orientToCanvas, orientedSize, replaceExtension, rotate, SOCIAL_SIZES,
+  convertFile, cropToCanvas, dragRect, fitAspectRect, fullRect, IDENTITY, loadImage, normalizeRect, nudgeRect, orientToCanvas, replaceExtension, rotate, SOCIAL_SIZES,
   type Handle, type LoadedImage, type Orientation, type OutputFormat, type Rect, type SocialId,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -126,7 +126,6 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
 
   const pct = (v: number, total: number) => `${(v / total) * 100}%`;
   const lossy = format !== 'png';
-  const [ow, oh] = orientedSize(img.width, img.height, orient.rotation);
   const tools: [string, typeof RotateCcw, () => void, boolean?][] = [
     [ui.rotateLeft, RotateCcw, () => setOrient((o) => ({ ...o, rotation: rotate(o.rotation, -90) }))],
     [ui.rotateRight, RotateCw, () => setOrient((o) => ({ ...o, rotation: rotate(o.rotation, 90) }))],
@@ -142,7 +141,7 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
             <button key={label} type="button" className={`iconbtn${on ? ' on' : ''}`} title={label} aria-label={label} aria-pressed={on} onClick={fn}><Icon size={18} /></button>
           ))}
           <span className="sp" />
-          <span className="dim">{ow}×{oh}</span>
+          <span className="dim">{W}×{H}</span>
         </div>
         <div className="stagewrap checker">
           <div className="stage">
@@ -208,6 +207,7 @@ export default function CropTool({ ui }: { ui: Dict['ui'] }) {
             <input id="cq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
           </div>
         )}
+        {W * H < img.width * img.height && <p className="engine">{ui.scaledDown}</p>}
         <button className="btn primary wide" disabled={busy || !rect} onClick={exportIt}>
           {busy ? <><Loader2 className="spin" size={18} />{ui.exporting}</> : <><Download size={17} />{ui.download}</>}
         </button>

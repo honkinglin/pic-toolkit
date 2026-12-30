@@ -211,6 +211,7 @@ export default function GridTool({ ui }: { ui: Dict['ui'] }) {
             <input id="gq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
           </div>
         )}
+        {W * H < img.width * img.height && <p className="engine">{ui.scaledDown}</p>}
         {!tiles ? (
           <button className="btn primary wide" disabled={busy || !cells.length} onClick={() => void cut()}>
             {busy ? <><Loader2 className="spin" size={18} />{ui.processing}</> : <><Scissors size={17} />{ui.gdCut.replace('{n}', String(cells.length))}</>}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bold, Download, Square, Grid3x3, Image as ImageIcon, Loader2, ShieldCheck, SlidersHorizontal, Sun, Trash2, Type, X } from 'lucide-react';
 import {
-  ANCHORS, convertFile, DEFAULT_WATERMARK, isAbort, loadImage, makeZip, renderWatermark, replaceExtension,
+  ANCHORS, canvasScale, convertFile, DEFAULT_WATERMARK, isAbort, loadImage, makeZip, renderWatermark, replaceExtension,
   type Anchor, type LoadedImage, type OutputFormat, type WatermarkSpec,
 } from '@core';
 import Dropzone from './Dropzone';
@@ -70,7 +70,7 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
 
   const exportOne = async (it: Item, signal: AbortSignal) => {
     signal.throwIfAborted();
-    const c = renderWatermark(it.img, spec, logo?.img ?? null, 1);
+    const c = renderWatermark(it.img, spec, logo?.img ?? null, canvasScale(it.img.width, it.img.height));
     const png = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('export'))), 'image/png'));
     const format = fmt === 'original' ? originalFormat(it.file) : fmt;
     if (format === 'png') return { blob: png, name: replaceExtension(it.file.name, 'watermarked.png') };
@@ -190,6 +190,7 @@ export default function WatermarkTool({ ui }: { ui: Dict['ui'] }) {
             <input id="wq" type="range" min={1} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
           </div>
         )}
+        {items.some((i) => canvasScale(i.img.width, i.img.height) < 1) && <p className="engine">{ui.scaledDown}</p>}
         {busy ? (
           <div className="runrow">
             <button className="btn primary wide" disabled><Loader2 className="spin" size={18} />{ui.exporting} {progress!.done}/{progress!.total}</button>

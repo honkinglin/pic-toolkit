@@ -1,3 +1,4 @@
+import { canvasScale } from './canvas-limit';
 import { heicToJpeg, isHeic } from './heic';
 
 export interface LoadedImage {
@@ -90,9 +91,14 @@ export async function prepareSource(file: Blob & { name?: string }, svgSize = 10
 
 import { orientedSize, type Orientation, type Rect } from './transform';
 
-/** Draw the image rotated by multiples of 90° and flipped (flips apply to the rotated result). */
+/**
+ * Draw the image rotated by multiples of 90° and flipped (flips apply to the rotated result).
+ * Smaller than the image where the device can't draw one canvas of its size.
+ */
 export function orientToCanvas(img: LoadedImage, o: Orientation): HTMLCanvasElement {
-  const [w, h] = orientedSize(img.width, img.height, o.rotation);
+  const k = canvasScale(img.width, img.height);
+  const iw = Math.max(1, Math.round(img.width * k)), ih = Math.max(1, Math.round(img.height * k));
+  const [w, h] = orientedSize(iw, ih, o.rotation);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -102,7 +108,7 @@ export function orientToCanvas(img: LoadedImage, o: Orientation): HTMLCanvasElem
   ctx.translate(w / 2, h / 2);
   ctx.scale(o.flipH ? -1 : 1, o.flipV ? -1 : 1);
   ctx.rotate((o.rotation * Math.PI) / 180);
-  ctx.drawImage(img.source, -img.width / 2, -img.height / 2, img.width, img.height);
+  ctx.drawImage(img.source, -iw / 2, -ih / 2, iw, ih);
   return canvas;
 }
 
