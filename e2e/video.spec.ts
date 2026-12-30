@@ -1,8 +1,9 @@
 // Video → GIF: an MP4 (H.264) and a browser recording (WebM without a duration) become GIFs.
 import { decompressFrames, parseGIF } from 'gifuct-js';
-import { button, download, expect, fill, fixture, openTool, panelButton, radio, test, ui, upload } from './helpers';
+import { button, download, expect, fill, fixture, linuxWebkit, openTool, panelButton, radio, test, ui, upload } from './helpers';
 
-test('video to GIF: an MP4 clip, trimmed, at a set frame rate, size and speed', async ({ page }) => {
+test('video to GIF: an MP4 clip, trimmed, at a set frame rate, size and speed', async ({ page, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'the picture stays on one frame when seeking');
   await openTool(page, 'video-to-gif');
   await upload(page, fixture('clip.mp4', 'video/mp4')); // 2 s, 320×180
   await expect(page.getByText(fill(ui.vgLength, { s: '2.0', f: 'GIF' }))).toBeVisible();
@@ -29,7 +30,8 @@ test('video to GIF: an MP4 clip, trimmed, at a set frame rate, size and speed', 
   await expect(page.getByText(fill(ui.gfInfo, { w: 240, h: 135, n: 7, s: '0.7' }))).toBeVisible();
 });
 
-test("video to GIF: a WebM recorded in the browser (no stored duration), and a file it can't play", async ({ page }) => {
+test("video to GIF: a WebM recorded in the browser (no stored duration), and a file it can't play", async ({ page, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'no MediaRecorder');
   await openTool(page, 'video-to-gif');
   const webm = await page.evaluate(async () => {
     const c = document.createElement('canvas');

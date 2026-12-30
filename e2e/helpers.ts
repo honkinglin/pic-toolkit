@@ -28,6 +28,12 @@ export const test = base.extend<{ page: Page }>({
 });
 export { expect };
 
+/**
+ * WebKit on Linux (GitHub) has its own video, clipboard and graphics code, not Safari's. Tests that need those
+ * run in WebKit on a Mac only: `test.skip(linuxWebkit(browserName), 'what is missing')`.
+ */
+export const linuxWebkit = (browserName: string) => browserName === 'webkit' && process.platform === 'linux';
+
 /** Clipboard permissions, by the names each browser knows. */
 export const clipboard = (browserName: string) => (browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : ['clipboard-read']);
 

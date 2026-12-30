@@ -1,5 +1,5 @@
 // Getting images in (paste, the paste button) and settings that stay between visits.
-import { clipboard, expect, makeImage, openTool, radio, test, ui, upload, type FileArg } from './helpers';
+import { clipboard, expect, linuxWebkit, makeImage, openTool, radio, test, ui, upload, type FileArg } from './helpers';
 import type { Page } from '@playwright/test';
 
 const files = (page: Page) => page.locator('ul.files > li');
@@ -21,6 +21,7 @@ test('Ctrl+V adds the pasted image once, also while a second drop zone is shown'
 });
 
 test('the paste button reads an image from the clipboard', async ({ page, context, baseURL, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'images do not survive the clipboard');
   await context.grantPermissions(clipboard(browserName), { origin: baseURL });
   await openTool(page, 'compress');
   const pasteButton = page.locator('.drop').getByRole('button', { name: /V/ });

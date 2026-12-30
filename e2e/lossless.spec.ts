@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { button, download, expect, fixture, openTool, panelButton, radio, test, ui, upload } from './helpers';
+import { button, download, expect, fixture, linuxWebkit, openTool, panelButton, radio, test, ui, upload } from './helpers';
 
 const W = 256, H = 64;
 /** Every alpha from 0 to 255 over changing colors, as exact PNG bytes (a canvas would already alter them). */
@@ -32,7 +32,8 @@ async function pixels(file: Buffer, type: 'png' | 'webp') {
 /** Biggest difference in any visible pixel. */
 const worst = (a: Buffer, b: Buffer) => { let m = a.length === b.length ? 0 : 999; for (let i = 0; i < a.length; i++) if (a[i | 3]) m = Math.max(m, Math.abs(a[i]! - b[i]!)); return m; };
 
-test('lossless WebP and PNG keep every pixel, half-transparent ones included', async ({ page }) => {
+test('lossless WebP and PNG keep every pixel, half-transparent ones included', async ({ page, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'faint colors are lost when reading the picture');
   const { px, file } = softPng();
   await openTool(page, 'png-to-webp');
   expect(worst(px, await pixels(file.buffer, 'png'))).toBe(0); // the reader itself is exact
