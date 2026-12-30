@@ -30,16 +30,17 @@ jobs:
         run: |
           big=$(find dist -type f -size +25M)
           if [ -n "$big" ]; then echo "Too large: $big"; exit 1; fi
-  # The same browser tests in Safari's engine. On macOS, where it is closest to the real Safari.
+  # The same browser tests in Safari's engine. On Linux: macOS runners are closer to the real Safari, but the
+  # job was twice cancelled after 15 minutes in the queue for one.
   safari:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install webkit
+      - run: pnpm exec playwright install --with-deps webkit
       - run: pnpm build
       - run: pnpm test:e2e --project=webkit
       - if: failure()
