@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 // AI tools. The test page cannot reach Hugging Face or jsDelivr (see helpers.ts), so these also check
 // that ONNX Runtime and every model load from the site's own copies. Without WebGPU (headless, CI) the
 // models run on the CPU: slower, hence the longer timeouts.
-import { button, download, expect, fill, imageInfo, makeImage, openTool, panelButton, radio, test, ui, upload } from './helpers';
+import { button, download, expect, fill, imageInfo, linuxWebkit, makeImage, openTool, panelButton, radio, test, ui, upload } from './helpers';
 
 test.describe.configure({ timeout: 240_000 });
 const AI = { timeout: 180_000 };
@@ -253,7 +253,8 @@ async function fakeCamera(page: Page) {
   };
 }
 
-test('ID photo camera: hints follow the face, then the photo is taken and checked', async ({ page }) => {
+test('ID photo camera: hints follow the face, then the photo is taken and checked', async ({ page, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'the camera picture often stays on one frame');
   const { hint, move, show } = await fakeCamera(page);
   await expect(hint).toHaveText(ui.camNoFace, AI);
   await show();
@@ -273,7 +274,8 @@ test('ID photo camera: hints follow the face, then the photo is taken and checke
   await expect(page.locator('.id-checks')).toContainText(ui.idCheckAll, AI);
 });
 
-test('ID photo camera: automatic shot waits for the face, stops when it moves or on a tap', async ({ page }) => {
+test('ID photo camera: automatic shot waits for the face, stops when it moves or on a tap', async ({ page, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'the camera picture often stays on one frame');
   const { hint, move, show } = await fakeCamera(page);
   const count = page.locator('.cam-count'), auto = button(page, ui.camAuto);
   await expect(auto).toHaveAttribute('aria-pressed', 'false'); // off unless asked for
