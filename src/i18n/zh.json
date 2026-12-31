@@ -110,6 +110,11 @@
       "short": "长图、横排或宫格",
       "desc": "把多张图片拼成长图、横排或宫格。拖拽排序，设置间距和背景后导出。"
     },
+    "long-screenshot": {
+      "name": "长截图拼接",
+      "short": "自动去重叠，拼成长图",
+      "desc": "把多张截图拼成一张长图：自动找出并去掉重叠部分，重复的顶栏和底栏只留一份，顺序乱了也能排好。还能拼电影字幕。图片不会上传。"
+    },
     "watermark": {
       "name": "添加水印",
       "short": "文字或 Logo，批量处理",
@@ -792,7 +797,28 @@
     "anHint_step": "点一下放下一个序号。删掉一个，后面的会自动重新编号。",
     "anTall": "图片较长：选“选择”工具后，上下滑动可以滚动。",
     "anKeys": "第 {i} 个标注：{kind}。方向键移动，Shift 加方向键改大小，Delete 删除。",
-    "anKeysText": "回车修改文字。"
+    "anKeysText": "回车修改文字。",
+    "lsMode": "拼接方式",
+    "lsOverlap": "滚动截图",
+    "lsSubtitle": "电影字幕",
+    "lsMore": "再加下一张截图。相邻两张要有一小部分内容相同。",
+    "lsMoreSub": "再加同一部电影的下一张截图。",
+    "lsWorking": "正在找重叠部分…",
+    "lsSeams": "接缝",
+    "lsSeam": "第 {a} 张接第 {b} 张",
+    "lsRemoved": "去掉 {n} 像素",
+    "lsNone": "没找到重叠",
+    "lsManual": "已手动调整",
+    "lsNoneHint": "有的图片之间没找到相同内容，已直接上下相接。请检查顺序，或手动调整接缝。",
+    "lsSorted": "已按内容自动调整图片顺序。",
+    "lsUpper": "第 {n} 张到这里结束",
+    "lsLower": "第 {n} 张从这里开始",
+    "lsLess": "{label}：减 1 像素",
+    "lsMorePx": "{label}：加 1 像素",
+    "lsAuto": "恢复自动",
+    "lsMarks": "在预览里显示接缝",
+    "lsStrip": "字幕高度",
+    "lsBelow": "底部裁掉"
   },
   "footer": {
     "oss": "开源 · MIT"

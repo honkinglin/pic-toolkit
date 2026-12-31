@@ -111,6 +111,15 @@ test('blur & redact', async ({ page }) => {
   await expectWhole(page, (await download(page, () => panelButton(page, ui.download).click())).buffer);
 });
 
+test('long screenshot: the same picture twice is kept once', async ({ page }) => {
+  await openTool(page, 'long-screenshot');
+  const photo = await bigPhoto(page);
+  await upload(page, [photo, { ...photo, name: 'b.jpg' }]);
+  await expect(page.locator('.ls-joints > li')).toContainText('removed');
+  await radio(page, 'JPG').click();
+  await expectWhole(page, (await download(page, () => panelButton(page, ui.download).click())).buffer);
+});
+
 test('annotate', async ({ page }) => {
   await openTool(page, 'annotate');
   await upload(page, await bigPhoto(page));

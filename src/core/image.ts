@@ -213,3 +213,43 @@ export function renderWatermark(img: LoadedImage, spec: WatermarkSpec, logo: Loa
   ctx.globalAlpha = 1;
   return canvas;
 }
+
+import { ProfileBuilder, type Part, type RowProfile } from './stitch';
+
+/** A picture's row profile at `width`, read in strips: long screenshots don't fit one canvas on every phone. */
+export function profileImage(img: LoadedImage, width: number): RowProfile {
+  const height = Math.max(1, Math.round((img.height * width) / img.width));
+  const strip = Math.min(1024, height);
+  const c = document.createElement('canvas');
+  c.width = width; c.height = strip;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) throw new Error('Canvas 2D not available');
+  const b = new ProfileBuilder(width, height);
+  for (let y = 0; y < height; y += strip) {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, width, strip);
+    g.drawImage(img.source, 0, -y, width, height);
+    b.add(g.getImageData(0, 0, width, Math.min(strip, height - y)).data, y);
+  }
+  c.width = c.height = 0;
+  return b.done();
+}
+
+/** Draw the parts below each other, all pictures scaled to `width`; `scale` shrinks the whole (canvas limits). */
+export function renderParts(images: LoadedImage[], parts: Part[], width: number, scale: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  const total = parts.reduce((s, p) => s + p.bottom - p.top, 0);
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(total * scale));
+  const g = canvas.getContext('2d');
+  if (!g) throw new Error('Canvas 2D not available');
+  g.imageSmoothingQuality = 'high';
+  let y = 0;
+  parts.forEach((p, i) => {
+    const img = images[i]!, h = p.bottom - p.top;
+    if (h <= 0) return;
+    const k = img.width / width, y0 = Math.round(y * scale), y1 = Math.round((y + h) * scale);
+    g.drawImage(img.source, 0, p.top * k, img.width, h * k, 0, y0, canvas.width, y1 - y0);
+    y += h;
+  });
+  return canvas;
+}

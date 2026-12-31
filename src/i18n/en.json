@@ -110,6 +110,11 @@
       "short": "Long image, row or grid",
       "desc": "Stitch images into a long image, a row or a grid. Reorder by dragging, set spacing and background, then export."
     },
+    "long-screenshot": {
+      "name": "Stitch Screenshots",
+      "short": "One long screenshot, no repeats",
+      "desc": "Turn several screenshots into one long picture. Overlaps are found and removed, bars that repeat are kept once, and the order is sorted out for you. Film subtitles too. Nothing is uploaded."
+    },
     "watermark": {
       "name": "Watermark",
       "short": "Text or logo, in bulk",
@@ -792,7 +797,28 @@
     "anHint_step": "Click to place the next number. Deleting one renumbers the rest.",
     "anTall": "Long image: choose Select, then swipe to scroll it.",
     "anKeys": "Mark {i}: {kind}. Arrow keys move it, Shift + arrow keys change its size, Delete removes it.",
-    "anKeysText": "Enter edits the text."
+    "anKeysText": "Enter edits the text.",
+    "lsMode": "Join as",
+    "lsOverlap": "Scrolling page",
+    "lsSubtitle": "Film subtitles",
+    "lsMore": "Add the next screenshot. Let each one show a little of the one before.",
+    "lsMoreSub": "Add the next still from the same film.",
+    "lsWorking": "Looking for overlaps…",
+    "lsSeams": "Joints",
+    "lsSeam": "Joint {a} to {b}",
+    "lsRemoved": "{n} px removed",
+    "lsNone": "No overlap found",
+    "lsManual": "Set by hand",
+    "lsNoneHint": "Some pictures have no part in common. They are placed one below the other. Check the order, or set the joint by hand.",
+    "lsSorted": "The order was changed so that the pictures continue each other.",
+    "lsUpper": "Picture {n} ends at",
+    "lsLower": "Picture {n} starts at",
+    "lsLess": "{label}: 1 px less",
+    "lsMorePx": "{label}: 1 px more",
+    "lsAuto": "Back to automatic",
+    "lsMarks": "Show joints in the preview",
+    "lsStrip": "Subtitle height",
+    "lsBelow": "Cut off below"
   },
   "footer": {
     "oss": "Open source · MIT"

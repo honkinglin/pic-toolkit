@@ -643,3 +643,26 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 
 /* Safari on iPhones zooms the whole page in when a field with smaller text gets the focus. */
 @media (pointer: coarse) { input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; } }
+
+/* long screenshot */
+.ls-stage { position: relative; padding: 0; }
+.ls-view { width: 100%; max-height: 72vh; overflow: auto; padding: 20px; }
+.ls-long { margin: 0 auto; }
+.ls-part { position: relative; }
+/* A hair taller than its share, so no gap shows between two parts at fractional sizes. */
+.ls-clip { position: absolute; inset: 0 0 -.5px; overflow: hidden; }
+.ls-clip img { position: absolute; left: 0; width: 100%; max-width: none; }
+.ls-mark { position: absolute; z-index: 1; top: -14px; left: 0; right: 0; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+.ls-mark::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; border-top: 2px dashed var(--accent); opacity: .55; }
+.ls-mark span { position: absolute; right: 6px; top: 3px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 650; line-height: 18px; }
+.ls-mark.none::before { border-color: var(--bad); } .ls-mark.none span { background: var(--bad); color: var(--surface); }
+.ls-mark.on::before { border-top-style: solid; opacity: 1; }
+.ls-joints { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.ls-joints > li { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ls-joints > li > button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.ls-joints > li > button:hover, .ls-joints > li > button[aria-expanded="true"] { background: var(--surface-2); }
+.ls-joints b { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ls-joints span { display: inline-flex; align-items: center; gap: 5px; }
+.ls-joints button.none span { color: var(--bad); }
+.ls-edit { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
+.ls-fine { display: flex; align-items: center; gap: 6px; } .ls-fine input { flex: 1; min-width: 0; }

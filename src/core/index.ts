@@ -11,6 +11,7 @@ export type { Job, EncodeJob, RenderJob, WarmupJob, TraceJob, JobResult } from '
 export * from './transform';
 export * from './matting';
 export * from './merge';
+export * from './stitch';
 export * from './watermark';
 export * from './pdf';
 export * from './target';

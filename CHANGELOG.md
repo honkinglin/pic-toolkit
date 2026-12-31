@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Stitch screenshots** (`/long-screenshot`): several screenshots of a scrolled page or chat become one long picture. Overlaps are found and removed, title and tab bars that repeat are kept once, and pictures picked in the wrong order are sorted. Every joint can be set by hand; where no overlap is found it says so. A second mode joins film stills by their subtitles. Runs on your device.
 - **Annotate images** (`/annotate`): arrows, boxes, ellipses, text, step numbers that count by themselves, a highlighter and a pen, for screenshots and photos. Every mark can be moved, reshaped, recolored and retyped afterwards, with undo and redo. Copy the result or download it as PNG, JPG or WebP. Works with touch and from the keyboard; nothing is uploaded.
 - **More paper sizes for ID photo sheets**: 5-inch (3.5×5 in) and 7-inch (5×7 in) photo paper, next to 6-inch (4×6 in) and A4, with one or two photo sizes on a sheet. A note says when a photo is too big for the chosen paper.
 - **Note inside WeChat and QQ**: their built-in browsers often can't save files or use the camera, so a bar explains how to open the page in a real browser, with a button to copy the link. Once closed it stays away for the visit, until a file is saved or the camera fails.

@@ -26,6 +26,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | ID photo maker: camera or upload, passport/visa/1-inch sizes, online sign-up sizes in pixels with a KB limit, background color, auto framing, print layout on 3.5×5, 4×6, 5×7 in or A4 paper with one or two sizes (JPG or PDF) | ✅ |
 | Image compare: before/after slider, zoom to 400%, differences marked in red, file size change; also in the converter, compressor, resizer and PNG to SVG | ✅ |
 | Merge images (long image, row, grid) | ✅ |
+| Stitch screenshots into one long picture: overlaps removed, order sorted; film subtitles | ✅ |
 | Watermark (text or logo, tiled, batch) | ✅ |
 | Color picker & palette: pixel colors with a magnifier, dominant colors, HEX/RGB/HSL, CSS variables | ✅ |
 | Format pages: `/heic-to-jpg`, `/png-to-webp`, `/png-to-svg` and 30 more, in English and Chinese | ✅ |
