@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Photo collage** (`/collage`): up to 20 photos in one picture, with several layouts for each number of photos and seven shapes from 1:1 to 9:16. Drag the lines between photos to resize them, drag or enlarge a photo inside its cell, and set the gap, margin, rounded corners and background. Works with mouse, touch and keyboard; saves JPG, PNG or WebP. Nothing is uploaded.
 - **Stitch screenshots** (`/long-screenshot`): several screenshots of a scrolled page or chat become one long picture. Overlaps are found and removed, title and tab bars that repeat are kept once, and pictures picked in the wrong order are sorted. Every joint can be set by hand; where no overlap is found it says so. A second mode joins film stills by their subtitles. Runs on your device.
 - **Annotate images** (`/annotate`): arrows, boxes, ellipses, text, step numbers that count by themselves, a highlighter and a pen, for screenshots and photos. Every mark can be moved, reshaped, recolored and retyped afterwards, with undo and redo. Copy the result or download it as PNG, JPG or WebP. Works with touch and from the keyboard; nothing is uploaded.
 - **More paper sizes for ID photo sheets**: 5-inch (3.5×5 in) and 7-inch (5×7 in) photo paper, next to 6-inch (4×6 in) and A4, with one or two photo sizes on a sheet. A note says when a photo is too big for the chosen paper.
@@ -68,6 +69,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- **Transparent background swatch** (merge, icons, background remover): it looked the same as white, and now shows a checkerboard.
 - **Clicks lost while an encoder loads** (converter, compressor, resizer, responsive images): the "Loading encoder" line pushed the options below it down and up again, so a quick click could miss its button. It now sits next to the title and nothing moves.
 - **Video to GIF or WebP**: in Safari on a busy device, a frame was now and then the same picture as the one before, a tiny stutter. Each frame now waits until its own picture is shown.
 - **SVG optimizer**: downloading or copying right after changing a setting could still give the result of the old settings.

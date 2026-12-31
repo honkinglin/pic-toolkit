@@ -12,7 +12,7 @@ export const getDict = (l: Locale): Dict => dicts[l];
 export type Category = 'convert' | 'optimize' | 'create' | 'edit';
 
 /** Tools that exist today. Each gets a page at /<id>. */
-export const TOOL_IDS = ['convert', 'compress', 'resize', 'image-pack', 'svg-optimizer', 'icons', 'vectorize', 'crop', 'bgremove', 'erase', 'upscale', 'compare', 'merge', 'long-screenshot', 'watermark', 'annotate', 'beautify', 'gif', 'video-to-gif', 'color', 'base64', 'exif', 'redact', 'grid', 'scan', 'ocr', 'pdf', 'pdf-to-image', 'id-photo'] as const;
+export const TOOL_IDS = ['convert', 'compress', 'resize', 'image-pack', 'svg-optimizer', 'icons', 'vectorize', 'crop', 'bgremove', 'erase', 'upscale', 'compare', 'merge', 'collage', 'long-screenshot', 'watermark', 'annotate', 'beautify', 'gif', 'video-to-gif', 'color', 'base64', 'exif', 'redact', 'grid', 'scan', 'ocr', 'pdf', 'pdf-to-image', 'id-photo'] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
 /** Roadmap tools shown as "Soon" cards. */
@@ -35,6 +35,7 @@ export const TOOL_META: Record<AnyToolId, { cat: Category; tint: string }> = {
   upscale: { cat: 'edit', tint: 'blue' },
   compare: { cat: 'edit', tint: 'green' },
   merge: { cat: 'create', tint: 'green' },
+  collage: { cat: 'create', tint: 'rose' },
   'long-screenshot': { cat: 'create', tint: 'blue' },
   watermark: { cat: 'edit', tint: 'blue' },
   annotate: { cat: 'edit', tint: 'green' },

@@ -667,3 +667,24 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .ls-joints button.none span { color: var(--bad); }
 .ls-edit { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
 .ls-fine { display: flex; align-items: center; gap: 6px; } .ls-fine input { flex: 1; min-width: 0; }
+
+/* photo collage */
+.cg-stage { padding: 16px; }
+.cg-box { position: relative; width: min(100%, calc(66vh * var(--r))); aspect-ratio: var(--r); }
+.cg-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cg-cell { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cg-cell:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.cg-cell.on { z-index: 1; box-shadow: inset 0 0 0 3px var(--accent); cursor: move; touch-action: none; }
+.cg-div { position: absolute; z-index: 2; touch-action: none; }
+.cg-div.row { width: 22px; margin-left: -11px; cursor: col-resize; } .cg-div.col { height: 22px; margin-top: -11px; cursor: row-resize; }
+/* The grip: short, so that it covers little of the photos. */
+.cg-div::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 9px; background: var(--surface); box-shadow: 0 0 0 1px #0003, 0 1px 4px #0005; transition: background .12s; }
+.cg-div.row::after { width: 6px; height: min(28px, 50%); } .cg-div.col::after { height: 6px; width: min(28px, 50%); }
+.cg-div:hover::after, .cg-div:focus-visible::after { background: var(--accent); }
+.cg-tools { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.cg-tools label { color: var(--muted); font-size: 13px; font-weight: 560; white-space: nowrap; } .cg-tools input { flex: 1; min-width: 0; } .cg-tools .hint { margin: 0; }
+.cg-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.cg-templates button { padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; line-height: 0; }
+.cg-templates svg { width: 100%; height: auto; } .cg-templates rect { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
+.cg-templates button:hover { border-color: var(--accent); }
+.cg-templates button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); } .cg-templates button[aria-checked="true"] rect { fill: var(--accent); }

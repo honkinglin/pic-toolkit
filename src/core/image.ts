@@ -253,3 +253,29 @@ export function renderParts(images: LoadedImage[], parts: Part[], width: number,
   });
   return canvas;
 }
+
+import { coverCrop, type PhotoView } from './collage';
+
+export interface CollagePhoto { source: CanvasImageSource; width: number; height: number; view: PhotoView }
+
+/** Paint a collage: each photo fills its cell, corners rounded. `scale` turns layout units into pixels. */
+export function renderCollage(photos: CollagePhoto[], cells: Rect[], frame: { width: number; height: number; radius: number }, scale: number, background?: string, canvas = document.createElement('canvas')): HTMLCanvasElement {
+  canvas.width = Math.max(1, Math.round(frame.width * scale));
+  canvas.height = Math.max(1, Math.round(frame.height * scale));
+  const g = canvas.getContext('2d');
+  if (!g) throw new Error('Canvas 2D not available');
+  g.imageSmoothingQuality = 'high';
+  if (background) { g.fillStyle = background; g.fillRect(0, 0, canvas.width, canvas.height); }
+  cells.forEach((c, i) => {
+    const p = photos[i];
+    if (!p) return;
+    // Whole pixels, so that photos without a gap meet without a seam.
+    const x = Math.round(c.x * scale), y = Math.round(c.y * scale), w = Math.max(1, Math.round((c.x + c.w) * scale) - x), h = Math.max(1, Math.round((c.y + c.h) * scale) - y);
+    const s = coverCrop(p.width, p.height, { w, h }, p.view), r = Math.min(frame.radius * scale, w / 2, h / 2);
+    g.save();
+    if (r > 0) { g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); }
+    g.drawImage(p.source, s.x, s.y, s.w, s.h, x, y, w, h);
+    g.restore();
+  });
+  return canvas;
+}

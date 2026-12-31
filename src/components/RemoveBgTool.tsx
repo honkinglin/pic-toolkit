@@ -176,7 +176,7 @@ export default function RemoveBgTool({ ui }: { ui: Dict['ui'] }) {
           <div className="swatches" role="radiogroup" aria-label={ui.outputBg}>
             {swatches.map(([val, label, color]) => (
               <button key={label} type="button" role="radio" aria-checked={bg === val} aria-label={label} title={label}
-                className={`sw${val ? '' : ' checker'}`} style={color ? ({ '--sw': color } as React.CSSProperties) : undefined} onClick={() => setBg(val)} />
+                className={`sw${val ? '' : ' sw-none'}`} style={color ? ({ '--sw': color } as React.CSSProperties) : undefined} onClick={() => setBg(val)} />
             ))}
             <input type="color" className="sw" aria-label={ui.custom} title={ui.custom} data-on={!!custom} value={custom ? bg : '#3b5bff'} onChange={(e) => setBg(e.target.value)} />
           </div>

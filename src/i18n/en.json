@@ -110,6 +110,11 @@
       "short": "Long image, row or grid",
       "desc": "Stitch images into a long image, a row or a grid. Reorder by dragging, set spacing and background, then export."
     },
+    "collage": {
+      "name": "Photo Collage",
+      "short": "Many photos in one layout",
+      "desc": "Put up to 20 photos into one picture: choose a layout and a shape, drag photos and dividing lines into place, set gaps, corners and background. Made in your browser, nothing is uploaded."
+    },
     "long-screenshot": {
       "name": "Stitch Screenshots",
       "short": "One long screenshot, no repeats",
@@ -818,7 +823,19 @@
     "lsAuto": "Back to automatic",
     "lsMarks": "Show joints in the preview",
     "lsStrip": "Subtitle height",
-    "lsBelow": "Cut off below"
+    "lsBelow": "Cut off below",
+    "cgTemplate": "Layout",
+    "cgTemplateN": "Layout {n}",
+    "cgReset": "Back to the original layout",
+    "cgCorners": "Rounded corners",
+    "cgPhoto": "Photo {n}",
+    "cgZoom": "Zoom",
+    "cgCenter": "Center the photo",
+    "cgLine": "Dividing line {n}",
+    "cgHint": "Tap a photo to move or enlarge it. Drag the lines between photos to resize them.",
+    "cgHintOne": "Tap the photo to move or enlarge it.",
+    "cgTooMany": "A collage holds {n} photos. The rest were left out.",
+    "cgJpgWhite": "JPG can't be transparent: the background will be white."
   },
   "footer": {
     "oss": "Open source · MIT"

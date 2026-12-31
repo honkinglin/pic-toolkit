@@ -111,6 +111,24 @@ test('blur & redact', async ({ page }) => {
   await expectWhole(page, (await download(page, () => panelButton(page, ui.download).click())).buffer);
 });
 
+test('collage: complete at the largest size, and no larger than one canvas', async ({ page }) => {
+  await openTool(page, 'collage');
+  await upload(page, await bigPhoto(page));
+  await radio(page, '3:4').click();
+  await page.getByRole('slider', { name: ui.margin }).fill('0');
+  await radio(page, '3240').click();
+  const save = async () => (await download(page, () => panelButton(page, ui.download).click())).buffer;
+  const f = await save();
+  expect(await imageInfo(page, f)).toMatchObject({ width: 3240, height: 4320 });
+  expect(await rowError(page, f)).toBeLessThan(12);
+  await radio(page, '9:16').click(); // 3240×5760 is over the limit
+  await expect(page.getByText(ui.scaledDown)).toBeVisible();
+  const tall = await save(), { width, height } = await imageInfo(page, tall);
+  expect(width * height).toBeLessThanOrEqual(LIMIT);
+  expect(width * height).toBeGreaterThan(LIMIT * 0.95);
+  expect(await rowError(page, tall)).toBeLessThan(12);
+});
+
 test('long screenshot: the same picture twice is kept once', async ({ page }) => {
   await openTool(page, 'long-screenshot');
   const photo = await bigPhoto(page);
