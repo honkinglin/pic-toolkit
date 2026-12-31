@@ -35,6 +35,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Video to GIF or animated WebP: MP4, WebM or MOV; pick the part, frame rate, size, speed, colors | ✅ |
 | Screenshot beautifier: gradient background, rounded corners, shadow, Mac/browser window frame, social aspect ratios, copy to clipboard | ✅ |
 | Remove photo metadata: see and strip GPS location, camera, owner, thumbnail (lossless, batch, HEIC too) | ✅ |
+| Annotate: arrows, boxes, ellipses, text, numbered steps, highlighter and pen; move and edit marks, undo/redo, copy to clipboard | ✅ |
 | Blur & redact: mosaic, blur or solid box over faces, names, numbers; one-click face detection | ✅ |
 | Grid splitter: 3×3 and other grids, long image to pages, save to Photos on phones | ✅ |
 | Image to text (OCR): Chinese + English, text boxes on the image, copy or TXT, join lines into paragraphs (PaddleOCR in the browser) | ✅ |

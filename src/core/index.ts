@@ -22,6 +22,7 @@ export * from './face';
 export * from './framing';
 export * from './metadata';
 export * from './redact';
+export * from './annotate';
 export * from './grid';
 export * from './scan';
 export * from './compare';

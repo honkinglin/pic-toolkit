@@ -37,7 +37,7 @@ const { defaultBrowserType: _, ...iphone } = devices['iPhone 15']!;
 test.describe('on a phone', () => {
   test.use(iphone);
   for (const group of [
-    ['compress', 'convert', 'resize', 'crop', 'watermark', 'merge', 'grid'], ['beautify', 'color', 'exif', 'redact', 'erase', 'compare', 'icons'],
+    ['compress', 'convert', 'resize', 'crop', 'watermark', 'merge', 'grid', 'annotate'], ['beautify', 'color', 'exif', 'redact', 'erase', 'compare', 'icons'],
     ['pdf', 'scan', 'image-pack', 'base64', 'svg-optimizer', 'vectorize', 'id-photo', 'ocr'],
   ]) test(`fits the screen, no zoom on fields: ${group.join(', ')}`, async ({ page }) => {
     for (const id of group) {

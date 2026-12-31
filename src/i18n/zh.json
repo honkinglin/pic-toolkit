@@ -115,6 +115,11 @@
       "short": "文字或 Logo，批量处理",
       "desc": "一次给多张图片加文字或 Logo 水印。可放在角落或平铺，并调整大小、透明度和角度。"
     },
+    "annotate": {
+      "name": "图片标注",
+      "short": "箭头、方框、文字、序号",
+      "desc": "给截图和照片加箭头、方框、文字、序号和荧光笔标记，一键复制或下载。图片不会上传。"
+    },
     "beautify": {
       "name": "截图美化",
       "short": "背景、圆角、窗口边框",
@@ -764,7 +769,30 @@
     "rpNoUpscale": "原图宽 {w} px，不会放大。",
     "rpStill": "这是动图，只会用第一帧。",
     "rpBigger": "这张图的 AVIF 比 WebP 大，关掉 AVIF 下载会更小。",
-    "rpOld": "旧浏览器"
+    "rpOld": "旧浏览器",
+    "anTool": "工具",
+    "an_select": "选择",
+    "an_arrow": "箭头",
+    "an_rect": "方框",
+    "an_ellipse": "椭圆",
+    "an_pen": "画笔",
+    "an_highlight": "荧光笔",
+    "an_text": "文字",
+    "an_step": "序号",
+    "anRedo": "重做",
+    "anDelete": "删除选中的标注",
+    "anClear": "清空所有标注",
+    "anAdd": "在图片中间添加",
+    "anSize": "粗细 / 大小",
+    "anPlate": "文字加底色",
+    "anHint_select": "点一下标注，可以移动、改颜色和大小。再点一次选中的文字可以修改内容。",
+    "anHint_draw": "在图片上拖动来画。按住 Shift 可画水平、垂直或 45° 的线，以及正方形和正圆。",
+    "anHint_free": "在图片上拖动来画。",
+    "anHint_text": "点一下要放文字的位置。回车换行，写完后点别处。",
+    "anHint_step": "点一下放下一个序号。删掉一个，后面的会自动重新编号。",
+    "anTall": "图片较长：选“选择”工具后，上下滑动可以滚动。",
+    "anKeys": "第 {i} 个标注：{kind}。方向键移动，Shift 加方向键改大小，Delete 删除。",
+    "anKeysText": "回车修改文字。"
   },
   "footer": {
     "oss": "开源 · MIT"

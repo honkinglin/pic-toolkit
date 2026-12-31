@@ -13,6 +13,7 @@ import PdfToImageTool from './PdfToImageTool';
 import IdPhotoTool from './IdPhotoTool';
 import ExifTool from './ExifTool';
 import RedactTool from './RedactTool';
+import AnnotateTool from './AnnotateTool';
 import GridTool from './GridTool';
 import ScanTool from './ScanTool';
 import OcrTool from './OcrTool';
@@ -56,6 +57,7 @@ pairs.sort((x, y) => rank(x.slug) - rank(y.slug));
       : tool === 'id-photo' ? <IdPhotoTool client:load ui={d.ui} />
       : tool === 'exif' ? <ExifTool client:load ui={d.ui} />
       : tool === 'redact' ? <RedactTool client:load ui={d.ui} />
+      : tool === 'annotate' ? <AnnotateTool client:load ui={d.ui} />
       : tool === 'scan' ? <ScanTool client:load ui={d.ui} />
       : tool === 'ocr' ? <OcrTool client:load ui={d.ui} />
       : tool === 'grid' ? <GridTool client:load ui={d.ui} />

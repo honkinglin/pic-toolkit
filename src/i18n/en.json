@@ -115,6 +115,11 @@
       "short": "Text or logo, in bulk",
       "desc": "Add a text or logo watermark to many images at once. Pick a corner or tile it, and set size, opacity and angle."
     },
+    "annotate": {
+      "name": "Annotate Image",
+      "short": "Arrows, boxes, text, step numbers",
+      "desc": "Mark up screenshots and photos with arrows, boxes, text, numbered steps and a highlighter, then copy or download the result. Nothing is uploaded."
+    },
     "beautify": {
       "name": "Screenshot Beautifier",
       "short": "Backgrounds, corners, window frames",
@@ -764,7 +769,30 @@
     "rpNoUpscale": "This picture is {w} px wide; it is never enlarged.",
     "rpStill": "Animated: only the first frame is used.",
     "rpBigger": "Here AVIF is bigger than WebP. Turn AVIF off for smaller downloads.",
-    "rpOld": "Old browsers"
+    "rpOld": "Old browsers",
+    "anTool": "Tool",
+    "an_select": "Select",
+    "an_arrow": "Arrow",
+    "an_rect": "Box",
+    "an_ellipse": "Ellipse",
+    "an_pen": "Pen",
+    "an_highlight": "Highlighter",
+    "an_text": "Text",
+    "an_step": "Step number",
+    "anRedo": "Redo",
+    "anDelete": "Delete the selected mark",
+    "anClear": "Remove all marks",
+    "anAdd": "Add to the middle of the image",
+    "anSize": "Size",
+    "anPlate": "Text on a colored box",
+    "anHint_select": "Click a mark to move it or change its color and size. Click a selected text again to edit it.",
+    "anHint_draw": "Drag on the image to draw. Hold Shift for straight lines, squares and circles.",
+    "anHint_free": "Drag on the image to draw.",
+    "anHint_text": "Click where the text should go. Enter starts a new line; click elsewhere when done.",
+    "anHint_step": "Click to place the next number. Deleting one renumbers the rest.",
+    "anTall": "Long image: choose Select, then swipe to scroll it.",
+    "anKeys": "Mark {i}: {kind}. Arrow keys move it, Shift + arrow keys change its size, Delete removes it.",
+    "anKeysText": "Enter edits the text."
   },
   "footer": {
     "oss": "Open source · MIT"

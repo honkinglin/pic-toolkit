@@ -526,6 +526,32 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .er-busy { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--surface) 35%, transparent); color: var(--ink); }
 @media (hover: none) { .er-cursor { display: none; } }
 
+/* annotate */
+.an-tools { flex-wrap: wrap; }
+.an-tools > [role="radiogroup"] { display: flex; flex-wrap: wrap; gap: 2px; }
+.an-tools .act { display: flex; gap: 2px; margin-left: auto; }
+.an-tools .iconbtn[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); }
+.an-tools .iconbtn:disabled { opacity: .35; cursor: default; }
+.an-style { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.an-style .size { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.an-style .size input { width: 120px; }
+.an-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.an-hint .tall { display: none; }
+@media (pointer: coarse) { .an-hint .tall { display: inline; } }
+.an-stage { cursor: crosshair; }
+.an-stage.select { cursor: default; }
+.an-stage.text { cursor: text; }
+.an-tall { max-height: 72vh; overflow: auto; place-items: start center; }
+.an-tall .rd-canvas { max-height: none; }
+.an-tall .an-stage.select { touch-action: pan-y; }
+.an-box { position: absolute; pointer-events: none; border-radius: 3px; }
+.an-box.on { pointer-events: auto; touch-action: none; cursor: move; outline: 1.5px dashed var(--accent); outline-offset: 3px; }
+.an-stage:not(.select) .an-box.hollow { pointer-events: none; }
+.an-box:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
+.an-hd { border-radius: 50%; cursor: grab; }
+/* 16 px and scaled, so phones don't zoom in on it */
+.an-text { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 2px; outline: 2px dashed var(--accent); outline-offset: 5px; background: transparent; font-size: 16px; line-height: 1.25; white-space: pre; overflow: hidden; resize: none; transform-origin: 0 0; -webkit-user-select: text; user-select: text; }
+
 /* redact */
 .rd-stage { cursor: crosshair; }
 .rd-canvas { display: block; max-width: 100%; max-height: min(62vh, 560px); width: auto; height: auto; border-radius: 2px; }

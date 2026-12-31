@@ -111,6 +111,13 @@ test('blur & redact', async ({ page }) => {
   await expectWhole(page, (await download(page, () => panelButton(page, ui.download).click())).buffer);
 });
 
+test('annotate', async ({ page }) => {
+  await openTool(page, 'annotate');
+  await upload(page, await bigPhoto(page));
+  await button(page, ui.anAdd).click();
+  await expectWhole(page, (await download(page, () => panelButton(page, ui.download).click())).buffer);
+});
+
 test('object eraser', async ({ page }) => {
   await openTool(page, 'erase');
   await upload(page, await bigPhoto(page));
