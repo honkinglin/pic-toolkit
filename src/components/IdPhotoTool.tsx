@@ -17,6 +17,7 @@ import type { Dict } from '../i18n';
 type Phase = 'loading' | 'working' | 'done' | 'error';
 const BGS: [string, keyof Dict['ui']][] = [['#ffffff', 'white'], ['#438edb', 'bgBlue'], ['#d9001b', 'bgRed']];
 const CUSTOM = 'custom' as const;
+const SHEET_IDS = Object.keys(SHEETS) as SheetId[];
 /** Sizes that can share a print sheet with the chosen one (online sizes are not printed). */
 const PRINT_SPECS = ID_SPECS.filter((s) => s.group !== 'web');
 const CUTS: [CutStyle, keyof Dict['ui']][] = [['lines', 'idCutLines'], ['marks', 'idCutMarks'], ['none', 'idCutNone']];
@@ -128,7 +129,7 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
   const [bg, setBg] = usePersisted('idphoto.bg', '#438edb', (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined));
   const [adj, setAdj] = useState({ zoom: 1, dx: 0, dy: 0 });
   const [guides, setGuides] = useState(true);
-  const [sheetId, setSheetId] = usePersisted<SheetId>('idphoto.sheet', '6in', oneOf<SheetId>(['6in', 'a4']));
+  const [sheetId, setSheetId] = usePersisted<SheetId>('idphoto.sheet', '6in', oneOf(SHEET_IDS));
   /** A second size on the same sheet ('' = none), how to show where to cut, and the file type. */
   const [mixId, setMixId] = usePersisted<IdSpecId | ''>('idphoto.mix', '', oneOf<IdSpecId | ''>(['', ...PRINT_SPECS.map((s) => s.id)]));
   const [cutStyle, setCutStyle] = usePersisted<CutStyle>('idphoto.cut', 'lines', oneOf<CutStyle>(['lines', 'marks', 'none']));
@@ -470,15 +471,16 @@ export default function IdPhotoTool({ ui }: { ui: Dict['ui'] }) {
         </button>
         <div className="field">
           <span className="lbl" id="idsheet">{ui.printSheet}</span>
-          <div className="seg" role="radiogroup" aria-labelledby="idsheet">
-            {(['6in', 'a4'] as SheetId[]).map((s) => <button key={s} type="button" role="radio" aria-checked={sheetId === s} onClick={() => setSheetId(s)}>{s === '6in' ? ui.sheet6in : 'A4'}</button>)}
+          <div className="seg grid2" role="radiogroup" aria-labelledby="idsheet">
+            {SHEET_IDS.map((s) => <button key={s} type="button" role="radio" aria-checked={sheetId === s} onClick={() => setSheetId(s)}>{s === 'a4' ? 'A4' : ui[`sheet${s}`]}</button>)}
           </div>
+          {!sheet.slots.length && <p className="hint bad" role="status">{ui.sheetNone}</p>}
           <label htmlFor="idmix">{ui.idMix}</label>
           <select id="idmix" value={mix ? mix.id : ''} onChange={(e) => setMixId(e.target.value as IdSpecId | '')}>
             <option value="">{ui.idMixNone}</option>
             {PRINT_SPECS.filter((s) => s.widthMm !== spec.widthMm || s.heightMm !== spec.heightMm).map((s) => <option key={s.id} value={s.id}>{specLabel(s)}</option>)}
           </select>
-          {!mixFits && <p className="hint bad" role="status">{ui.idMixNoFit}</p>}
+          {!mixFits && sheet.slots.length > 0 && <p className="hint bad" role="status">{ui.idMixNoFit}</p>}
           {mix && mixIssues.length > 0 && <p className="hint bad">{ui.idMixCheck.replace('{size}', ui[`spec.${mix.id}` as keyof Dict['ui']] as string).replace('{list}', mixIssues.map((c) => ui[`idck_${c.id}` as keyof Dict['ui']]).join(ui.idMixSep))}</p>}
           <span className="lbl" id="idcut">{ui.idCut}</span>
           <div className="seg sm" role="radiogroup" aria-labelledby="idcut">

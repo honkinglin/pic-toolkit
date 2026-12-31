@@ -290,9 +290,12 @@ export function cutLines(s: { x: number; y: number }, p: Size, style: CutStyle, 
   }));
 }
 
-export type SheetId = '6in' | 'a4';
+export type SheetId = '5in' | '6in' | '7in' | 'a4';
 export const SHEETS: Record<SheetId, { widthMm: number; heightMm: number }> = {
-  '6in': { widthMm: 152.4, heightMm: 101.6 }, // 4×6 in photo paper
+  // Photo paper, named by its long side as Chinese print shops do.
+  '5in': { widthMm: 127, heightMm: 88.9 }, // 3.5×5 in
+  '6in': { widthMm: 152.4, heightMm: 101.6 }, // 4×6 in
+  '7in': { widthMm: 177.8, heightMm: 127 }, // 5×7 in
   a4: { widthMm: 210, heightMm: 297 },
 };
 

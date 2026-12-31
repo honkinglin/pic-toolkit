@@ -83,7 +83,7 @@ Shipped in 2026-12: camera or upload, MODNet cut-out, face-landmark framing, 10 
 - ✅ "Online sign-up" presets: 295×413 px ≤ 200 KB, 295×413 px 20–100 KB, US visa DS-160 600×600 ≤ 240 KB. Exam rules differ by province and year, so presets are common combinations with a note to check the notice, not per-exam claims
 - 📝 More presets with exact pixel + KB rules once confirmed from official notices: social-security card, driving licence; visas for more countries; preset search
 - ✅ Live framing hints while shooting (`src/core/framing.ts`): distance (also by the pixels the photo needs), position, pose, tilt, more than one person, light; one hint at a time. Tested with a drawn face in a simulated camera, not yet on phones. ✅ Automatic shot when lined up (off by default): stops when you move, skips frames with closed eyes
-- ✅ Print layouts: two sizes on one sheet (`layoutMixed`, e.g. 5 × 1 inch + 4 × 2 inch on 6-inch paper), outline or corner marks for cutting, PDF at the paper's real size. 📝 5-/7-inch paper
+- ✅ Print layouts: two sizes on one sheet (`layoutMixed`, e.g. 5 × 1 inch + 4 × 2 inch on 6-inch paper), outline or corner marks for cutting, PDF at the paper's real size, 3.5×5 / 4×6 / 5×7 in photo paper and A4
 
 **Not planned / 暂不做**
 - ❌ Outfit swap (formal suit) – needs a generative model; heavy and hard to keep local

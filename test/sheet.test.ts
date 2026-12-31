@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { cutLines, ID_SPECS, layoutMixed, mmToPx, SHEETS, sheetPdf, specPixels, type IdSpecId, type MixedLayout } from '../src/core';
+import { cutLines, ID_SPECS, layoutMixed, layoutSheet, mmToPx, SHEETS, sheetPdf, specPixels, type IdSpecId, type MixedLayout } from '../src/core';
 
 const px = (id: IdSpecId) => specPixels(ID_SPECS.find((s) => s.id === id)!);
 const sheetPx = (id: keyof typeof SHEETS) => ({ width: mmToPx(SHEETS[id].widthMm), height: mmToPx(SHEETS[id].heightMm) });
@@ -21,9 +21,19 @@ describe('ID photo print sheets with two sizes', () => {
     expect(mix('cn-2in', 'cn-1in', '6in')!.counts).toEqual([4, 5]);
   });
 
+  it('fit 5- and 7-inch paper too', () => {
+    const one = (id: IdSpecId, s: keyof typeof SHEETS) => layoutSheet(px(id), sheetPx(s), mmToPx(2), mmToPx(3));
+    expect(sheetPx('5in')).toEqual({ width: 1500, height: 1050 });
+    expect(sheetPx('7in')).toEqual({ width: 2100, height: 1500 });
+    expect([one('cn-1in', '5in').slots.length, one('cn-2in', '5in').slots.length]).toEqual([9, 4]);
+    expect([one('cn-1in', '7in').slots.length, one('cn-2in', '7in').slots.length]).toEqual([18, 9]);
+    // Every printed size fits on the smallest paper.
+    for (const s of ID_SPECS.filter((x) => x.group !== 'web')) expect(one(s.id, '5in').slots.length, s.id).toBeGreaterThan(0);
+  });
+
   it('keep every pair apart and inside the sheet', () => {
     const ids = ID_SPECS.filter((s) => s.group !== 'web').map((s) => s.id);
-    for (const s of ['6in', 'a4'] as const) for (const a of ids) for (const b of ids) {
+    for (const s of Object.keys(SHEETS) as (keyof typeof SHEETS)[]) for (const a of ids) for (const b of ids) {
       const L = mix(a, b, s);
       if (s === 'a4') expect(L, `${a} ${b}`).not.toBeNull();
       if (!L) continue;

@@ -194,6 +194,15 @@ test('ID photo print sheet: two sizes on one page, cutting guides, PDF', async (
   // One size, as before: 12 one-inch photos.
   expect((await get(12)).name).toBe('id-photo-25x35mm-6in-x12.jpg');
 
+  // Other photo paper, at 300 DPI.
+  for (const [paper, id, n, width, height] of [[ui.sheet5in, '5in', 9, 1050, 1500], [ui.sheet7in, '7in', 18, 2100, 1500]] as const) {
+    await radio(page, paper).click();
+    const f = await get(n);
+    expect(f.name).toBe(`id-photo-25x35mm-${id}-x${n}.jpg`);
+    expect(await imageInfo(page, f.buffer)).toMatchObject({ type: 'jpeg', width, height });
+  }
+  await radio(page, ui.sheet6in).click();
+
   await page.locator('#idmix').selectOption('cn-2in');
   await expect(page.locator('.id-sheet figcaption')).toContainText(`5 × ${ui['spec.cn-1in']} + 4 × ${ui['spec.cn-2in']}`);
   await radio(page, ui.idCutMarks).click();
@@ -220,6 +229,9 @@ test('ID photo print sheet: two sizes on one page, cutting guides, PDF', async (
   await page.getByRole('spinbutton', { name: ui.widthMm }).fill('90');
   await page.getByRole('spinbutton', { name: ui.heightMm }).fill('110');
   await expect(page.getByText(ui.idMixNoFit)).toBeVisible();
+  await radio(page, ui.sheet5in).click();
+  await expect(page.getByText(ui.sheetNone)).toBeVisible();
+  await expect(page.getByText(ui.idMixNoFit)).toHaveCount(0);
 });
 
 /** Opens the ID photo camera on a simulated front camera; `show` puts the drawn face in it, `move` moves it. */
