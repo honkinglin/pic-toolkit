@@ -179,13 +179,13 @@ export default function ConvertTool({ mode, ui, initial }: { mode: Mode; ui: Dic
       <aside className="panel" aria-label={ui.settings}>
         <h2><SlidersHorizontal size={17} />{ui.settings}</h2>
         <div className="field">
-          <span className="lbl" id="fmt">{ui.format}</span>
+          {/* Next to the title: on a line of its own it would push the options below down and up again, under the pointer. */}
+          <div className="lbl"><span id="fmt">{ui.format}</span>{engine === 'loading' && <span className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</span>}</div>
           <div className="seg" role="radiogroup" aria-labelledby="fmt">
             {FORMATS[mode].map((f) => (
               <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => setFormat(f)}>{f === 'auto' ? ui.autoFormat : LABEL[f]}</button>
             ))}
           </div>
-          {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
           {format === 'auto' && <p className="hint">{ui.autoHint}</p>}
           {format !== 'auto' && format !== 'webp' && format !== 'gif' && items.some((i) => i.moving) && <p className="hint">{ui.animFirst}</p>}
           {engine === 'error' && <p className="engine bad"><AlertCircle size={14} />{ui.engineError}</p>}

@@ -65,3 +65,21 @@ test('tool settings are remembered; a format page still preselects its own targe
   await upload(page, await img());
   await expect(radio(page, 'WebP')).toHaveAttribute('aria-checked', 'true');
 });
+
+test('the options stay in place while an encoder loads', async ({ page, context }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await context.route(/avif_enc.*\.wasm/, async (route) => { await held; await route.continue(); });
+  await openTool(page, 'compress');
+  await upload(page, await makeImage(page, { w: 64, h: 48 }));
+  const loading = page.getByText(ui.loadingEncoder);
+  await expect(loading).toHaveCount(0); // WebP, the default, is ready
+  const top = async () => (await radio(page, ui.bySize).boundingBox())!.y;
+  const before = await top();
+  await radio(page, 'AVIF').click();
+  await expect(loading).toBeVisible();
+  expect(await top()).toBe(before);
+  release();
+  await expect(loading).toHaveCount(0);
+  expect(await top()).toBe(before);
+});

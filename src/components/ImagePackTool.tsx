@@ -143,11 +143,10 @@ export default function ImagePackTool({ ui }: { ui: Dict['ui'] }) {
             </div>
           </div>
           <div className="field">
-            <span className="lbl" id="rpf">{ui.rpFormats}</span>
+            <div className="lbl"><span id="rpf">{ui.rpFormats}</span>{engine === 'loading' && <span className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</span>}</div>
             <div className="szchips" role="group" aria-labelledby="rpf">
               {PACK_FORMATS.map((f) => <button key={f} type="button" className={`szchip${formats.includes(f) ? ' on' : ''}`} aria-pressed={formats.includes(f)} onClick={() => setFormats(toggle(PACK_FORMATS, formats, f))}>{LABEL[f]}</button>)}
             </div>
-            {engine === 'loading' && <p className="engine"><Loader2 className="spin" size={14} />{ui.loadingEncoder}</p>}
             {engine === 'error' && <p className="engine bad">{ui.engineError}</p>}
             <p className="hint">{ui.rpFallback}</p>
           </div>

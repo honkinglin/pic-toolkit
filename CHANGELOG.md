@@ -67,6 +67,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repo is a single package now (the browser extension was dropped): the site lives at the root, the image engine in `src/core` (imported as `@core`, kept UI-free by `pnpm check:core` in CI). One `package.json`, `tsconfig.json` and `vercel.json`.
 
 ### Fixed
+- **Clicks lost while an encoder loads** (converter, compressor, resizer, responsive images): the "Loading encoder" line pushed the options below it down and up again, so a quick click could miss its button. It now sits next to the title and nothing moves.
 - **Video to GIF or WebP**: in Safari on a busy device, a frame was now and then the same picture as the one before, a tiny stutter. Each frame now waits until its own picture is shown.
 - **SVG optimizer**: downloading or copying right after changing a setting could still give the result of the old settings.
 - Large photos on iPhones up to iOS 17: crop, watermark, merge, blur & redact, object eraser, grid, scanner, background removal, ID photo and large PDF pages could give a blank picture for photos over 16.7 megapixels. The tools now check what the device can draw and scale the picture down only where they must; crop, watermark, merge, redact, eraser and grid say so. HEIC photos of that size keep every pixel.
