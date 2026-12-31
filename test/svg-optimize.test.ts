@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indentSvg, optimizeSvg, SVG_DEFAULTS } from '../src/core/svg-optimize';
+import { optimizeSvg, SVG_DEFAULTS } from '../src/core/svg-optimize';
 
 // What an editor typically saves: XML declaration, comments, editor metadata, long numbers.
 const INKSCAPE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -44,8 +44,8 @@ describe('SVG optimizer', () => {
 
   // Each of these came out drawn differently with svgtidy 0.1.6.
   it('keeps what the drawing depends on', () => {
-    // A small scale is a factor of every coordinate.
-    expect(optimizeSvg(svg('<g transform="scale(0.0125)"><path d="M1000 1000L9000 3000 5000 15000z"/></g>'), { ...SVG_DEFAULTS, precision: 1 })).toMatch(/scale\(0?\.0125\)/);
+    // A small scale is a factor of every coordinate: kept exact, or worked into the path.
+    expect(optimizeSvg(svg('<g transform="scale(0.0125)"><path d="M1000 1000L9000 3000 5000 15000z"/></g>'), { ...SVG_DEFAULTS, precision: 1 })).toMatch(/ d="M12\.5 12\.5l100 25-50 150z"\/>|scale\(0?\.0125\)/);
     // Defaults that override an inherited value.
     expect(optimizeSvg(svg('<g stroke="red" stroke-width="9"><path d="M20 20h60v60z" stroke="none"/><path d="M100 20h60v60"/></g>'))).toMatch(/stroke="none"/);
     expect(optimizeSvg(svg('<g fill="red" stroke-width="9"><path d="M0 0h60v60z" stroke="#00f" stroke-width="1"/><path d="M90 0h60v60z"/></g>'))).toMatch(/stroke-width="1"/);
@@ -97,13 +97,10 @@ describe('SVG optimizer', () => {
     expect(optimizeSvg(once).length).toBeLessThanOrEqual(once.length);
   });
 
-  it('indents elements but leaves text alone', () => {
-    expect(indentSvg('<svg a="x>y"><g><path d="M0 0"/><text x="1">Hi <tspan>there</tspan> <a>x</a></text></g><style>a > b{fill:red}</style></svg>')).toBe(
-      '<svg a="x>y">\n  <g>\n    <path d="M0 0"/>\n    <text x="1">Hi <tspan>there</tspan> <a>x</a></text>\n  </g>\n  <style>a > b{fill:red}</style>\n</svg>\n');
-  });
-
-  it('lines up text without adding spaces to it', () => {
-    expect(optimizeSvg(svg('<text x="5" y="50">ab<tspan fill="red">cd</tspan>ef</text>'), { ...SVG_DEFAULTS, pretty: true })).toMatch(/>ab<tspan [^>]*>cd<\/tspan>ef<\/text>/);
+  it('indents elements but adds no spaces to text', () => {
+    const pretty = (body: string) => optimizeSvg(svg(body, 'viewBox="0 0 9 9"'), { ...SVG_DEFAULTS, pretty: true });
+    expect(pretty('<g fill="red"><path d="M0 0h1v1z"/><text x="5" y="50">ab<tspan fill="red">cd</tspan>ef</text></g>')).toMatch(/\n +<text [^>]*>ab<tspan[^>]*>cd<\/tspan>ef<\/text>\n/);
+    expect(pretty('<text xml:space="preserve">a  <tspan x="1">b<tspan y="2">c</tspan></tspan> d</text>')).toMatch(/>a  <tspan x="1">b<tspan y="2">c<\/tspan><\/tspan> d<\/text>/);
   });
 
   it('keeps ids in files with scripts', () => {
