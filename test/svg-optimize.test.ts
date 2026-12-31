@@ -21,7 +21,7 @@ describe('SVG optimizer', () => {
     expect(out).not.toMatch(/inkscape|sodipodi|metadata|<!--|<\?xml/);
     expect(out).toMatch(/viewBox="0 0 100 50"/);
     expect(out).toMatch(/#f00|red/);
-    expect(out).not.toMatch(/\d\.\d{5}/); // 4 decimals at most
+    expect(out).not.toMatch(/\d\.\d{4}/); // 3 decimals at most
   });
 
   it('honours the options', () => {
@@ -42,7 +42,7 @@ describe('SVG optimizer', () => {
 
   const svg = (body: string, attrs = 'width="200" height="200" viewBox="0 0 200 200"') => `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`;
 
-  // Each of these came out drawn differently with svgtidy 0.1.6's defaults.
+  // Each of these came out drawn differently with svgtidy 0.1.6.
   it('keeps what the drawing depends on', () => {
     // A small scale is a factor of every coordinate.
     expect(optimizeSvg(svg('<g transform="scale(0.0125)"><path d="M1000 1000L9000 3000 5000 15000z"/></g>'), { ...SVG_DEFAULTS, precision: 1 })).toMatch(/scale\(0?\.0125\)/);
@@ -59,7 +59,7 @@ describe('SVG optimizer', () => {
     const sets = [['hole', 'holes'], ['SVGID_1', 'SVGID_10', 'SVGID_100'], ['a', 'b', 'c', 'ab'], Array.from({ length: 60 }, (_, i) => `shape${i + 100}`)];
     for (const ids of sets) {
       const src = svg(ids.map((id, i) => `<path id="${id}" d="M${i} 0h9v9z"/>`).join('') + ids.map((id, i) => `<use href="#${id}" y="${i + 1}"/>`).join(''));
-      for (let run = 0; run < 20; run++) { // the order svgtidy renames in differs from run to run
+      for (let run = 0; run < 20; run++) { // svgtidy 0.1.6 renamed in a different order from run to run
         const out = optimizeSvg(src);
         const at = new Map([...out.matchAll(/<path [^>]*>/g)].map((m) => [m[0].match(/ id="([^"]*)"/)![1]!, +m[0].match(/ d="M(\d+)/i)![1]!]));
         const refs = [...out.matchAll(/<use [^>]*>/g)].map((m) => at.get(m[0].match(/href="#([^"]*)"/)![1]!));
@@ -68,9 +68,15 @@ describe('SVG optimizer', () => {
     }
   });
 
-  it('keeps ids that are referred to without a #', () => {
-    expect(optimizeSvg(svg('<title id="name">Logo</title><path d="M0 0h9v9z"/>', 'viewBox="0 0 9 9" role="img" aria-labelledby="name"'))).toMatch(/<title id="name"/);
-    expect(optimizeSvg(svg('<path id="button" d="M0 0h9v9z"/><path d="M9 9h9v9z"><animate attributeName="opacity" to="0" dur="1s" begin="button.click"/></path>'))).toMatch(/id="button"/);
+  it('keeps references without a # pointing at their element', () => {
+    const name = optimizeSvg(svg('<title id="name">Logo</title><path d="M0 0h9v9z"/>', 'viewBox="0 0 9 9" role="img" aria-labelledby="name"'));
+    expect(name).toContain(`<title id="${name.match(/aria-labelledby="([^"]+)"/)![1]}">`);
+    const click = optimizeSvg(svg('<path id="button" d="M0 0h9v9z"/><path d="M9 9h9v9z"><animate attributeName="opacity" to="0" dur="1s" begin="button.click"/></path>'));
+    expect(click).toContain(`id="${click.match(/begin="([^".]+)\.click"/)![1]}"`);
+  });
+
+  it('takes SVGs with a namespace prefix', () => {
+    expect(optimizeSvg('<svg:svg xmlns:svg="http://www.w3.org/2000/svg"><!-- x --><svg:path d="M0 0h9v9z"/></svg:svg>')).toMatch(/^<svg:svg [^>]*><svg:path [^>]*\/><\/svg:svg>$/);
   });
 
   it('keeps titles, descriptions, scripts, width and height', () => {
@@ -94,6 +100,14 @@ describe('SVG optimizer', () => {
   it('indents elements but leaves text alone', () => {
     expect(indentSvg('<svg a="x>y"><g><path d="M0 0"/><text x="1">Hi <tspan>there</tspan> <a>x</a></text></g><style>a > b{fill:red}</style></svg>')).toBe(
       '<svg a="x>y">\n  <g>\n    <path d="M0 0"/>\n    <text x="1">Hi <tspan>there</tspan> <a>x</a></text>\n  </g>\n  <style>a > b{fill:red}</style>\n</svg>\n');
+  });
+
+  it('lines up text without adding spaces to it', () => {
+    expect(optimizeSvg(svg('<text x="5" y="50">ab<tspan fill="red">cd</tspan>ef</text>'), { ...SVG_DEFAULTS, pretty: true })).toMatch(/>ab<tspan [^>]*>cd<\/tspan>ef<\/text>/);
+  });
+
+  it('keeps ids in files with scripts', () => {
+    expect(optimizeSvg(svg('<script>document.getElementById("dot")</script><path id="dot" d="M0 0h9v9z"/>'))).toContain('id="dot"');
   });
 
   it('refuses invalid XML instead of handing it back', () => {

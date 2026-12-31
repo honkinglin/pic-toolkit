@@ -59,7 +59,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Vercel deployment config (`vercel.json`); the production domain is detected automatically for canonical URLs and the sitemap.
 
 ### Changed
-- **SVG optimizer runs on [svgtidy](https://github.com/honkinglin/svgtidy)** (Rust, WASM) instead of SVGO. On 166 SVG files at hand the results were 42% smaller than the originals (SVGO: 38%), and none looked different afterwards in Chrome or Safari's engine. Numbers keep 4 decimals by default (was 3), titles and descriptions stay, and a file that can't get smaller is kept as it was.
+- **SVG optimizer runs on [svgtidy](https://github.com/honkinglin/svgtidy)** (Rust, WASM) instead of SVGO. On 166 SVG files at hand the results were 47% smaller than the originals (SVGO: 38%), without visible changes in Chrome or Safari's engine. Titles, descriptions and scripts stay.
 - The browser tests also run in WebKit, Safari's engine, locally and on GitHub.
 - **Cleaner hair and edges in background removal and ID photos**: the rim of the old background's color (green, blue, white) around hair and soft edges is gone, and single strands show where there was a haze.
 - Background removal and the upscaler show their result with the new compare slider: zoom to 400%, and on phones the divider can be moved while zoomed in.
