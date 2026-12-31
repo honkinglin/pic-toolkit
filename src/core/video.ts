@@ -56,6 +56,29 @@ const once = (el: HTMLMediaElement, ok: string, signal?: AbortSignal) => new Pro
   signal?.addEventListener('abort', onAbort);
 });
 
+type FrameVideo = HTMLVideoElement & {
+  requestVideoFrameCallback?: (cb: () => void) => number;
+  cancelVideoFrameCallback?: (id: number) => void;
+};
+/** Longest wait for the new picture after a seek. It normally takes one screen refresh (under 25 ms). */
+const FRAME_WAIT_MS = 150;
+
+/**
+ * Call before loading or seeking; await the result after the event. `seeked` and `loadeddata` can fire
+ * before the new picture is there to draw (WebKit on a busy machine: up to 1 seek in 300 still drew the previous frame), so
+ * this waits until the browser has shown it. The wait is limited because Safari says nothing when the
+ * seek stays on the same frame, and no browser does in a hidden tab.
+ */
+function nextPicture(v: FrameVideo): () => Promise<void> {
+  if (!v.requestVideoFrameCallback) return async () => {};
+  let shown = false, resolve = () => {};
+  const id = v.requestVideoFrameCallback(() => { shown = true; resolve(); });
+  return async () => {
+    if (!shown && !document.hidden) await new Promise<void>((r) => { resolve = r; setTimeout(r, FRAME_WAIT_MS); });
+    if (!shown) v.cancelVideoFrameCallback?.(id);
+  };
+}
+
 /**
  * Load a video file into a muted <video> for frame grabbing, with its real duration. Recordings made in
  * the browser (MediaRecorder WebM: screen recordings, many web apps) don't store one and report
@@ -67,8 +90,10 @@ export async function openVideo(src: string): Promise<HTMLVideoElement> {
   v.playsInline = true;
   v.preload = 'auto';
   const meta = once(v, 'loadeddata');
+  const picture = nextPicture(v);
   v.src = src;
   await meta;
+  await picture();
   if (!Number.isFinite(v.duration)) {
     const known = once(v, 'seeked');
     v.currentTime = 1e7;
@@ -82,13 +107,12 @@ export async function openVideo(src: string): Promise<HTMLVideoElement> {
 
 /** Show `t` (seconds) and wait until that frame is there to draw. */
 export async function seekVideo(v: HTMLVideoElement, t: number, signal?: AbortSignal): Promise<void> {
-  if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2) return;
+  if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2 && !v.seeking) return;
   const seeked = once(v, 'seeked', signal);
+  const picture = nextPicture(v);
   v.currentTime = t;
   await seeked;
-  // Seeked can fire before the new frame is composited (Safari): wait for it when the API exists.
-  const rvfc = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback;
-  if (rvfc && v.readyState < 2) await new Promise<void>((r) => rvfc.call(v, () => r()));
+  await picture();
 }
 
 /**

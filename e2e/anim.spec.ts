@@ -118,6 +118,21 @@ test('MP4 to WebP: preselected, every frame', async ({ page, browserName }) => {
   expect([r.frames.length, r.frames[0]!.w, r.frames[0]!.h]).toEqual([20, 320, 180]);
 });
 
+test('video to WebP: no frame repeats the one before', async ({ page, browserName }) => {
+  test.skip(linuxWebkit(browserName), 'the picture stays on one frame when seeking');
+  await openTool(page, 'mp4-to-webp');
+  await upload(page, fixture('clip.mp4', 'video/mp4')); // 30 fps, every frame is different
+  await radio(page, '20').click();
+  // Identical frames are merged in WebP, so a repeated one shows in the count. WebKit drew the previous
+  // frame now and then on a busy machine. At half speed the clip has 60 pictures for 80 frames.
+  for (const [speed, n] of [['0.5×', 60], ['1×', 40], ['0.5×', 60], ['1×', 40]] as const) {
+    await radio(page, speed).click();
+    await button(page, fill(ui.vgMake, { f: 'WebP' })).click();
+    const f = await download(page, () => panelButton(page, fill(ui.gfDownload, { f: 'WebP' })).click());
+    expect(parseAnimatedWebp(f.buffer).frames.length).toBe(n);
+  }
+});
+
 test('the compressor’s Auto format keeps the animation', async ({ page }) => {
   await openTool(page, 'compress');
   const src = dotGif(false, 0);

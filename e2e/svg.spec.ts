@@ -28,7 +28,9 @@ test('SVG optimizer: smaller file, same drawing, options apply, pasted code and 
   expect(sizes).toEqual([[120, 60], [120, 60]]);
 
   await page.getByLabel(ui.svResponsive).check();
-  await expect.poll(async () => (await download(page, () => panelButton(page, ui.download).click())).buffer.toString()).not.toMatch(/ width="120"/);
+  // Right after the change: the button waits for the new result instead of saving the old one.
+  f = await download(page, () => panelButton(page, ui.download).click());
+  expect(f.buffer.toString()).not.toMatch(/ width="120"/);
 
   // Pasted markup, then a broken file: two files now → ZIP; the broken one is marked.
   await page.getByLabel(ui.svPasteCode).fill(ICON.buffer.toString());

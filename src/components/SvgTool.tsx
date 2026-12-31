@@ -46,10 +46,11 @@ export default function SvgTool({ ui }: { ui: Dict['ui'] }) {
   // Optimize everything again when the files or the settings change (debounced; a newer run wins).
   const key = items.map((i) => i.id).join(',');
   useEffect(() => {
-    if (!items.length) return;
     const r = ++run.current;
+    // Busy from the first moment, so the results of the old settings can't be downloaded meanwhile.
+    setBusy(items.length > 0);
+    if (!items.length) return;
     const timer = setTimeout(async () => {
-      setBusy(true);
       const w = (worker.current ??= new SvgOptimizer());
       const done = await Promise.all(items.map((i) => w.optimize(i.src, o).then((out) => ({ id: i.id, out }), () => ({ id: i.id, out: undefined }))));
       if (r !== run.current) return;
@@ -139,7 +140,7 @@ export default function SvgTool({ ui }: { ui: Dict['ui'] }) {
         <label className="check"><input type="checkbox" checked={o.keepIds} onChange={(e) => setO({ ...o, keepIds: e.target.checked })} />{ui.svKeepIds}</label>
         <label className="check"><input type="checkbox" checked={o.pretty} onChange={(e) => setO({ ...o, pretty: e.target.checked })} />{ui.svPretty}</label>
         {total.a > 0 && <p className="engine out" role="status">{busy ? <Loader2 className="spin" size={14} /> : null}{fmt(ui.svTotal, { from: formatBytes(total.a), to: formatBytes(total.b), pct: pct(total.a, total.b) })}</p>}
-        <button className="btn wide" disabled={!cur?.out} onClick={() => void copy()}>{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? ui.copied : ui.svCopyCode}</button>
+        <button className="btn wide" disabled={!cur?.out || busy} onClick={() => void copy()}>{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? ui.copied : ui.svCopyCode}</button>
         <button className="btn primary wide" disabled={!items.some((i) => i.out) || busy} onClick={saveAll}><Download size={17} />{items.filter((i) => i.out).length > 1 ? ui.downloadAll : ui.download}</button>
         <p className="priv"><ShieldCheck size={16} />{ui.privacyNote}</p>
       </aside>
