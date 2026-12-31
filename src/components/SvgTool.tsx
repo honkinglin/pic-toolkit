@@ -19,7 +19,7 @@ let seq = 0;
 export default function SvgTool({ ui }: { ui: Dict['ui'] }) {
   const [items, setItems] = useState<Item[]>([]);
   const [sel, setSel] = useState(0);
-  const [o, setO] = usePersisted<SvgOptions>('svg.options', SVG_DEFAULTS, merged(SVG_DEFAULTS));
+  const [o, setO] = usePersisted<SvgOptions>('svg.tidy', SVG_DEFAULTS, merged(SVG_DEFAULTS));
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState(false);

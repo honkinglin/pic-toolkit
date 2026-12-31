@@ -1,14 +1,14 @@
-/** Main-thread handle for the SVGO worker (big files take a while; the page stays responsive). */
-import type { SvgOptions } from './svgo-options';
-import type { SvgoIn, SvgoOut } from './svgo.worker';
+/** Main-thread handle for the svgtidy worker (big files take a while; the page stays responsive). */
+import type { SvgOptions } from './svg-options';
+import type { SvgIn, SvgOut } from './svg.worker';
 
 export class SvgOptimizer {
-  private worker = new Worker(new URL('./svgo.worker.ts', import.meta.url), { type: 'module' });
+  private worker = new Worker(new URL('./svg.worker.ts', import.meta.url), { type: 'module' });
   private seq = 0;
   private jobs = new Map<number, { resolve(s: string): void; reject(e: Error): void }>();
 
   constructor() {
-    this.worker.onmessage = (e: MessageEvent<SvgoOut>) => {
+    this.worker.onmessage = (e: MessageEvent<SvgOut>) => {
       const m = e.data, job = this.jobs.get(m.id);
       if (!job) return;
       this.jobs.delete(m.id);
@@ -21,7 +21,7 @@ export class SvgOptimizer {
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
       this.jobs.set(id, { resolve, reject });
-      this.worker.postMessage({ id, svg, options } satisfies SvgoIn);
+      this.worker.postMessage({ id, svg, options } satisfies SvgIn);
     });
   }
 

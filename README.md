@@ -18,7 +18,7 @@ Stop hunting for sketchy, paywalled converters. Drop an image, get what you need
 | Favicon / PWA / iOS / Android icon generator (ZIP + HTML snippet + manifest) | ✅ |
 | Responsive images for websites (several widths in AVIF + WebP, `<picture>` code, ZIP) | ✅ |
 | PNG / JPG → SVG (color & B/W tracing) | ✅ |
-| SVG optimizer (SVGO): smaller SVGs, before/after preview, precision, responsive, paste code; SVG → PNG/JPG/WebP at 512–4096 px | ✅ |
+| SVG optimizer ([svgtidy](https://github.com/honkinglin/svgtidy)): smaller SVGs, before/after preview, precision, responsive, paste code; SVG → PNG/JPG/WebP at 512–4096 px | ✅ |
 | Crop & rotate (ratios, circle crop, flip, platform sizes like Xiaohongshu, Instagram, YouTube) | ✅ |
 | AI background removal (runs locally, one-time model download) | ✅ |
 | AI upscaler: 2× (faithful) or 4× (enhance) with Swin2SR, WebGPU-accelerated, drag to compare | ✅ |

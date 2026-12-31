@@ -1,4 +1,4 @@
-// SVG: the optimizer (SVGO in a worker) and SVG input in the converter at a chosen size.
+// SVG: the optimizer (svgtidy in a worker) and SVG input in the converter at a chosen size.
 import { button, download, expect, imageInfo, openTool, panelButton, radio, test, ui, upload, type FileArg } from './helpers';
 
 const svg = (name: string, body: string): FileArg => ({ name, mimeType: 'image/svg+xml', buffer: Buffer.from(body) });

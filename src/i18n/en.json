@@ -67,8 +67,8 @@
     },
     "svg-optimizer": {
       "name": "SVG Optimizer",
-      "short": "Make SVG files smaller (SVGO)",
-      "desc": "Shrink SVG files with SVGO: removes editor metadata and comments, shortens numbers and paths. Compare before and after, choose the precision, make it responsive, copy the code or download. Nothing is uploaded."
+      "short": "Make SVG files smaller (svgtidy)",
+      "desc": "Shrink SVG files with svgtidy: removes editor metadata and comments, shortens numbers and paths. Compare before and after, choose the precision, make it responsive, copy the code or download. Nothing is uploaded."
     },
     "icons": {
       "name": "Favicon & App Icons",

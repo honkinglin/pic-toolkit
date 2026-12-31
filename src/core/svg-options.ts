@@ -1,6 +1,6 @@
-/** SVG optimizer settings: kept apart from svgo.ts so pages can use them without loading SVGO. */
+/** SVG optimizer settings: kept apart from svg-optimize.ts so pages can use them without loading svgtidy. */
 export interface SvgOptions {
-  /** Decimal places kept in numbers and path data (1–5). Fewer = smaller, coarser. */
+  /** Decimal places kept in numbers and path data (1–5; transforms keep more). Fewer = smaller, coarser. */
   precision: number;
   /** Drop width/height (keep viewBox) so the SVG scales to its container. */
   responsive: boolean;
@@ -10,4 +10,4 @@ export interface SvgOptions {
   pretty: boolean;
 }
 
-export const SVG_DEFAULTS: SvgOptions = { precision: 3, responsive: false, keepIds: false, pretty: false };
+export const SVG_DEFAULTS: SvgOptions = { precision: 4, responsive: false, keepIds: false, pretty: false };

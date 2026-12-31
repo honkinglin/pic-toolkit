@@ -167,7 +167,7 @@ export default defineConfig({
     },
     // gifenc's package.json points Node at a CommonJS build whose named exports Node can't see; bundle its ESM build for SSR.
     ssr: { noExternal: ['gifenc'] },
-    optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web', 'libheif-js', 'pdfjs-dist', '@mediapipe/tasks-vision', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize'] },
+    optimizeDeps: { exclude: ['@huggingface/transformers', 'onnxruntime-web', 'libheif-js', 'pdfjs-dist', '@mediapipe/tasks-vision', '@jsquash/jpeg', '@jsquash/png', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng', '@jsquash/resize', 'svgtidy'] },
     worker: { format: 'es' },
   },
   i18n: { defaultLocale: 'en', locales: ['en', 'zh'], routing: { prefixDefaultLocale: false } },
