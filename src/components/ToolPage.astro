@@ -7,6 +7,7 @@ import VectorizeTool from './VectorizeTool';
 import CropTool from './CropTool';
 import RemoveBgTool from './RemoveBgTool';
 import MergeTool from './MergeTool';
+import FilterTool from './FilterTool';
 import CollageTool from './CollageTool';
 import StitchTool from './StitchTool';
 import WatermarkTool from './WatermarkTool';
@@ -65,6 +66,7 @@ pairs.sort((x, y) => rank(x.slug) - rank(y.slug));
       : tool === 'grid' ? <GridTool client:load ui={d.ui} />
       : tool === 'watermark' ? <WatermarkTool client:load ui={d.ui} />
       : tool === 'merge' ? <MergeTool client:load ui={d.ui} />
+      : tool === 'filters' ? <FilterTool client:load ui={d.ui} />
       : tool === 'collage' ? <CollageTool client:load ui={d.ui} />
       : tool === 'long-screenshot' ? <StitchTool client:load ui={d.ui} />
       : tool === 'color' ? <ColorTool client:load ui={d.ui} />

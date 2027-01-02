@@ -105,6 +105,11 @@
       "short": "Two images, one slider",
       "desc": "Compare two images with a before and after slider: drag the divider, zoom to 400% to check compression, retouching or upscaling, mark every pixel that changed, and see the difference in file size. Nothing is uploaded."
     },
+    "filters": {
+      "name": "Photo Filters",
+      "short": "Filters, light and color",
+      "desc": "Give photos a filter or adjust brightness, contrast, color and warmth yourself. One look for a whole set of photos, at full size, in your browser. Nothing is uploaded."
+    },
     "merge": {
       "name": "Merge Images",
       "short": "Long image, row or grid",
@@ -835,7 +840,33 @@
     "cgHint": "Tap a photo to move or enlarge it. Drag the lines between photos to resize them.",
     "cgHintOne": "Tap the photo to move or enlarge it.",
     "cgTooMany": "A collage holds {n} photos. The rest were left out.",
-    "cgJpgWhite": "JPG can't be transparent: the background will be white."
+    "cgJpgWhite": "JPG can't be transparent: the background will be white.",
+    "ftFilter": "Filter",
+    "ftNone": "None",
+    "ftVivid": "Vivid",
+    "ftFresh": "Fresh",
+    "ftWarm": "Warm",
+    "ftCool": "Cool",
+    "ftFood": "Food",
+    "ftFilm": "Film",
+    "ftCinema": "Cinema",
+    "ftVintage": "Vintage",
+    "ftSepia": "Sepia",
+    "ftMono": "Mono",
+    "ftNoir": "Noir",
+    "ftStrength": "Strength",
+    "ftAuto": "Auto light",
+    "ftAll": "The same look is used for all photos. Auto light is worked out for each one.",
+    "ftStill": "Moving pictures: only the first frame is kept.",
+    "toBrightness": "Brightness",
+    "toContrast": "Contrast",
+    "toHighlights": "Highlights",
+    "toShadows": "Shadows",
+    "toSaturation": "Saturation",
+    "toWarmth": "Warmth",
+    "toTint": "Tint (green to magenta)",
+    "toFade": "Fade",
+    "toVignette": "Dark corners"
   },
   "footer": {
     "oss": "Open source · MIT"

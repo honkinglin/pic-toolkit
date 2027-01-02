@@ -688,3 +688,14 @@ input[type="color"].sw { appearance: none; padding: 0; overflow: hidden; }
 .cg-templates svg { width: 100%; height: auto; } .cg-templates rect { fill: color-mix(in srgb, var(--muted) 45%, transparent); }
 .cg-templates button:hover { border-color: var(--accent); }
 .cg-templates button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); } .cg-templates button[aria-checked="true"] rect { fill: var(--accent); }
+
+/* photo filters */
+.ft-stage { position: relative; }
+.ft-stage canvas { display: block; max-width: 100%; max-height: min(60vh, 620px); width: auto; height: auto; }
+.ft-before { position: absolute; right: 12px; bottom: 12px; } .ft-before[aria-pressed="true"], .ft-auto.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ft-filters { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 10px; margin: 0 -4px; scroll-snap-type: x proximity; }
+.ft-filters button { flex: 0 0 76px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; scroll-snap-align: start; scroll-margin: 4px; }
+.ft-filters canvas { display: block; width: 76px; height: 76px; object-fit: cover; border-radius: 10px; margin-bottom: 5px; }
+.ft-filters button:hover { color: var(--ink); }
+.ft-filters button[aria-checked="true"] { color: var(--accent); font-weight: 650; } .ft-filters button[aria-checked="true"] canvas { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ft-tones { display: grid; gap: 12px; } .ft-tones .field { gap: 4px; }

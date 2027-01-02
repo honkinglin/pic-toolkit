@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- **Filters and color** (`/filters`): 11 filters with adjustable strength, automatic light, and sliders for brightness, contrast, highlights, shadows, saturation, warmth, tint, fade and dark corners. The same look goes on a whole set of photos, at full size, saved as JPG, PNG or WebP. Nothing is uploaded.
 - **Photo collage** (`/collage`): up to 20 photos in one picture, with several layouts for each number of photos and seven shapes from 1:1 to 9:16. Drag the lines between photos to resize them, drag or enlarge a photo inside its cell, and set the gap, margin, rounded corners and background. Works with mouse, touch and keyboard; saves JPG, PNG or WebP. Nothing is uploaded.
 - **Stitch screenshots** (`/long-screenshot`): several screenshots of a scrolled page or chat become one long picture. Overlaps are found and removed, title and tab bars that repeat are kept once, and pictures picked in the wrong order are sorted. Every joint can be set by hand; where no overlap is found it says so. A second mode joins film stills by their subtitles. Runs on your device.
 - **Annotate images** (`/annotate`): arrows, boxes, ellipses, text, step numbers that count by themselves, a highlighter and a pen, for screenshots and photos. Every mark can be moved, reshaped, recolored and retyped afterwards, with undo and redo. Copy the result or download it as PNG, JPG or WebP. Works with touch and from the keyboard; nothing is uploaded.

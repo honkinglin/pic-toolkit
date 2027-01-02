@@ -105,6 +105,11 @@
       "short": "拖动滑块看前后差别",
       "desc": "用滑块对比两张图片：左右拖动分界线，最大放大到 400% 查看压缩、修图或放大后的细节差别，也可以用差异图标出改动的地方，并显示文件大小变化。图片不会上传。"
     },
+    "filters": {
+      "name": "调色与滤镜",
+      "short": "滤镜、明暗和色彩",
+      "desc": "给照片套滤镜，或自己调亮度、对比度、饱和度和色温。可以给一组照片统一调色，按原尺寸导出。全程在浏览器里完成，照片不会上传。"
+    },
     "merge": {
       "name": "图片拼接",
       "short": "长图、横排或宫格",
@@ -835,7 +840,33 @@
     "cgHint": "点一下照片，就能移动或放大它。拖动照片之间的线，可以调整大小。",
     "cgHintOne": "点一下照片，就能移动或放大它。",
     "cgTooMany": "一张拼图最多放 {n} 张照片，多出的没有加入。",
-    "cgJpgWhite": "JPG 不支持透明，背景会变成白色。"
+    "cgJpgWhite": "JPG 不支持透明，背景会变成白色。",
+    "ftFilter": "滤镜",
+    "ftNone": "无",
+    "ftVivid": "鲜艳",
+    "ftFresh": "清新",
+    "ftWarm": "暖阳",
+    "ftCool": "冷调",
+    "ftFood": "美食",
+    "ftFilm": "胶片",
+    "ftCinema": "电影",
+    "ftVintage": "复古",
+    "ftSepia": "怀旧",
+    "ftMono": "黑白",
+    "ftNoir": "黑白高反差",
+    "ftStrength": "强度",
+    "ftAuto": "自动调整明暗",
+    "ftAll": "所有照片使用同样的设置，自动明暗会按每张照片单独计算。",
+    "ftStill": "动图只会保留第一帧。",
+    "toBrightness": "亮度",
+    "toContrast": "对比度",
+    "toHighlights": "高光",
+    "toShadows": "阴影",
+    "toSaturation": "饱和度",
+    "toWarmth": "色温",
+    "toTint": "色调（绿到洋红）",
+    "toFade": "褪色",
+    "toVignette": "暗角"
   },
   "footer": {
     "oss": "开源 · MIT"

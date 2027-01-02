@@ -14,6 +14,7 @@ import { MIME, type StillFormat } from './formats';
 import { hasSoftAlpha, straightPixels } from './pixels';
 import { traceImageData, type TraceOptions } from './trace';
 import { fitToSize, targetSize } from './target';
+import { applyTone, type ToneSpec } from './tone';
 
 export { targetSize };
 
@@ -32,6 +33,8 @@ export interface EncodeJob {
   height?: number;
   /** CSS color used to flatten transparency; jpeg defaults to white. */
   background?: string;
+  /** Filter and color adjustments. */
+  tone?: ToneSpec;
   /** Run OxiPNG on PNG output (slower, smaller). Default true. */
   optimize?: boolean;
 }
@@ -61,7 +64,7 @@ export interface TraceJob extends TraceOptions {
 }
 
 /** Encode under a byte budget: highest quality that fits, scaling down only if needed. */
-export interface FitJob extends Omit<EncodeJob, 'kind' | 'quality' | 'lossless'> {
+export interface FitJob extends Omit<EncodeJob, 'kind' | 'quality' | 'lossless' | 'tone'> {
   kind: 'fit';
   maxBytes: number;
 }
@@ -137,6 +140,7 @@ export async function runEncode(job: EncodeJob): Promise<JobResult> {
   if (job.file instanceof Blob && (job.format === 'png' || (job.format === 'webp' && job.lossless)) && hasSoftAlpha(img)) img = (await straightPixels(job.file)) ?? img;
   const [w, h] = targetSize(img.width, img.height, job.width, job.height);
   if (w !== img.width || h !== img.height) img = await resize(img, { width: w, height: h, method: 'lanczos3' });
+  if (job.tone) applyTone(img, job.tone);
   if (job.format === 'jpeg' || job.background) flatten(img, parseColor(job.background ?? '#ffffff'));
   const data = await encodePixels(img, job.format, job.quality, job.optimize, job.lossless);
   return { data, mime: MIME[job.format], width: w, height: h };

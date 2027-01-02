@@ -80,6 +80,15 @@ test('watermark', async ({ page }) => {
   await expectWhole(page, (await download(page, () => panelButton(page, ui.download).click())).buffer);
 });
 
+test('filters: the whole photo at full size, past the canvas limit', async ({ page }) => {
+  await openTool(page, 'filters');
+  await upload(page, await bigPhoto(page));
+  await page.getByRole('slider', { name: ui.toFade }).fill('1'); // goes through the color tables, changes next to nothing
+  const f = await download(page, () => panelButton(page, ui.download).click());
+  expect(await imageInfo(page, f.buffer)).toEqual({ type: 'jpeg', width: W, height: H });
+  expect(await rowError(page, f.buffer)).toBeLessThan(12);
+});
+
 test('merge: one photo, then two', async ({ page }) => {
   await openTool(page, 'merge');
   const photo = await bigPhoto(page);

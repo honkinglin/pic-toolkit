@@ -5,6 +5,7 @@ import { isAnimated } from './gif-client';
 import { buildIco } from './ico';
 import { prepareSource } from './image';
 import { getPool } from './pool';
+import type { ToneSpec } from './tone';
 
 export interface ConvertOptions {
   format: OutputFormat;
@@ -15,6 +16,8 @@ export interface ConvertOptions {
   height?: number;
   background?: string;
   optimize?: boolean;
+  /** Filter and color adjustments. Moving pictures: the first frame only. Not with `maxBytes`, GIF or ICO. */
+  tone?: ToneSpec;
   /** Called when a worker actually starts on this file (it was queued until then). */
   onStart?: () => void;
   /** Cancels the conversion (rejects with an AbortError). */
@@ -36,7 +39,7 @@ const ICO_LADDER = [16, 24, 32, 48, 64, 128, 256];
 /** High-level, worker-backed conversion used by the web app. */
 export async function convertFile(file: File, opts: ConvertOptions): Promise<ConvertResult> {
   // GIF, and moving pictures to WebP (the only other animated format written here): every frame.
-  if (opts.format === 'gif' || (opts.format === 'webp' && await isAnimated(file))) return convertAnimated(file, opts.format, opts);
+  if (opts.format === 'gif' || (opts.format === 'webp' && !opts.tone && await isAnimated(file))) return convertAnimated(file, opts.format, opts);
   const pool = getPool();
   // Resizing an SVG: draw it at the target size, not at the default and then scale up (blurry).
   const svgSize = opts.svgSize ?? (opts.width || opts.height ? Math.max(opts.width ?? 0, opts.height ?? 0) : undefined);
@@ -51,7 +54,7 @@ export async function convertFile(file: File, opts: ConvertOptions): Promise<Con
   }
   const common = { file: source, format: opts.format, width: opts.width, height: opts.height, background: opts.background, optimize: opts.optimize };
   const r = await pool.run(
-    opts.maxBytes ? { kind: 'fit', ...common, maxBytes: opts.maxBytes } : { kind: 'encode', ...common, quality: opts.quality, lossless: opts.lossless },
+    opts.maxBytes ? { kind: 'fit', ...common, maxBytes: opts.maxBytes } : { kind: 'encode', ...common, quality: opts.quality, lossless: opts.lossless, tone: opts.tone },
     { onStart: opts.onStart, signal },
   );
   return { blob: new Blob([r.data], { type: r.mime }), width: r.width, height: r.height, extension: EXTENSION[opts.format], quality: r.quality, fits: r.fits };
